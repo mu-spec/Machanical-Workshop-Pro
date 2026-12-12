@@ -141,7 +141,7 @@ void main() {
         .widgetList<AnimatedContainer>(find.byType(AnimatedContainer));
     final int decorated = chips
         .where((AnimatedContainer c) =>
-            (c.decoration as BoxDecoration?)?.gradient != null)
+            (c.decoration as BoxDecoration?)?.gradient != null,)
         .length;
     expect(decorated, 1, reason: 'exactly one selected chip');
 

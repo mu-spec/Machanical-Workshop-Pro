@@ -50,7 +50,7 @@ void main() {
             ),
           ],
         ),
-      ));
+      ),);
       await tester.pump();
 
       // The whole point: no RenderStack `size.isFinite` assertion.
@@ -74,7 +74,7 @@ void main() {
             ),
           ],
         ),
-      ));
+      ),);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -98,7 +98,7 @@ void main() {
             ],
           ),
         ),
-      ));
+      ),);
       await tester.pump();
 
       expect(tester.takeException(), isNull);
@@ -121,7 +121,7 @@ void main() {
             ),
           ],
         ),
-      ));
+      ),);
       await tester.pump();
 
       final Size size = tester.getSize(find.byType(TaskCard));
@@ -144,7 +144,7 @@ void main() {
               ),
             ],
           ),
-        ));
+        ),);
         await tester.pump();
         expect(tester.takeException(), isNull);
         return tester.getSize(find.byType(TaskCard)).height;
@@ -154,9 +154,9 @@ void main() {
       final double h200 = await heightAt(2.0);
 
       expect(h100, greaterThanOrEqualTo(120.0),
-          reason: 'design minimum is a floor, not a ceiling');
+          reason: 'design minimum is a floor, not a ceiling',);
       expect(h200, greaterThanOrEqualTo(h100),
-          reason: 'the card may not shrink when the text grows');
+          reason: 'the card may not shrink when the text grows',);
 
       // The subtitle must occupy real, non-zero height at both scales — i.e. it
       // is laid out, not clipped away.
@@ -181,7 +181,7 @@ void main() {
               ),
             ],
           ),
-        ));
+        ),);
         await tester.pump();
 
         final Rect card = tester.getRect(find.byType(TaskCard));

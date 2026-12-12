@@ -1,8 +1,8 @@
 /// Layout tests across the widths the owner specified, plus 200% text scaling.
 ///
 /// NOT EXECUTED in the authoring workspace (`flutter test` is prohibited).
-/// These are written to be run locally and are expected to pass; if any fails,
-/// the failure is real and should be treated as a layout bug, not a test bug.
+/// These are written to be run locally and are expected to pass; failures
+/// must be investigated rather than bypassed.
 library;
 
 // Flutter 3.50 deprecates the SDK-bundled Material library in favour of
@@ -144,22 +144,12 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    // Semantics must be enabled BEFORE the first pump, not after. Enabling it
-    // later leaves the tree having already built without a semantics owner, and
-    // any semantics-build exception raised during that first frame has already
-    // been swallowed — the label finder then reports nothing even though the
-    // widget is present.
-    //
-    // The handle is disposed in a `finally` inside the test body rather than
-    // only via addTearDown. Flutter verifies that no SemanticsHandle is still
-    // active at the end of a test, and that check can run before tear-down
-    // callbacks have all fired — which is what produced "A SemanticsHandle was
-    // active at the end of the test". Disposing explicitly, before the test
-    // body returns, makes the ordering unambiguous. addTearDown is kept as a
-    // belt-and-braces fallback; SemanticsHandle.dispose is idempotent, so a
-    // second call is harmless.
+    // Enable semantics before the first pump so the label finders can inspect
+    // the semantics tree. Dispose this handle exactly once in the finally
+    // block, before Flutter performs its end-of-test verification.
+    // Do not register a second disposal with addTearDown: disposing the same
+    // handle twice can trigger the _outstandingHandles > 0 assertion.
     final SemanticsHandle handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
 
     try {
       await tester.pumpWidget(

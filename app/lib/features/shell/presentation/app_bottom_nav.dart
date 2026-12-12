@@ -12,6 +12,8 @@
 /// this draws. The scale/fade transition is the only motion.
 library;
 
+import 'dart:math' as math;
+
 // Flutter 3.50 deprecates the SDK-bundled Material library in favour of
 // package:material_ui. This import is intentionally left as-is: migrating is a
 // project-wide change requiring several new dependencies and a compatibility
@@ -102,7 +104,7 @@ class AppBottomNav extends StatelessWidget {
             // At 100% the four widths land within a dp and a half of equal
             // quarters and every label is centred in its cell, so the approved
             // appearance is unchanged.
-            final List<HomeSection> sections = HomeSection.values;
+            const List<HomeSection> sections = HomeSection.values;
             final List<double> labelWidths = <double>[
               for (final HomeSection section in sections)
                 _labelWidth(context, _labels[section]!, section == current),

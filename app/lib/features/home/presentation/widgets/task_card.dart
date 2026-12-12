@@ -139,6 +139,7 @@ class _TaskCardState extends State<TaskCard> {
                   top: 0,
                   bottom: 0,
                   right: data.artworkRightOffset,
+                  width: artHeight,
                   child: OverflowBox(
                     alignment: Alignment.centerRight,
                     minWidth: 0,
