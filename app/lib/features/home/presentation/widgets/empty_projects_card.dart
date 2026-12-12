@@ -52,7 +52,7 @@ class EmptyProjectsCard extends StatelessWidget {
         children: <Widget>[
           const _FolderBadge(),
           const SizedBox(height: 10),
-          Text(
+          const Text(
             'No projects yet',
             style: AppTypography.emptyTitle,
             textAlign: TextAlign.center,
@@ -60,7 +60,7 @@ class EmptyProjectsCard extends StatelessWidget {
           const SizedBox(height: 5),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 250),
-            child: Text(
+            child: const Text(
               'Projects hold your parts, designs, cut plans and quotes in one '
               'place.',
               style: AppTypography.emptyBody,

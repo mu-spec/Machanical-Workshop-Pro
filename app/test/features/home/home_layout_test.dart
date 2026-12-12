@@ -13,12 +13,14 @@ library;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/providers/app_providers.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
 import 'package:mwp_workshop/data/repositories/project_repository.dart';
 import 'package:mwp_workshop/features/home/domain/project.dart';
 import 'package:mwp_workshop/features/home/presentation/home_screen.dart';
+import 'package:mwp_workshop/features/shell/presentation/app_shell.dart';
 
 /// In-memory stand-in so the widget tests never open SQLite.
 class _FakeRepo implements ProjectRepository {
@@ -50,6 +52,21 @@ Widget _harness({
   List<Project> projects = const <Project>[],
 }) {
   final _FakeRepo repo = _FakeRepo(projects);
+  // A router per test. A shared global router retained route state between
+  // tests and notified listeners belonging to a disposed tree.
+  final GoRouter router = GoRouter(
+    initialLocation: '/',
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/',
+        builder: (BuildContext context, GoRouterState state) => AppShell(
+          child: const HomeScreen(),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
   return ProviderScope(
     overrides: <Override>[
       projectRepositoryProvider.overrideWithValue(repo),
@@ -60,9 +77,9 @@ Widget _harness({
         textScaler: TextScaler.linear(textScale),
         devicePixelRatio: 3,
       ),
-      child: MaterialApp(
+      child: MaterialApp.router(
         theme: AppTheme.light(),
-        home: const HomeScreen(),
+        routerConfig: router,
       ),
     ),
   );
@@ -77,7 +94,11 @@ void main() {
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(_harness(size: Size(width, 844), textScale: 1.0));
-        await tester.pumpAndSettle();
+        // Two pumps: one to build, one to let the repository stream emit.
+        // pumpAndSettle is deliberately not used — the loading spinner is an
+        // intentional indefinite animation, so the tree never becomes quiet.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
 
         // A RenderFlex overflow throws during layout; if we reach here with no
         // exception the layout fits.
@@ -102,7 +123,8 @@ void main() {
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(_harness(size: Size(width, 844), textScale: 2.0));
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
 
         expect(tester.takeException(), isNull);
 
@@ -126,7 +148,14 @@ void main() {
     await tester.pumpWidget(
       _harness(size: const Size(390, 844), textScale: 1.0),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // Semantics is not enabled by default in widget tests; without this,
+    // find.bySemanticsLabel cannot see anything and the assertions below fail
+    // for the wrong reason.
+    final SemanticsHandle handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
 
     // Header actions.
     for (final String label in <String>['Notifications', 'Settings']) {
@@ -160,7 +189,8 @@ void main() {
         Project(id: 'a', name: 'Shop notes', createdAt: now, updatedAt: now),
       ],
     ));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Shop notes'), findsOneWidget);
     expect(find.text('No projects yet'), findsNothing);

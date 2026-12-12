@@ -19,14 +19,23 @@ library;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/home/domain/home_section.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/placeholder/presentation/not_available_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import 'app_routes.dart';
 
-final GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.home,
+/// Builds a router with its own state.
+///
+/// Deliberately a function, not a global. A global `GoRouter` is shared by every
+/// widget test in the process, so a route change in one test notifies listeners
+/// belonging to an already-disposed test tree — which surfaced as
+/// `pumpAndSettle` timeouts followed by cascading renderer assertion failures.
+///
+/// The running app calls this once, in `MwpApp`. Tests construct their own.
+/// Route definitions are unchanged.
+GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
+    GoRouter(
+  initialLocation: initialLocation,
   // Batch 1 has no deep links from outside the app, so nothing else can
   // navigate here. Named routes are used explicitly rather than magic strings.
   routes: <RouteBase>[
@@ -140,11 +149,3 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
-
-/// Home section ids used when the bottom nav needs to map a tab to a route.
-String routeForSection(HomeSection section) => switch (section) {
-      HomeSection.home => AppRoutes.home,
-      HomeSection.tools => AppRoutes.tools,
-      HomeSection.projects => AppRoutes.projects,
-      HomeSection.library => AppRoutes.library,
-    };

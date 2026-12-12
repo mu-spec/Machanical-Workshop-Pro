@@ -51,7 +51,8 @@ void main() {
     ));
 
     await tester.tap(find.byType(TaskCard));
-    await tester.pumpAndSettle();
+    // The press animation is finite, so a bounded settle is correct here.
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
     expect(taps, 1);
   });

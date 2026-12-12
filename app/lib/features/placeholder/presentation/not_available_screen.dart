@@ -84,7 +84,7 @@ class NotAvailableScreen extends StatelessWidget {
                     child: Icon(icon, size: 28, color: AppColors.blue600),
                   ),
                   const SizedBox(height: 18),
-                  Text(
+                  const Text(
                     'Not available yet',
                     style: AppTypography.stubTitle,
                     textAlign: TextAlign.center,

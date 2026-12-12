@@ -27,7 +27,7 @@ abstract final class AppTheme {
       outline: AppColors.borderStrong,
     );
 
-    final TextTheme text = const TextTheme(
+    const TextTheme text = TextTheme(
       titleLarge: AppTypography.sectionTitle,
       bodyMedium: AppTypography.stubBody,
       bodySmall: AppTypography.projectMeta,
@@ -39,7 +39,11 @@ abstract final class AppTheme {
       fontFamily: AppTypography.fontFamily,
       scaffoldBackgroundColor: AppColors.canvas,
       textTheme: text,
-      splashFactory: InkSparkle.splashFactory,
+      // InkRipple, not InkSparkle. InkSparkle is Impeller-only and is a no-op on
+      // the software rasteriser the widget tests run on; it also has no visible
+      // effect in this design, where every tappable surface is a gradient-filled
+      // box rather than a flat Material sheet.
+      splashFactory: InkRipple.splashFactory,
       // The design has no Material elevation tints anywhere; shadows are drawn
       // explicitly per surface.
       appBarTheme: const AppBarTheme(

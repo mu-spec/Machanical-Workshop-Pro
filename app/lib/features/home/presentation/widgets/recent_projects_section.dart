@@ -51,9 +51,20 @@ class RecentProjectsSection extends ConsumerWidget {
         AnimatedSwitcher(
           duration: AppMotion.resolve(context, AppMotion.enter),
           switchInCurve: AppMotion.standard,
+          // Suppress the fade when the widget is being torn down. Without this,
+          // a route change or a test tearing the tree down mid-stream leaves the
+          // AnimatedSwitcher scheduling frames against a disposed render object,
+          // which shows up as a `pumpAndSettle` timeout followed by cascaded
+          // renderer assertion failures rather than one clear error.
+          transitionBuilder: (Widget child, Animation<double> animation) {
+            if (!mounted) return child;
+            return FadeTransition(opacity: animation, child: child);
+          },
           child: async.when(
-            // A spinner that appears for a single frame is worse than no
-            // spinner; the stream emits from local SQLite almost immediately.
+            // A spinner is only shown when the stream has not emitted within
+            // one frame. In practice the first emit is synchronous with the
+            // first frame from local SQLite, so this state is rarely visible —
+            // and a spinner that flashes for one frame would be worse than none.
             loading: () => const _LoadingProjects(
               key: ValueKey<String>('projects-loading'),
             ),
@@ -224,12 +235,12 @@ class _ProjectsError extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
+          const Text(
             'Could not open your projects',
             style: AppTypography.emptyTitle,
           ),
           const SizedBox(height: 4),
-          Text(
+          const Text(
             'The local database did not respond. Your data has not been lost — '
             'nothing has been written over it.',
             style: AppTypography.emptyBody,

@@ -41,7 +41,8 @@ void main() {
         (Ref ref) => Stream<List<Project>>.value(const <Project>[]),
       ),
     ]));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('No projects yet'), findsOneWidget);
     expect(find.text('Create your first project'), findsOneWidget);
@@ -54,7 +55,8 @@ void main() {
         (Ref ref) => Stream<List<Project>>.error(Exception('db down')),
       ),
     ]));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     // The error path must be visible, not silently an empty list — showing
     // "no projects" when the database failed would be a lie.
@@ -72,7 +74,8 @@ void main() {
         ]),
       ),
     ]));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('Workshop A'), findsOneWidget);
     expect(find.text('Workshop B'), findsOneWidget);

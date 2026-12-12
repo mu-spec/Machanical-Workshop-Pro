@@ -15,12 +15,28 @@ library;
 // in this file is still reported.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
-class MwpApp extends StatelessWidget {
+class MwpApp extends StatefulWidget {
   const MwpApp({super.key});
+
+  @override
+  State<MwpApp> createState() => _MwpAppState();
+}
+
+class _MwpAppState extends State<MwpApp> {
+  /// Created once. Building it inside `build` would reset navigation state on
+  /// every rebuild.
+  late final GoRouter _router = createAppRouter();
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +47,7 @@ class MwpApp extends StatelessWidget {
       // Light only in Batch 1, declared explicitly so the OS cannot swap in a
       // dark theme the design has not specified.
       themeMode: ThemeMode.light,
-      routerConfig: appRouter,
+      routerConfig: _router,
       builder: (BuildContext context, Widget? child) {
         final MediaQueryData mq = MediaQuery.of(context);
         return MediaQuery(

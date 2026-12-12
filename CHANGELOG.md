@@ -198,3 +198,40 @@ Owner reported 62 issues: 5 errors, 0 warnings, 57 infos. Corrected:
 - **Flutter 3.50 material_ui deprecation investigated.** Real ecosystem change (deprecated 11 Nov 2026, no removal date). Did NOT migrate: would add dependencies, introduce a second Material type system, and conflict with `go_router`/`flutter_svg` SDK-typed APIs — plus it would put the approved visuals at risk. Applied a scoped per-import `// ignore: deprecated_member_use` to 22 files instead of a global rule suppression, per the "do not weaken analyzer rules" instruction.
 - Design tokens verified unchanged by diff; test assertions verified untouched.
 - Nothing analysed, built, tested or run. No ZIP.
+
+## 2026-12-12 — Batch 1 test-failure root cause + analyzer corrections
+
+Owner's local run: analyze 0 errors / 0 warnings / 34 infos; tests 18 passed, 9 failed (5m58s).
+
+**Root cause of all 9 failures — one defect, not nine.** The harness mounted
+`HomeScreen` bare inside `MaterialApp(home:)`. `HomeScreen` deliberately has no
+`Scaffold`/`Material` (the shell provides it), so the `InkWell`s in Recent
+Projects had no `MaterialInkController`. Frames kept being scheduled against a
+half-formed semantic-anchor tree, tripping `!semantics.parentDataDirty` on every
+subsequent paint — 1 defect, 6,023 exceptions. The two test files that PASSED
+(`recent_projects_test`, `task_card_test`) both mount `Scaffold`; the failing file
+did not. Contributing: `pumpAndSettle` over `CircularProgressIndicator` (repeats
+forever by design → guaranteed timeout, 9 tests use it, 9 failed); and
+`find.bySemanticsLabel` without `tester.ensureSemantics()`.
+
+- Harness rebuilt to mirror the real app: per-test `GoRouter` → `AppShell(child:
+  HomeScreen())` inside `MaterialApp.router`, `addTearDown(router.dispose)`.
+- `pumpAndSettle` → `pump()` + `pump(50ms)` where an indefinite animation is on
+  screen. Correct primitive, not a timeout increase or a sleep.
+- `ensureSemantics()` added before semantics assertions.
+- Production: `appRouter` global → `createAppRouter()` factory (a process-wide
+  router carried state across tests); `MwpApp` now owns/disposes one router.
+- Production: `InkSparkle` → `InkRipple` (Impeller-only, no-op on the software
+  rasteriser tests use, invisible here since every tappable is gradient-filled).
+- Production: `AnimatedSwitcher` transition short-circuits when unmounted.
+- Removed dead `routeForSection` + unused import from app_router.
+- Analyzer: `prefer_const_declarations` 1/1 fixed; `prefer_const_constructors`
+  5/14 fixed. **18 `require_trailing_commas` and 1 `prefer_collection_literals`
+  NOT located** — static scan finds zero multi-line arg lists missing a comma and
+  zero `Map()/Set()/List()` constructors in lib/. Remaining `Text`s interpolate
+  runtime values and cannot legally be const. Requested raw analyze output.
+- Material deprecation: stated plainly that the scoped ignores are hiding, not
+  resolving, 22 issues. Migration still deferred pending owner approval.
+- No test skipped, deleted or disabled; no assertion weakened (assertions are
+  byte-identical by diff). Design tokens verified unchanged.
+- Nothing analysed, built, tested or run. No ZIP.
