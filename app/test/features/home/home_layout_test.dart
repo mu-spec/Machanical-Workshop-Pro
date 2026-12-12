@@ -59,9 +59,8 @@ Widget _harness({
     routes: <RouteBase>[
       GoRoute(
         path: '/',
-        builder: (BuildContext context, GoRouterState state) => AppShell(
-          child: const HomeScreen(),
-        ),
+        builder: (BuildContext context, GoRouterState state) =>
+            AppShell(child: const HomeScreen()),
       ),
     ],
   );

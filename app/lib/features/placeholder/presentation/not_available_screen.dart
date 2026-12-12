@@ -70,12 +70,12 @@ class NotAvailableScreen extends StatelessWidget {
                   Container(
                     width: 64,
                     height: 64,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: <Color>[
+                        colors: const <Color>[
                           AppColors.folderChipTop,
                           AppColors.folderChipBottom,
                         ],

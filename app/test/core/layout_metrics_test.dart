@@ -66,12 +66,21 @@ void main() {
       ));
     }
 
-    expect(scaled.cardHeight, greaterThan(normal.cardHeight),
-        reason: 'card height must be a minimum, not a fixed value (R3)');
-    expect(scaled.artworkScale, lessThan(normal.artworkScale),
-        reason: 'artwork yields space to text at large scales');
-    expect(scaled.artworkScale, greaterThanOrEqualTo(0.72),
-        reason: 'artwork must not degrade below the readability floor');
+    expect(
+      scaled.cardHeight,
+      greaterThan(normal.cardHeight),
+      reason: 'card height must be a minimum, not a fixed value (R3)',
+    );
+    expect(
+      scaled.artworkScale,
+      lessThan(normal.artworkScale),
+      reason: 'artwork yields space to text at large scales',
+    );
+    expect(
+      scaled.artworkScale,
+      greaterThanOrEqualTo(0.72),
+      reason: 'artwork must not degrade below the readability floor',
+    );
   });
 
   testWidgets('content is capped on very wide screens',
@@ -91,6 +100,6 @@ void main() {
   test('artwork heights are tuned per asset', () {
     // Guarded here as well as in the widget test, so a future refactor that
     // collapses them to one value fails in two places.
-    expect(const <double>[109, 119, 122].toSet().length, greaterThan(1));
+    expect(const <double>{109, 119, 122}.length, greaterThan(1));
   });
 }

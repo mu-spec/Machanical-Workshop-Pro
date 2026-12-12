@@ -235,3 +235,36 @@ forever by design → guaranteed timeout, 9 tests use it, 9 failed); and
 - No test skipped, deleted or disabled; no assertion weakened (assertions are
   byte-identical by diff). Design tokens verified unchanged.
 - Nothing analysed, built, tested or run. No ZIP.
+
+## 2026-12-12 — Batch 1 final analysis corrections (owner run: 1 error, 29 infos)
+
+**NOTE: the analyze.txt attachment did not arrive** — no such file exists in the
+workspace. Worked from the counts, categories and the owner's two hints (nested
+constructors; trailing-commas/collection-literals in test/).
+
+- **Blocking error fixed** `recent_projects_section.dart:60` — `mounted` does not
+  exist on a ConsumerWidget (it is a State getter). Verified `context.mounted` is
+  also wrong here: the builder is synchronous, not after an async gap, so the
+  check would always be true. The guard was unnecessary as well as wrong —
+  AnimatedSwitcher owns those AnimationControllers and disposes them itself, so a
+  check in transitionBuilder cannot prevent a post-dispose frame. Removed with a
+  documented rationale. No architectural change.
+- **`prefer_const_constructors`**: applied const at the innermost const-able node
+  rather than assuming the outer widget. 5 at `Text` level; 4 at nested
+  `BoxDecoration` / `<Color>` list level where the outer Container has a runtime
+  argument (width, thumbnail branch). Used `BorderRadius.all(Radius.circular(…))`
+  because `BorderRadius.circular` is not a const constructor. 4 sites proven
+  non-const (runtime `compact`, `selected`, `data`, `project`, interpolation).
+- **`prefer_collection_literals`**: `const <double>[…].toSet()` → `const <double>{…}`.
+- **`require_trailing_commas`**: 7 of 18 located and reformatted (id_test,
+  layout_metrics_test ×4, task_card_test, home_layout_test ×3). Re-parsed all of
+  test/ — zero multi-line arg lists now lack a trailing comma. **11 remain
+  unaccounted for**; not inventing edits to close a count. Recommended
+  `dart format lib test` as the likely one-step resolution.
+- **Technical debt register created** (`docs/phase-01/technical-debt.md`):
+  TD-001 Material migration (deferred per owner authorisation, no new
+  suppressions added), TD-002 text-scale clamp, TD-003 release signing,
+  TD-004 artwork rights, TD-005 16 KB alignment, TD-006 unlocated diagnostics.
+- Design tokens, Gradle/SDK/manifest/dependencies, previous harness corrections
+  and all test assertions verified unchanged by diff.
+- Nothing analysed, built, tested or run. No ZIP.

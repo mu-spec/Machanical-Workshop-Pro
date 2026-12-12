@@ -71,7 +71,7 @@ class HomeHeader extends StatelessWidget {
                   softWrap: false,
                 ),
                 SizedBox(height: compact ? 3 : 4),
-                Text(
+                const Text(
                   'Design · Fabricate · Diagnose',
                   style: AppTypography.tagline,
                   maxLines: 1,

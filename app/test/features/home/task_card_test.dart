@@ -30,8 +30,11 @@ void main() {
     // the motor read small because the assets carry different padding.
     final Set<double> heights =
         TaskCardData.all.map((TaskCardData c) => c.artworkHeightNormal).toSet();
-    expect(heights.length, greaterThan(1),
-        reason: 'artwork heights must be tuned per asset');
+    expect(
+      heights.length,
+      greaterThan(1),
+      reason: 'artwork heights must be tuned per asset',
+    );
   });
 
   testWidgets('card fires its callback exactly once per tap',

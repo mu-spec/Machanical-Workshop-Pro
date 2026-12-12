@@ -54,9 +54,11 @@ class ProjectTile extends StatelessWidget {
               Container(
                 width: AppSizes.thumbWell,
                 height: AppSizes.thumbWell,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.surface100,
-                  borderRadius: BorderRadius.circular(AppRadius.thumbWell),
+                  borderRadius: BorderRadius.all(
+                    Radius.circular(AppRadius.thumbWell),
+                  ),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: thumbnailAsset == null

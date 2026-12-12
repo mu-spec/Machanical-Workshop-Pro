@@ -30,11 +30,13 @@ class EmptyProjectsCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
+      // const inward: the Container's width is runtime, but this decoration is
+      // entirely compile-time constant.
+      decoration: const BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.emptyState),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const <BoxShadow>[
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.emptyState)),
+        border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
+        boxShadow: <BoxShadow>[
           BoxShadow(
             color: Color(0x0A0A1930),
             blurRadius: 2,
@@ -89,12 +91,12 @@ class _FolderBadge extends StatelessWidget {
           child: Container(
             width: AppSizes.folderChip,
             height: AppSizes.folderChip,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: <Color>[
+                colors: const <Color>[
                   AppColors.folderChipTop,
                   AppColors.folderChipBottom,
                 ],
@@ -179,7 +181,7 @@ class _CreateAction extends StatelessWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: Text(
+                child: const Text(
                   'Create your first project',
                   style: AppTypography.actionLabel,
                   maxLines: 2,

@@ -51,15 +51,20 @@ class RecentProjectsSection extends ConsumerWidget {
         AnimatedSwitcher(
           duration: AppMotion.resolve(context, AppMotion.enter),
           switchInCurve: AppMotion.standard,
-          // Suppress the fade when the widget is being torn down. Without this,
-          // a route change or a test tearing the tree down mid-stream leaves the
-          // AnimatedSwitcher scheduling frames against a disposed render object,
-          // which shows up as a `pumpAndSettle` timeout followed by cascaded
-          // renderer assertion failures rather than one clear error.
-          transitionBuilder: (Widget child, Animation<double> animation) {
-            if (!mounted) return child;
-            return FadeTransition(opacity: animation, child: child);
-          },
+          // Plain FadeTransition, deliberately without a `mounted` guard.
+          //
+          // The previous version checked `mounted` inside this builder, which was
+          // both wrong and unnecessary:
+          //   * wrong — `RecentProjectsSection` is a ConsumerWidget. `mounted`
+          //     only exists on State, so the identifier did not resolve at all.
+          //   * unnecessary — this builder is invoked from build/layout of a
+          //     widget that is by definition in the tree. AnimatedSwitcher owns
+          //     the animation lifecycle of the outgoing children and disposes
+          //     its controllers in its own dispose(). Guarding here would not
+          //     prevent a post-dispose frame; it would only add a branch that
+          //     can never be true.
+          transitionBuilder: (Widget child, Animation<double> animation) =>
+              FadeTransition(opacity: animation, child: child),
           child: async.when(
             // A spinner is only shown when the stream has not emitted within
             // one frame. In practice the first emit is synchronous with the
@@ -122,7 +127,7 @@ class _SectionHeader extends StatelessWidget {
                 ),
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: Text(
+                  child: const Text(
                     'View All',
                     style: AppTypography.sectionAction,
                   ),

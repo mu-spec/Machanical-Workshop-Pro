@@ -1,0 +1,144 @@
+# Technical Debt Register
+
+Deferred items that are known, deliberate and owned. Each entry states what was
+deferred, why, what it costs, and what unblocks it.
+
+---
+
+## TD-001 — Flutter 3.50 Material library migration
+
+**Status:** Deferred by owner authorisation, 2026-12-12.
+**Severity:** Low now, rises over time.
+**Location:** 22 files importing `package:flutter/material.dart`.
+
+### What is deferred
+
+Flutter 3.50 (stable 11 Nov 2026, Dart 3.14) formally deprecated
+`package:flutter/material.dart` and `package:flutter/cupertino.dart`. The Material
+and Cupertino widgets moved to standalone pub.dev packages, `material_ui` and
+`cupertino_ui`. The in-SDK libraries are deprecated but **not removed**, and no
+removal date has been announced.
+
+The app still imports the SDK library. In each of the 22 affected files the
+import carries one narrowly scoped suppression:
+
+```dart
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+```
+
+### Why not migrated yet
+
+1. **New dependencies.** `material_ui` (and `cupertino_ui` transitively) would
+   become direct pub dependencies, versioned independently of the SDK. That is a
+   decision about the dependency surface, not a mechanical edit.
+2. **Two type systems.** `material_ui` defines its own `ThemeData`,
+   `ColorScheme`, `TextTheme`, `AppBarTheme` and `MaterialLocalizations`. It does
+   not re-export the SDK types. Values from one cannot be passed to an API typed
+   against the other.
+3. **Dependency coupling.** `go_router` builds its pages from
+   `package:flutter/material.dart`, and `flutter_svg` takes Material types in its
+   API. `MaterialUiCompatibilityBridge` only bridges theme and localisation
+   reads from `context` — it explicitly cannot reconcile types in public API
+   signatures. These two packages therefore decide whether a migration is a
+   clean swap or a blocked wait.
+4. **Visual risk.** `AppTheme.light()` builds a `ThemeData` from `ColorScheme`,
+   `TextTheme`, `AppBarTheme`, `DividerThemeData`, `AppBarTheme` and
+   `InkSparkle`/`InkRipple`. Re-verifying all of that against a second type system
+   is precisely the kind of change that can disturb the approved Home screen
+   visuals.
+
+### Cost while deferred
+
+- 22 suppression comments in source. Each is visible, commented and scoped to a
+  single import — not a project-wide rule change.
+- Every *other* deprecation in those files is still reported. Only this one lint
+  is silenced.
+- If a future Flutter release removes the in-SDK libraries, this becomes a hard
+  block. No such release is scheduled.
+
+### What unblocks it
+
+Owner approval, then on a branch:
+
+```bash
+flutter pub add material_ui
+dart fix --apply --code=migrate_design_widgets
+dart fix --apply
+flutter analyze
+flutter test
+flutter pub outdated     # check whether go_router / flutter_svg have migrated
+```
+
+Then visually verify the Home screen against
+`docs/design/previews/exports/v2-home-390-production@3x.png`.
+
+**Explicit instruction on record:** do not migrate, and do not add further
+diagnostic suppressions, without separate authorisation.
+
+---
+
+## TD-002 — Text scale clamped at 2.0
+
+**Status:** Open, deliberate.
+**Location:** `lib/app.dart`.
+
+`MediaQuery.textScaler` is clamped to a maximum of 2.0 because the owner's
+requirement is 200% text scale. Some Android devices allow up to 3.2×. Above 2.0
+a fixed card composition cannot keep both legibility and layout integrity, so the
+clamp is a declared limit rather than an oversight.
+
+**Cost:** on a device set above 200%, the app renders at 200%.
+**Unblocks when:** the owner decides whether to honour >200% by switching the
+card to a stacked (text-above-artwork) layout at extreme scales.
+
+---
+
+## TD-003 — Release signing
+
+**Status:** Open, blocking for release only.
+**Location:** `android/app/build.gradle.kts`.
+
+The release build type is signed with the debug keystore. Must be replaced with a
+real keystore before any distribution. Keystores and `key.properties` are
+gitignored.
+
+---
+
+## TD-004 — Artwork usage rights
+
+**Status:** Open, blocking for release only (tracked as B8 in the design record).
+**Location:** `app/assets/images/`.
+
+The four supplied mechanical assets and the logo mark are owner-supplied.
+Provenance and licence have not been cleared for commercial release. This does
+not block development or internal builds.
+
+---
+
+## TD-005 — 16 KB page-size alignment
+
+**Status:** Prepared, unverified.
+**Location:** `android/app/build.gradle.kts`.
+
+`extractNativeLibs="false"` and `useLegacyPackaging = false` on AGP 8.7.3. Not
+verified by a build or on a 16 KB-page device. `sqlite3_flutter_libs` ships
+prebuilt `.so` files; those are the most likely failure point.
+
+---
+
+## TD-006 — Unlocated analyzer diagnostics
+
+**Status:** Open, informational only.
+**Location:** reported against `lib/` and `test/`.
+
+A round of `flutter analyze` reported 18 `require_trailing_commas` and 1
+`prefer_collection_literals`. Static scanning located and fixed 7 trailing-comma
+sites and 1 collection literal. The remainder could not be located without the
+raw analyzer output.
+
+**Mitigation:** run `dart format lib test` locally. That lint is essentially
+requesting the formatter's own output, so formatting should clear any that remain
+without changing behaviour.
+
+**Unblocks when:** the raw `flutter analyze` output is supplied.

@@ -63,7 +63,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
+          const Text(
             'Give it a name you will recognise later.',
             style: AppTypography.stubBody,
           ),
