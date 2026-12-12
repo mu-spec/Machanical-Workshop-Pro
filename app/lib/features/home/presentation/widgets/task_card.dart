@@ -108,29 +108,48 @@ class _TaskCardState extends State<TaskCard> {
                 const Positioned.fill(child: _CardGradient()),
                 const Positioned.fill(child: BlueprintBackdrop()),
 
-                // Artwork: pinned to the right edge, sized to the *measured*
-                // frame for this asset, and vertically centred against the
-                // card's resolved height rather than a guessed one.
+                // Artwork: sized to the *measured* frame for this asset,
+                // pinned to the right edge, and vertically centred against the
+                // card's resolved height.
                 //
-                // Note the geometry: `Positioned` gives top/bottom/right but
-                // deliberately no height, so the child is laid out with a loose
-                // vertical constraint of [0, availableHeight]. `Align` then
-                // shrink-wraps to the subject height. Do NOT add a SizedBox
-                // here — a tight height would clamp the 122dp motor frame to the
-                // 120dp card and silently shrink the approved artwork.
+                // The clamping problem: `Positioned(top: 0, bottom: 0)` hands
+                // the child a *tight* height equal to the card. Any child — even
+                // one that asks for more — is compressed to that, so the 122dp
+                // motor frame rendered at 120dp and the approved artwork was
+                // silently shrunk. A loose constraint is not available on that
+                // path because top+bottom together are what pin it.
                 //
-                // Also note child order: this is the *last* child before the
-                // chamfer, so artwork paints over the text column. The text is
-                // in its own layer with a right inset of artHeight * 0.55, which
-                // is what keeps titles clear of the subject at every width.
+                // The controlled overflow: an `OverflowBox` releases the height
+                // constraint for this subtree only. maxHeight is pinned to the
+                // measured frame, minHeight is 0 so `Align` can shrink-wrap, and
+                // alignment is centerRight so the release is symmetric and
+                // horizontally identical to before. The frame therefore renders
+                // at exactly its measured height and overhangs the card by
+                // (frame - card) / 2 — the intended composition, and the same
+                // geometry the approved design already had for the motor.
+                //
+                // Nothing escapes visually: the enclosing ClipRRect (rounded,
+                // AppRadius.card) still clips at the card boundary, which is the
+                // required clipping and is unchanged.
+                //
+                // Child order is also unchanged: artwork paints over the text
+                // column, and the text keeps a right inset of artHeight * 0.55,
+                // which is what stops titles meeting the subject at any width.
                 Positioned(
                   top: 0,
                   bottom: 0,
                   right: data.artworkRightOffset,
-                  child: Align(
+                  child: OverflowBox(
                     alignment: Alignment.centerRight,
-                    widthFactor: 1,
-                    child: _Artwork(data: data, height: artHeight),
+                    minWidth: 0,
+                    maxWidth: artHeight,
+                    minHeight: 0,
+                    maxHeight: artHeight,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      widthFactor: 1,
+                      child: _Artwork(data: data, height: artHeight),
+                    ),
                   ),
                 ),
 

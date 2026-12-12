@@ -1,5 +1,32 @@
 # Changelog
 
+## Phase 01 — Batch 1: final regression corrections (2026-12-12)
+
+Static correction round against the owner's 50/53 result. Nothing here was executed.
+
+### Fixed
+- **"A SemanticsHandle was active at the end of the test."** The handle was released only via
+  `addTearDown`, which is not ordered before Flutter's end-of-test check. It is now disposed in a
+  `finally` inside the test body, with the tear-down kept as an idempotent fallback. All ≥48dp
+  assertions preserved verbatim.
+- **Motor artwork rendered at 120dp instead of its 122dp frame.** `Positioned(top: 0, bottom: 0)`
+  gives the child a *tight* height, which overrides any size the child requests. Scoped an
+  `OverflowBox` to the artwork subtree, pinned to the measured frame and centred, so the frame
+  renders at 109/119/122 exactly and overhangs symmetrically. Clipping at the card boundary is
+  unchanged.
+- **Navigation bar measured 67dp.** A decorated `Container` insets its child by the border, so
+  `border 1dp + SizedBox(66)` rendered as 67. The Container now owns `height: 66` and the divider is
+  painted inside that budget.
+- **Navigation labels overlapped at narrow widths / large text.** `softWrap: false` makes `Text` lay
+  out at its intrinsic width, so chips could exceed their cells without ever raising an overflow
+  exception. Chip padding now yields to the label (14dp → 0), bar side padding tapers to 0 by 150%,
+  and cells become label-proportional only when equal quarters cannot hold every label.
+
+### Added
+- `docs/phase-01/batch-1-final-regression-corrections.md`.
+- `app/test/features/shell/app_bottom_nav_test.dart` — 16 label-separation cases (4 widths × 4
+  scales) asserting measured rects never overlap, plus touch-target coverage at 1.0 and 2.0.
+
 ## Phase 01 — Batch 1: production layout corrections (2026-12-12)
 
 Static correction round. Nothing here was executed: no `flutter analyze`, `flutter test`,

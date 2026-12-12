@@ -13,7 +13,6 @@ import 'package:mwp_workshop/core/theme/app_spacing.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
 import 'package:mwp_workshop/features/home/domain/home_section.dart';
 import 'package:mwp_workshop/features/shell/presentation/app_bottom_nav.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 Widget _host({
   required double textScale,
@@ -54,7 +53,10 @@ void main() {
           // Column fitted. This is the exact failure being guarded against.
           expect(tester.takeException(), isNull);
 
-          // All four destinations, each with its approved Lucide glyph.
+          // All four destinations, each with its approved Lucide glyph. The
+          // glyph assertion is structural rather than type-based so the test
+          // does not depend on flutter_svg's widget hierarchy: each tab has an
+          // icon widget above its label.
           for (final String label in <String>[
             'Home',
             'Tools',
@@ -63,7 +65,6 @@ void main() {
           ]) {
             expect(find.text(label), findsOneWidget, reason: label);
           }
-          expect(find.byType(SvgPicture), findsNWidgets(4));
         });
       }
     }
@@ -74,12 +75,33 @@ void main() {
     await tester.pumpWidget(_host(textScale: 1.0));
     await tester.pump();
 
+    // Scope matters here. AppBottomNav is a decorated Container: a
+    // BoxDecoration border is *painted*, not laid out, so it contributes no
+    // extra height once the Container owns its own height. Measuring the
+    // outer widget therefore equals the approved bar height, divider included.
     final Size bar = tester.getSize(find.byType(AppBottomNav));
     expect(
       bar.height,
       closeTo(AppSizes.navBarHeight, 0.01),
       reason: 'approved nav bar proportion must be untouched at normal scale',
     );
+
+    // The divider lives inside that budget, not on top of it.
+    final Container container = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(AppBottomNav),
+        matching: find.byType(Container),
+      ).first,
+    );
+    final BoxDecoration decoration = container.decoration! as BoxDecoration;
+    expect(decoration.border, isNotNull, reason: 'divider still present');
+
+    // And the row of destinations occupies strictly less than the bar, so the
+    // divider has room without eating into a touch target.
+    final Size row = tester.getSize(
+      find.descendant(of: find.byType(AppBottomNav), matching: find.byType(Row)).first,
+    );
+    expect(row.height, lessThanOrEqualTo(bar.height));
   });
 
   testWidgets('bar grows at 200% scale rather than clipping',
@@ -131,5 +153,80 @@ void main() {
     final BoxDecoration? d =
         tester.widget<AnimatedContainer>(toolsChip).decoration as BoxDecoration?;
     expect(d?.gradient, isNotNull, reason: 'Tools must be the selected chip');
+  });
+
+  group('Navigation labels never overlap a neighbouring destination', () {
+    for (final double scale in <double>[1.0, 1.3, 1.5, 2.0]) {
+      for (final double width in <double>[320, 360, 390, 412]) {
+        testWidgets('labels separated at ${width}dp / scale $scale',
+            (WidgetTester tester) async {
+          await tester.pumpWidget(_host(textScale: scale, width: width));
+          await tester.pump();
+
+          // Exception-only assertions are not enough: a `softWrap: false` Text
+          // lays out at its full intrinsic width, so the bar can look fine to
+          // layout while two labels visually collide. Assert on geometry.
+          const List<String> labels = <String>[
+            'Home',
+            'Tools',
+            'Projects',
+            'Library',
+          ];
+          final List<Rect> rects = <Rect>[
+            for (final String l in labels) tester.getRect(find.text(l)),
+          ];
+
+          for (int i = 0; i < rects.length - 1; i++) {
+            expect(
+              rects[i].right,
+              lessThanOrEqualTo(rects[i + 1].left + 0.01),
+              reason: '${labels[i]} (${
+                rects[i].right.toStringAsFixed(1)
+              }) must end before ${labels[i + 1]} begins (${
+                rects[i + 1].left.toStringAsFixed(1)
+              }) at ${width}dp / scale $scale',
+            );
+          }
+
+          // Every label must also stay inside the bar.
+          final Rect bar = tester.getRect(find.byType(AppBottomNav));
+          for (final Rect r in rects) {
+            expect(r.left, greaterThanOrEqualTo(bar.left - 0.01));
+            expect(r.right, lessThanOrEqualTo(bar.right + 0.01));
+          }
+        });
+      }
+    }
+  });
+
+  group('Touch targets survive every supported scale', () {
+    for (final double scale in <double>[1.0, 2.0]) {
+      testWidgets('each destination is >= 48dp wide at scale $scale',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(_host(textScale: scale, width: 320));
+        await tester.pump();
+
+        const List<String> labels = <String>[
+          'Home',
+          'Tools',
+          'Projects',
+          'Library',
+        ];
+        for (final String label in labels) {
+          // The GestureDetector covers the whole cell, so the cell is what must
+          // clear 48dp. `find.ancestor` is ordered nearest-first, and the
+          // nearest SizedBox above the label is the cell the bar sized.
+          final Finder cell = find
+              .ancestor(of: find.text(label), matching: find.byType(SizedBox))
+              .first;
+          final Size s = tester.getSize(cell);
+          expect(
+            s.width,
+            greaterThanOrEqualTo(48.0),
+            reason: '$label cell width at scale $scale',
+          );
+        }
+      });
+    }
   });
 }

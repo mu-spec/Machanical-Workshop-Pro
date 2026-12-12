@@ -149,31 +149,46 @@ void main() {
     // any semantics-build exception raised during that first frame has already
     // been swallowed — the label finder then reports nothing even though the
     // widget is present.
+    //
+    // The handle is disposed in a `finally` inside the test body rather than
+    // only via addTearDown. Flutter verifies that no SemanticsHandle is still
+    // active at the end of a test, and that check can run before tear-down
+    // callbacks have all fired — which is what produced "A SemanticsHandle was
+    // active at the end of the test". Disposing explicitly, before the test
+    // body returns, makes the ordering unambiguous. addTearDown is kept as a
+    // belt-and-braces fallback; SemanticsHandle.dispose is idempotent, so a
+    // second call is harmless.
     final SemanticsHandle handle = tester.ensureSemantics();
     addTearDown(handle.dispose);
 
-    await tester.pumpWidget(
-      _harness(size: const Size(390, 844), textScale: 1.0),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    try {
+      await tester.pumpWidget(
+        _harness(size: const Size(390, 844), textScale: 1.0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    // Header actions.
-    for (final String label in <String>['Notifications', 'Settings']) {
-      final Finder f = find.bySemanticsLabel(label);
-      expect(f, findsOneWidget);
-      final Size s = tester.getSize(f);
-      expect(s.width, greaterThanOrEqualTo(48.0), reason: '$label width');
-      expect(s.height, greaterThanOrEqualTo(48.0), reason: '$label height');
+      // Header actions.
+      for (final String label in <String>['Notifications', 'Settings']) {
+        final Finder f = find.bySemanticsLabel(label);
+        expect(f, findsOneWidget);
+        final Size s = tester.getSize(f);
+        expect(s.width, greaterThanOrEqualTo(48.0), reason: '$label width');
+        expect(s.height, greaterThanOrEqualTo(48.0), reason: '$label height');
+      }
+
+      // Empty-state primary action.
+      final Finder action = find.text('Create your first project');
+      expect(action, findsOneWidget);
+      final Size actionSize = tester.getSize(
+        find.ancestor(of: action, matching: find.byType(InkWell)).first,
+      );
+      expect(actionSize.height, greaterThanOrEqualTo(48.0));
+    } finally {
+      // Dispose before the test body returns: the end-of-test check must never
+      // find an active handle.
+      handle.dispose();
     }
-
-    // Empty-state primary action.
-    final Finder action = find.text('Create your first project');
-    expect(action, findsOneWidget);
-    final Size actionSize = tester.getSize(
-      find.ancestor(of: action, matching: find.byType(InkWell)).first,
-    );
-    expect(actionSize.height, greaterThanOrEqualTo(48.0));
   });
 
   testWidgets('populated state lists real projects, never mock data',
