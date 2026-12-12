@@ -1,0 +1,69 @@
+/// Colour tokens for Mechanical Workshop Pro.
+///
+/// Single source of truth. Values are transcribed from the approved v2 Home
+/// design (`docs/design/previews/home-screen-preview.html`) and the reference
+/// crops — not invented. Widgets must never hard-code a colour that exists
+/// here.
+library;
+
+import 'package:flutter/painting.dart';
+
+abstract final class AppColors {
+  // Brand blue ramp — card gradients, selected nav chip, empty-state action.
+  static const Color blue900 = Color(0xFF00306B);
+  static const Color blue800 = Color(0xFF013A78);
+  static const Color blue700 = Color(0xFF024C91);
+  static const Color blue600 = Color(0xFF0057B8); // primary brand / logo fill
+  static const Color blue500 = Color(0xFF0667C3);
+
+  /// Card gradient stops, top-left to bottom-right (135°).
+  static const List<Color> cardGradient = <Color>[
+    Color(0xFF0C79D6),
+    Color(0xFF0A63BC),
+    Color(0xFF064E9C),
+    Color(0xFF023B7C),
+    Color(0xFF012A5C),
+  ];
+  static const List<double> cardGradientStops = <double>[0, .22, .52, .78, 1];
+
+  /// Selected bottom-navigation chip (180°).
+  static const Color navActiveTop = Color(0xFF076DD1);
+  static const Color navActiveBottom = Color(0xFF0359AF);
+
+  /// Empty-state primary action (180°).
+  static const Color actionTop = Color(0xFF0B6FCE);
+  static const Color actionBottom = Color(0xFF04548F);
+
+  // Neutrals.
+  static const Color navy900 = Color(0xFF0A1930); // primary text
+  static const Color navy800 = Color(0xFF12233D);
+  static const Color ink700 = Color(0xFF25344D);
+  static const Color ink600 = Color(0xFF41536B);
+  static const Color ink500 = Color(0xFF55677F); // tagline, secondary text
+  static const Color ink400 = Color(0xFF5A6B80); // search placeholder
+  static const Color navInactive = Color(0xFF2A3A50);
+
+  static const Color canvas = Color(0xFFEFF3F9); // cool off-white page
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color surface50 = Color(0xFFF9FAFD); // nav bar base
+  static const Color surface100 = Color(0xFFF4F8FD); // project thumbnail well
+  static const Color border = Color(0xFFDCE4EE);
+  static const Color borderStrong = Color(0xFFBFCAD8);
+
+  /// Empty-state dashed decorative ring (24% blue).
+  static const Color dashedRing = Color(0x3D0667C3);
+
+  /// Empty-state folder chip fill (180°).
+  static const Color folderChipTop = Color(0xFFEAF3FD);
+  static const Color folderChipBottom = Color(0xFFDCEAFA);
+
+  // Overlays that sit on the blue cards.
+  static const Color onCardSubtitle = Color(0xF0FFFFFF); // 94% white
+  static const Color cardHighlight = Color(0x33FFFFFF); // 20% white skim
+  static const Color cardAnchor = Color(0x9E001630); // 62% navy anchor
+  static const Color cardChamfer = Color(0x57FFFFFF); // 34% top chamfer
+  static const Color blueprintLine = Color(0x22000000); // white lines, low alpha
+
+  /// Shadow tint used under cards and the nav bar.
+  static const Color shadowNavy = Color(0xBF02204A);
+}

@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------------------
+# Workspace-level ignores (repo root)
+# ---------------------------------------------------------------------------
+
+# Authoring caches: raw fonts, build scratch, Playwright artefacts, the HTML
+# generator. Not part of the product or the design record.
+.cache/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Secrets — never commit keys, keystores or tokens.
+*.jks
+*.keystore
+*.p12
+key.properties
+.env
+.env.*
+
+# Large transient render dumps. The curated PNGs in
+# docs/design/previews/exports/ and renders/ ARE committed on purpose: they are
+# the visual record of the approved design. Nothing here is regenerable-only.

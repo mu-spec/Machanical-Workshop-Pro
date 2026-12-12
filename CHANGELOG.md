@@ -1,0 +1,186 @@
+# Changelog
+
+## Phase 00 — Research & Design Approval (2026-12-12)
+
+### Added
+- `docs/product/PRD.md` — master PRD, verbatim, source of truth.
+- `docs/product/operating-rules.md` — locked owner execution rules.
+- `docs/design/previews/phase-00-design-review.html` — design review: research,
+  three concepts (A Precision Workshop · B Blueprint Sheet · C Dark Instrument),
+  seven high-fidelity screens, tokens, iconography, six render samples,
+  module organisation, screen inventory, architecture, platform lock,
+  validation matrix, blockers.
+- `docs/design/tokens.md` — colour, type, spacing, shape, motion, components.
+- `docs/design/design_decisions.md` — 12 recorded decisions with reasoning and cost.
+- `docs/design/screen_inventory.md` — 62 screens across five archetypes.
+- `docs/design/asset_manifest.csv` — licences, provenance, production readiness.
+- `docs/design/renders/01–06` — six mechanical render samples (direction only).
+- `docs/architecture/architecture.md` — Flutter/Dart contract, offline-first data model.
+- `docs/qa/phase-00.md` — verification actually performed and limitations.
+
+### Decisions
+- Recommended direction: **Concept A — Precision Workshop** (awaiting approval).
+- Vendored Phosphor fonts instead of `phosphor_flutter` (IconData is final).
+- IBM Plex bundled unmodified under OFL 1.1.
+- No `INTERNET` permission for Phases 01–07.
+- arm64-v8a only, minSdk 24, targetSdk 36.
+
+### Not done
+- No Flutter code, no build, no analyze, no test, no run — per owner rules.
+- No production assets licensed; catalog and formula sources remain blockers.
+
+## Open
+- Phase 01 requires explicit owner approval of Concept A.
+
+## Phase 00 outcome — owner review (2026-12-12)
+
+### Approved in principle
+- Technical architecture (`docs/architecture/architecture.md`)
+- Application organisation: four-verb model, navigation, 62-screen inventory, five archetypes
+- Technical validation matrix, platform lock, accessibility rules
+- Research findings
+
+### Rejected
+- Concepts A / B / C — visual direction judged generic, below premium expectation.
+  Retained on disk as research artefacts, banner-marked, never to be implemented.
+
+### Changed
+- `docs/design/design_decisions.md` — SUPERSEDED banner; D-00-01 marked VOID.
+- `docs/design/tokens.md` — structure in force, all colour/font/size values pending external design.
+- `docs/design/previews/phase-00-design-review.html` — REJECTED banner added.
+- Added `docs/design/design_status.md` — what is approved, what is void, what unblocks Phase 01.
+
+### Not done (per instruction)
+- No new UI concepts created.
+- No Phase 01 work, no Flutter code, no builds, no analyze, no test.
+
+### Holding
+- Awaiting owner-supplied approved high-fidelity visual references.
+
+## Phase 00 Finalisation — approved visual references received (2026-12-12)
+
+### Added
+- `docs/design/approved_visual_references.md` — reference analysis, visual DNA, per-screen spec,
+  coverage map (13/62 covered).
+- `docs/design/visual_quality_contract.md` — 36 mandatory requirements, prohibited practices,
+  per-phase visual gate, fidelity scoring.
+- `docs/design/component_specifications.md` — 24 reusable Flutter components.
+- `docs/design/asset_manifest.md` + expanded `asset_manifest.csv` (58 rows, 17 columns).
+- `docs/design/asset_production_requirements.md` — external production request with art direction.
+- `docs/design/reference_comparison.md` — rejected vs approved drift analysis.
+- `docs/design/previews/token-extraction-sheet.html` — visual token confirmation sheet.
+- `docs/design/references/` — approved reference, 13 crops, 6 detail crops.
+- `docs/planning/phase-01-plan.md` — Phase 01 plan, not started.
+- `docs/design/superseded/tokens-v1-teal-SUPERSEDED.md` — archived rejected palette.
+
+### Changed
+- `docs/design/tokens.md` — replaced with the white-and-blue system, values sampled from reference.
+- `docs/design/screen_inventory.md` — reference coverage map appended; inventory itself unchanged.
+- `docs/architecture/architecture.md` — §13 added (theme, image pipeline, painters, dependencies).
+  Core architecture unchanged.
+- `docs/product/operating-rules.md` — §8 amendment: visual authority, asset authority, doc duty.
+- `docs/qa/phase-00.md` — finalisation section, decisions required, blockers.
+- `docs/design/design_status.md` — updated to finalised status.
+
+### Not done
+- No Flutter code. No build, no analyze, no test, no emulator, no ZIP.
+- Phase 01 not started.
+
+## Corrections — owner review round 2 (2026-12-12)
+
+### Fixed
+- Rebuilt `asset_manifest.csv`: 58 rows × 18 columns, added `needed_in_phase`, renamed Phase 00
+  sample renders to `P0-R*` so they cannot be confused with `P-*` pictograms.
+- Regenerated all 13 reference crops from **detected phone bounds** (previously even division
+  clipped content). Renamed `06-project.png` → `06-project-detail.png`.
+- Added colour provenance tags (S/D/P/A) to every token.
+- Corrected bottom navigation spec — solid blue tab with white icon **and** label; inactive `#2A3A50`.
+- Raised the type ramp per owner instruction (input value 16, label 14, unit 13, body 15,
+  subtitle 14, nav label 12, result 28).
+- Marked JetBrains Mono NOT ADOPTED (D3 selected Option A).
+- Hidden the Appearance/Settings theme row (D6) — no dead controls.
+
+### Added
+- `docs/design/phase-01-asset-request.md` — 4 blocking assets only.
+- `docs/design/reconciliation_2026-12-12.md` — defect log.
+
+### Still not done
+No Flutter code, no build, no analyze, no test, no emulator, no ZIP, Phase 01 not started.
+
+## Phase 00 CLOSURE (2026-12-12)
+
+### Received & verified
+- `hero-find-a-part.webp`, `hero-fabricate.webp`, `hero-diagnose.webp` (600x600 RGBA) and
+  `project-thumb-reducer.webp` (400x280 RGBA). All true alpha cut-outs, verified by histogram,
+  composite test on the card gradient, bounding-box analysis and resolution headroom.
+
+### Added
+- `docs/design/phase-00-closure-audit.md` — PRD requirement audit, asset verification, blockers.
+- `docs/planning/home-batch-plan.md` — Batch 1 plan, Home only.
+- `assets/img/` — staging copies of the four supplied assets.
+- `docs/design/references/_hero-on-gradient-check.png` — composite evidence.
+
+### Changed
+- `asset_manifest.csv` — owner rows merged; A-01/A-02/A-03/A-08/B-01 updated with provenance,
+  superseded specs and verification notes.
+- `approved_visual_references.md` §11 — received artwork, specs superseded.
+
+### Findings
+- B5: `logo-mark.svg` listed in the owner manifest but NOT attached (verified absent).
+- B8: all Home artwork is AI-generated with usage review pending — blocks release, not development.
+- B9: `project-thumb-reducer.webp` insufficient at 3x for a 160dp hero (400px vs 480px needed).
+- Artwork is centred-square, not right-bleeding as in the reference — framing decision needed.
+
+### Not done
+No Flutter code, no build, no analyze, no test, no emulator, no ZIP. Phase 01 NOT started.
+
+## 2026-12-12 — Phase 00 Home screen visual preview (delivered, awaiting approval)
+
+- Built `docs/design/previews/home-screen-preview.html`: self-contained Home preview, all four supplied assets + reference crop + Manrope 400–800 inlined as data URIs (1.8 MB), renders with no network.
+- Eight sections: 390×844 (empty + mock-populated), 320dp compact, side-by-side with the approved reference, Option A vs C framing, cards enlarged, temporary logo, measurements, explicit limits.
+- Rendered actual PNGs via headless Chromium into `docs/design/previews/exports/` and `renders/` — no render is claimed that was not performed.
+- Corrections after visual inspection: removed card chevrons (absent from reference, overlapped the motor), card height 124→117dp to the measured value, compact screen 692→758dp so the first screen is not clipped, embedded font link moved inside the style element (was producing Times fallback), logo in the side-by-side panel sized correctly.
+- Option C declared **unsafe** for `hero-fabricate` (11dp) and `hero-diagnose` (10dp) bleed; re-export request recorded. Option A recommended for Batch 1.
+- No `.dart` files, no `pubspec.yaml`, no build/analyze/test/emulator, no ZIP.
+
+## 2026-12-12 — Home screen refinement pass (v2), delivered for approval
+
+- Rebuilt `docs/design/previews/home-screen-preview.html` as a refinement of v1 (not a redesign): 9 sections, all four assets + reference crop + v1 render + Manrope 400–800 inlined.
+- Artwork now sized by **visible subject height** with per-asset slots and right offsets: bearing 130dp, reducer 142dp (+9.1%), motor 146dp (+9.0%). Card height 117→120dp only.
+- Card gradient deepened to a 5-stop brand-blue ramp + two restrained radial skims + 17dp blueprint texture at 30% + 1dp top chamfer; contact shadow is `drop-shadow` on the cut-out.
+- Type: subtitle 11.5→12.5px/94% white; search placeholder → `#5A6B80`/600; tagline 11px; card title 25px; nav labels 12px.
+- Nav icons 20→23dp; Tools = wrench, Library = open book; selected chip unchanged (180° `#076DD1→#0359AF`, white icon + label), 48dp chip inside a 50dp item.
+- Empty state reworked with tinted folder, dashed ring, filled primary button. Both 390dp and 320×768dp screens now fit exactly (scrollHeight == clientHeight).
+- Removed the notification badge from the production screen; retained only on the mock-data screen to demonstrate the treatment.
+- Fixed three self-found render defects: 320dp empty-state clipping, a nested `<nav>` collapsing the nav preview panel, and over-strong blueprint texture at 0.5 opacity.
+- No `.dart` files, no `pubspec.yaml`, no build/analyze/test/emulator, no ZIP.
+
+## 2026-12-12 — Final design acceptance in principle; final logo applied; Phase 00 closed
+
+- Received `logo-mark.svg` (1,182 B, sha256 `e4223266…`). Stored at `docs/design/assets/logo-mark.svg` and `assets/img/logo-mark.svg`. **Blocker B5 closed.**
+- Inspected the actual vector: single-path gear ring + wrench counter-form, 100×100 viewBox, inset 3.58–96.42, `#0057B8`, even-odd fill. Rendered a live size ladder 96/40/32/24/20/16dp.
+- Verdict: clean at 40dp (header) and acceptable at 32dp (compact); degrades to a diagonal counter-form below 24dp. No small-size cut required for this batch.
+- Inlined the real vector in all five headers in the preview. Removed every stand-in.
+- Rewrote section 7 from "temporary logo" into a size-ladder review with verdict, optical-padding note and colour note.
+- Compact card subtitle 11.5 → 12.5px; corrected the type-floor and caption copy to match.
+- Corrected the inverted logo claim in section 9; removed a duplicated clause in section 1.
+- **Verified R7:** preview has no `<script>` tags, no CDN hostnames, all assets are `data:` URIs. Runtime-tested with all non-file traffic aborted: 0 blocked requests, 0 console errors, 23/23 images decoded, no font fallback.
+- Recorded owner's R1–R8 acceptance criteria in `docs/planning/home-batch-plan.md` §11 with verification methods per item, plus §12 open risks. Logo and framing marked resolved in §10.
+- Re-rendered 9 sections at 2×, 3 frames at 3×, downscaled full page. Fit re-verified: 609/609 and 542/542.
+- Wrote `docs/design/phase-00-closure-report-final.md`.
+- No `.dart`, no analysis, no tests, no build, no emulator, no ZIP. Phase 01 not started.
+
+## 2026-12-12 — Phase 01 Batch 1: Home screen + application foundation (not built, not run)
+
+- Authorised by owner. Implemented Home + foundation only. 37 Dart files, 3,473 lines.
+- Added Drift schema v1 (`Projects`, soft delete), repository interface + impl, Riverpod graph, GoRouter `ShellRoute` with 9 routes (3 real, rest honest placeholders).
+- Rebuilt the approved v2 Home natively: 5-stop gradient + 2 radial skims, `CustomPainter` blueprint grid under `ShaderMask`, cut-out artwork with `drop-shadow`, 1dp chamfer, custom 4-destination nav with the approved chip.
+- Bundled Manrope as TTF (converted from the woff2 files with fontTools); no font CDN.
+- Nav glyphs inlined from Lucide (ISC) — verified by rendering all four at 23/46dp before use. Material icons cannot supply a wrench or open book at the required weight.
+- **Corrected the owner-reported 10.7px compact subtitle**: caused by a hard-coded inline `font-size:10.7px` that overrode the CSS rule. Fixed in the preview (verified 12.5px × 3 by computed style) and recorded in `phase-00-closure-report-final.md` §9. Flutter uses 12.5px from a token with a test asserting the floor.
+- **Caught my own artwork bug**: flat 96/92/96dp frames would have reintroduced the Phase 00 imbalance (bearing subject 88% of slot vs reducer 76%). Recomputed from measured alpha bounds → frames 109/119/122dp (compact 92/100/103), subjects 95.9/90.2/93.9dp preserving the approved 1.000:0.942:0.982 ratios. Proof in `docs/phase-01/artwork-geometry-proof.txt`.
+- Fixed own defects before delivery: `BlueprintBackdrop` was painting over content instead of under it; a `Stack` used >2 unpositioned children; `toARGB32` did not exist on the pinned SDK floor; nested-scrollbar risk in `layout_metrics`; namespace-hint types swapped to the `@DataClassName` row class.
+- Verified without a toolchain: all 37 files parse under the tree-sitter Dart grammar (0 errors), all imports resolve, all assets exist, braces balance.
+- Tests written (6 files, 465 lines) — **not executed**. `flutter analyze`, `flutter test`, builds, emulator: all prohibited and none performed.
+- 16 KB page-size compatibility prepared (`extractNativeLibs=false`, `useLegacyPackaging=false`, AGP 8.7.3) and explicitly marked **unverified**.
+- Blocker L1: `app_database.g.dart` must be generated with `build_runner` before analysis can pass. No ZIP, no commit, no push.

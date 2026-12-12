@@ -1,0 +1,133 @@
+/// Header: final logo, two-line wordmark, tagline, and the two header actions.
+///
+/// The bell carries **no badge**. There is no notification system in Batch 1,
+/// so rendering an unread count would be a fabrication the owner explicitly
+/// prohibited.
+///
+/// Both header actions are 48x48dp hit targets with 22dp glyphs (requirement
+/// R1) — the visual size matches the approved still, the target is larger than
+/// it looks.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({
+    required this.compact,
+    required this.onNotifications,
+    required this.onSettings,
+    super.key,
+  });
+
+  final bool compact;
+  final VoidCallback onNotifications;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        compact ? 14 : 18,
+        AppSpacing.xxs,
+        compact ? 8 : 10,
+        12,
+      ),
+      child: Row(
+        children: <Widget>[
+          SvgPicture.asset(
+            'assets/images/logo-mark.svg',
+            width: compact ? AppSizes.logoCompact : AppSizes.logo,
+            height: compact ? AppSizes.logoCompact : AppSizes.logo,
+            // The mark is a solid brand-blue vector; it needs no colour filter.
+            semanticsLabel: 'Mechanical Workshop Pro',
+          ),
+          SizedBox(width: compact ? 9 : 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                // Explicit two-line lockup, as approved. Not wrapped by the
+                // layout engine, so it cannot reflow to three lines at large
+                // text scales and push the header apart.
+                Text(
+                  'Mechanical\nWorkshop Pro',
+                  style: compact
+                      ? AppTypography.wordmarkCompact
+                      : AppTypography.wordmark,
+                  maxLines: 2,
+                  softWrap: false,
+                ),
+                SizedBox(height: compact ? 3 : 4),
+                Text(
+                  'Design · Fabricate · Diagnose',
+                  style: AppTypography.tagline,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                ),
+              ],
+            ),
+          ),
+          _HeaderAction(
+            icon: Icons.notifications_none_rounded,
+            label: 'Notifications',
+            onTap: onNotifications,
+          ),
+          _HeaderAction(
+            icon: Icons.settings_outlined,
+            label: 'Settings',
+            onTap: onSettings,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: AppSizes.headerButton,
+      height: AppSizes.headerButton,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkResponse(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          radius: 24,
+          containedInkWell: false,
+          child: Semantics(
+            button: true,
+            label: label,
+            excludeSemantics: true,
+            child: Icon(
+              icon,
+              size: AppSizes.headerIcon,
+              color: AppColors.navy900,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

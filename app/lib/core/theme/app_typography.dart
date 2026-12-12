@@ -1,0 +1,181 @@
+/// Typography tokens. Manrope, bundled locally — never fetched.
+///
+/// Sizes are *logical pixels at 1.0 text scale* matching the approved still.
+/// Accessibility scaling is applied on top by Flutter's own
+/// `MediaQuery.textScaler`, and the layout is built to grow rather than clip.
+///
+/// The compact-width variants are deliberately not smaller than 12.5 for any
+/// body text: the owner caught the preview shipping a 10.7px compact subtitle,
+/// so 12.5 is the documented floor for card subtitles at every width.
+library;
+
+import 'package:flutter/material.dart';
+
+import 'app_colors.dart';
+
+abstract final class AppTypography {
+  static const String fontFamily = 'Manrope';
+
+  /// Absolute floor for any readable body copy in this app.
+  static const double bodyFloor = 12.5;
+
+  static const TextStyle wordmark = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 18.5,
+    fontWeight: FontWeight.w800,
+    height: 1.06,
+    letterSpacing: -0.6, // ≈ -0.032em
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle wordmarkCompact = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 16.5,
+    fontWeight: FontWeight.w800,
+    height: 1.08,
+    letterSpacing: -0.5,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle tagline = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    height: 1.2,
+    letterSpacing: 0.13,
+    color: AppColors.ink500,
+  );
+
+  static const TextStyle searchHint = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.05,
+    color: AppColors.ink400,
+  );
+
+  static const TextStyle searchValue = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.05,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle cardTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 25,
+    fontWeight: FontWeight.w800,
+    height: 1.02,
+    letterSpacing: -0.82, // ≈ -0.033em
+    color: AppColors.white,
+  );
+
+  static const TextStyle cardTitleCompact = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
+    height: 1.04,
+    letterSpacing: -0.62,
+    color: AppColors.white,
+  );
+
+  static const TextStyle cardSubtitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.44,
+    letterSpacing: 0.05,
+    color: AppColors.onCardSubtitle,
+  );
+
+  static const TextStyle sectionTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.41, // ≈ -0.024em
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle sectionAction = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.07,
+    color: AppColors.blue600,
+  );
+
+  static const TextStyle projectTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.24,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle projectMeta = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.ink500,
+  );
+
+  static const TextStyle emptyTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.34,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle emptyBody = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.55,
+    color: AppColors.ink500,
+  );
+
+  static const TextStyle actionLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.16,
+    color: AppColors.white,
+  );
+
+  static const TextStyle navLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 1,
+    letterSpacing: -0.14,
+    color: AppColors.navInactive,
+  );
+
+  static const TextStyle navLabelActive = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    height: 1,
+    letterSpacing: -0.14,
+    color: AppColors.white,
+  );
+
+  static const TextStyle stubTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.4,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle stubBody = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.6,
+    color: AppColors.ink600,
+  );
+}

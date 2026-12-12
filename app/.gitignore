@@ -1,0 +1,28 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Generated Drift code (`*.g.dart`) is intentionally NOT ignored: commit it once
+# you have run `dart run build_runner build` so a fresh clone analyses and builds
+# without an extra step. Delete these next two lines if you prefer to generate on
+# clone instead.
+# !lib/**/*.g.dart
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# OS
+.DS_Store
+Thumbs.db

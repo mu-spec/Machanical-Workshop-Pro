@@ -1,0 +1,241 @@
+/// Four-destination bottom navigation with the approved selected-chip treatment.
+///
+/// Proportions are locked by requirement R4 and must match the approved still:
+///   * bar  66dp tall, cool off-white gradient, 1dp top border
+///   * selected chip 176x50dp area with a 274x44 min-height inner chip,
+///     radius 16, vertical #076DD1 -> #0359AF, white icon *and* white label
+///   * icons 23dp at a consistent 1.85 stroke
+///   * labels 12sp, weight 700, 800 when selected
+///
+/// A "chip" that slides between tabs would be a different design; the approved
+/// treatment is a chip that appears on the selected tab only, so that is what
+/// this draws. The scale/fade transition is the only motion.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../home/domain/home_section.dart';
+
+class AppBottomNav extends StatelessWidget {
+  const AppBottomNav({
+    required this.current,
+    required this.onSelected,
+    super.key,
+  });
+
+  final HomeSection current;
+  final ValueChanged<HomeSection> onSelected;
+
+  static const Map<HomeSection, String> _labels = <HomeSection, String>{
+    HomeSection.home: 'Home',
+    HomeSection.tools: 'Tools',
+    HomeSection.projects: 'Projects',
+    HomeSection.library: 'Library',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    // Respect the system navigation inset so the bar never sits under the
+    // gesture pill. Safe area is handled once, at the shell, for the body;
+    // the bar pads itself because it is full-bleed.
+    final double bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+
+    return Container(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[AppColors.surface50, Color(0xFFF5F8FC)],
+        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: SizedBox(
+        height: AppSizes.navBarHeight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+          child: Row(
+            children: <Widget>[
+              for (final HomeSection section in HomeSection.values)
+                Expanded(
+                  child: _NavTab(
+                    section: section,
+                    label: _labels[section]!,
+                    selected: section == current,
+                    onTap: () {
+                      if (section == current) return;
+                      HapticFeedback.selectionClick();
+                      onSelected(section);
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavTab extends StatelessWidget {
+  const _NavTab({
+    required this.section,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final HomeSection section;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Duration duration = AppMotion.resolve(context, AppMotion.press);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        // The whole Expanded cell is the target: at 320dp that is 76dp wide,
+        // and the height is the full 52dp of the bar interior — comfortably
+        // past the 48dp minimum.
+        child: Center(
+          child: AnimatedContainer(
+            duration: duration,
+            curve: AppMotion.standard,
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.navChip),
+              gradient: selected
+                  ? const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        AppColors.navActiveTop,
+                        AppColors.navActiveBottom,
+                      ],
+                    )
+                  : null,
+              boxShadow: selected
+                  ? const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x330359AF),
+                        blurRadius: 14,
+                        offset: Offset(0, 6),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                _SectionIcon(
+                  section: section,
+                  selected: selected,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: selected
+                      ? AppTypography.navLabelActive
+                      : AppTypography.navLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.visible,
+                  softWrap: false,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Navigation glyphs, drawn as SVG paths rather than Material icons.
+///
+/// Material's set mixes stroke and fill weights and does not give a wrench or an
+/// open book at the weight this design needs — both were explicitly requested by
+/// the owner. These four paths come from Lucide (ISC licence, see
+/// `assets/icons/LICENSE-lucide.txt`), so the geometry is verified rather than
+/// hand-authored, and every icon shares an identical 2px stroke on a 24×24 box,
+/// which is what makes them optically match at 23dp.
+/// Formats a colour as `RRGGBB` for an SVG attribute, ignoring alpha (the icons
+/// are opaque either way).
+String _hexRgb(Color color) {
+  final int value = color.value & 0x00FFFFFF;
+  return value.toRadixString(16).padLeft(6, '0');
+}
+
+class _SectionIcon extends StatelessWidget {
+  const _SectionIcon({required this.section, required this.selected});
+
+  final HomeSection section;
+  final bool selected;
+
+  /// Lucide "house". Two paths: the outline and the door.
+  static const String _home =
+      '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'
+      '<path d="M9 22V12h6v10"/>';
+
+  /// Lucide "wrench" — the open jaw and shaft in one continuous path.
+  static const String _wrench =
+      '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1'
+      '-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>';
+
+  /// Lucide "folder".
+  static const String _folder =
+      '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 '
+      '7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
+
+  /// Lucide "book-open" — two leaves meeting at the gutter.
+  static const String _book =
+      '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>'
+      '<path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>';
+
+  @override
+  Widget build(BuildContext context) {
+    // Build the SVG stroke colour from the token. `toARGB32` only exists on
+    // newer SDKs than the pinned floor, so this uses the widely available
+    // value accessor and formats it explicitly.
+    final String stroke = _hexRgb(selected ? AppColors.white : AppColors.navInactive);
+
+    final String body = switch (section) {
+      HomeSection.home => _home,
+      HomeSection.tools => _wrench,
+      HomeSection.projects => _folder,
+      HomeSection.library => _book,
+    };
+
+    // 2px stroke on a 24 box, scaled to 23dp, lands at ~1.92dp — visually
+    // identical to the 1.85 used in the approved still.
+    final String svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
+        'fill="none" stroke="#$stroke" stroke-width="2" stroke-linecap="round" '
+        'stroke-linejoin="round">$body</svg>';
+
+    return SizedBox(
+      width: AppSizes.navIcon,
+      height: AppSizes.navIcon,
+      child: SvgPicture.string(
+        svg,
+        width: AppSizes.navIcon,
+        height: AppSizes.navIcon,
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}

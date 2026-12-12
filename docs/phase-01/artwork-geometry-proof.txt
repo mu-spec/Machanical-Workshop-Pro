@@ -1,0 +1,41 @@
+Artwork geometry proof — Phase 01 Batch 1
+Derived from measured alpha bounds of the supplied 600x600 WebP files.
+Frame = the box Image.asset(BoxFit.contain) fits the source into.
+Subject = visible pixels; that is what the eye judges.
+========================================================================
+
+BEARING (hero-find-a-part.webp)
+  source 600x600, visible bbox x[77,521] y[36,563]
+  visible width fraction  74.17%   height fraction 88.00%
+  alpha coverage          51.00%
+  390dp          frame 109dp -> subject  95.92dp in interior 108dp  FITS
+  320dp compact  frame  92dp -> subject  80.96dp in interior 92dp  FITS
+  Phase 00 approved subject ratio vs bearing: 1.000
+
+REDUCER (hero-fabricate.webp)
+  source 600x600, visible bbox x[36,563] y[72,526]
+  visible width fraction  88.00%   height fraction 75.83%
+  alpha coverage          50.09%
+  390dp          frame 119dp -> subject  90.24dp in interior 108dp  FITS
+  320dp compact  frame 100dp -> subject  75.83dp in interior 92dp  FITS
+  Phase 00 approved subject ratio vs bearing: 0.942
+
+MOTOR (hero-diagnose.webp)
+  source 600x600, visible bbox x[36,563] y[69,530]
+  visible width fraction  88.00%   height fraction 77.00%
+  alpha coverage          49.75%
+  390dp          frame 122dp -> subject  93.94dp in interior 108dp  FITS
+  320dp compact  frame 103dp -> subject  79.31dp in interior 92dp  FITS
+  Phase 00 approved subject ratio vs bearing: 0.982
+
+========================================================================
+Subjects achieved at 390dp:  95.9 / 90.2 / 93.9 dp
+Ratios vs bearing:           1.000 / 0.940 / 0.979
+Phase 00 approved ratios:    1.000 / 0.942 / 0.982
+(reducer intentionally ~6% smaller than the bearing, matching v2)
+
+FLAT-FRAME FAILURE MODE (the bug this prevents):
+  With one shared frame size the rendered subjects would be
+  bearing 88.0% / reducer 75.8% / motor 77.0% of the slot — a 16%
+  imbalance that makes the motor read small, exactly as reported in
+  Phase 00. Per-asset frames are therefore mandatory, not cosmetic.

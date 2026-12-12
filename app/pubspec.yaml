@@ -1,0 +1,69 @@
+name: mwp_workshop
+description: >-
+  Mechanical Workshop Pro — an offline-first engineering workshop companion for
+  parts, fabrication and machine diagnostics.
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  # Pinned to a Dart 3.6 / Flutter 3.27-era floor. The owner's local toolchain
+  # must be at least this new; see docs/phase-01/batch-1-report.md.
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Navigation. go_router's ShellRoute is what keeps the bottom bar alive
+  # across tab switches.
+  go_router: ^14.6.2
+
+  # State management. Everything is a provider; no service locator, no
+  # InheritedWidget hand-rolling.
+  flutter_riverpod: ^2.6.1
+
+  # Persistence. Drift over SQLite, fully local — this is the entire storage
+  # story for an offline-first app, there is no remote database anywhere.
+  drift: ^2.22.1
+  sqlite3_flutter_libs: ^0.5.26
+  drift_flutter: ^0.2.4
+  path_provider: ^2.1.5
+  path: ^1.9.0
+
+  # Renders the supplied logo-mark.svg. A vector on device is the only way to
+  # keep the gear teeth crisp at every density.
+  flutter_svg: ^2.0.16
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Drift code generation. NOT run in this workspace — see the report.
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.13
+
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+
+  fonts:
+    # Manrope, bundled. Never fetched at runtime — the app is offline-first and
+    # a font CDN would be both a network dependency and a privacy leak.
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-400.ttf
+          weight: 400
+        - asset: assets/fonts/Manrope-500.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-600.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-700.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-800.ttf
+          weight: 800

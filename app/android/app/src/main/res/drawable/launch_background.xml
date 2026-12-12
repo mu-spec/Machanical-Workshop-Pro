@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solid canvas colour behind the first Flutter frame. No logo splash: the
+     design has no approved splash art yet, and inventing one would ship an
+     unapproved asset. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/canvas" />
+</layer-list>

@@ -1,0 +1,62 @@
+/// The shell that hosts the four bottom-navigation destinations.
+///
+/// The nav bar lives here, outside the routed child, so switching tabs does not
+/// rebuild or re-animate the bar and the selected chip simply fades rather than
+/// sliding in from nowhere.
+///
+/// Safe area is handled here: the body is inset for the status bar, and the bar
+/// itself pads for the bottom gesture inset. Doing it in one place avoids the
+/// double-inset bug that appears when both a `SafeArea` and a padded bar are
+/// used together.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../home/domain/home_section.dart';
+import 'app_bottom_nav.dart';
+
+class AppShell extends StatelessWidget {
+  const AppShell({required this.child, super.key});
+
+  final Widget child;
+
+  HomeSection _sectionFor(String location) {
+    if (location.startsWith(AppRoutes.tools)) return HomeSection.tools;
+    if (location.startsWith(AppRoutes.projects)) return HomeSection.projects;
+    if (location.startsWith(AppRoutes.library)) return HomeSection.library;
+    return HomeSection.home;
+  }
+
+  void _onSelected(BuildContext context, HomeSection section) {
+    switch (section) {
+      case HomeSection.home:
+        context.goNamed('home');
+      case HomeSection.tools:
+        context.goNamed('tools');
+      case HomeSection.projects:
+        context.goNamed('projects');
+      case HomeSection.library:
+        context.goNamed('library');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String location = GoRouterState.of(context).uri.path;
+
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: child,
+      ),
+      bottomNavigationBar: AppBottomNav(
+        current: _sectionFor(location),
+        onSelected: (HomeSection s) => _onSelected(context, s),
+      ),
+    );
+  }
+}
