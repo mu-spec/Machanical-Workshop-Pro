@@ -91,12 +91,12 @@ class _FolderBadge extends StatelessWidget {
           child: Container(
             width: AppSizes.folderChip,
             height: AppSizes.folderChip,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: const <Color>[
+                colors: <Color>[
                   AppColors.folderChipTop,
                   AppColors.folderChipBottom,
                 ],
@@ -178,10 +178,10 @@ class _CreateAction extends StatelessWidget {
                 ),
               ],
             ),
-            child: Center(
+            child: const Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
-                child: const Text(
+                padding: EdgeInsets.symmetric(horizontal: 22),
+                child: Text(
                   'Create your first project',
                   style: AppTypography.actionLabel,
                   maxLines: 2,

@@ -51,7 +51,7 @@ void main() {
           onTap: () => taps++,
         ),
       ),
-    ));
+    ),);
 
     await tester.tap(find.byType(TaskCard));
     // The press animation is finite, so a bounded settle is correct here.
@@ -73,7 +73,7 @@ void main() {
           onTap: () {},
         ),
       ),
-    ));
+    ),);
 
     // Title and both subtitle lines are announced as one control, not four
     // separate fragments.

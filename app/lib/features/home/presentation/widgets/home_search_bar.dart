@@ -87,7 +87,7 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                   textInputAction: TextInputAction.search,
                   style: AppTypography.searchValue,
                   onSubmitted: widget.onSubmitted,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
                     hintText: 'Find a part, tool or calculation',

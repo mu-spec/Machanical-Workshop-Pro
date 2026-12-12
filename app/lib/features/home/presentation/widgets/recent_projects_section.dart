@@ -125,9 +125,9 @@ class _SectionHeader extends StatelessWidget {
                   minWidth: AppSpacing.minTouchTarget,
                   minHeight: AppSpacing.minTouchTarget,
                 ),
-                child: Align(
+                child: const Align(
                   alignment: Alignment.centerRight,
-                  child: const Text(
+                  child: Text(
                     'View All',
                     style: AppTypography.sectionAction,
                   ),

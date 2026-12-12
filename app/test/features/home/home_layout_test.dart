@@ -60,7 +60,7 @@ Widget _harness({
       GoRoute(
         path: '/',
         builder: (BuildContext context, GoRouterState state) =>
-            AppShell(child: const HomeScreen()),
+            const AppShell(child: HomeScreen()),
       ),
     ],
   );
@@ -187,7 +187,7 @@ void main() {
       projects: <Project>[
         Project(id: 'a', name: 'Shop notes', createdAt: now, updatedAt: now),
       ],
-    ));
+    ),);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 

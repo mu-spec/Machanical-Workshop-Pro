@@ -40,7 +40,7 @@ void main() {
       recentProjectsProvider.overrideWith(
         (Ref ref) => Stream<List<Project>>.value(const <Project>[]),
       ),
-    ]));
+    ]),);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -54,7 +54,7 @@ void main() {
       recentProjectsProvider.overrideWith(
         (Ref ref) => Stream<List<Project>>.error(Exception('db down')),
       ),
-    ]));
+    ]),);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -73,7 +73,7 @@ void main() {
           Project(id: '2', name: 'Workshop B', createdAt: now, updatedAt: now),
         ]),
       ),
-    ]));
+    ]),);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 

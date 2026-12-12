@@ -58,7 +58,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
-      title: Text('New project', style: AppTypography.stubTitle),
+      title: const Text('New project', style: AppTypography.stubTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
