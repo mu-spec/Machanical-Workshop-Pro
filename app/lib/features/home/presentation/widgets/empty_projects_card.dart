@@ -6,6 +6,14 @@
 /// the tap area extends the full card padding above and below.
 library;
 
+import 'dart:ui' show PathMetric;
+
+// Flutter 3.50 deprecates the SDK-bundled Material library in favour of
+// package:material_ui. This import is intentionally left as-is: migrating is a
+// project-wide change requiring several new dependencies and a compatibility
+// bridge, which needs owner approval. Scoped ignore so any *other* deprecation
+// in this file is still reported.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -76,7 +84,7 @@ class _FolderBadge extends StatelessWidget {
       width: AppSizes.folderChip + 12,
       height: AppSizes.folderChip + 12,
       child: CustomPaint(
-        painter: _DashedRingPainter(),
+        painter: const _DashedRingPainter(),
         child: Center(
           child: Container(
             width: AppSizes.folderChip,
@@ -105,6 +113,8 @@ class _FolderBadge extends StatelessWidget {
 }
 
 class _DashedRingPainter extends CustomPainter {
+  const _DashedRingPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final Paint paint = Paint()

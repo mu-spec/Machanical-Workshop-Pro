@@ -20,8 +20,13 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
-  /// Constructor for tests: pass an in-memory executor.
-  AppDatabase.forTesting(super.executor);
+  /// Constructor for tests: pass an in-memory executor (for example
+  /// `NativeDatabase.memory()`).
+  ///
+  /// Written as an explicit positional forward rather than `super.executor`,
+  /// because drift's generated base constructor names that parameter `e`. A
+  /// super-parameter can only forward to a parameter of the same name.
+  AppDatabase.forTesting(super.e);
 
   @override
   int get schemaVersion => 1;

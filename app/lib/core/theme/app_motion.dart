@@ -25,6 +25,9 @@ abstract final class AppMotion {
   /// Resolves the effective duration, honouring the OS reduced-motion flag.
   static Duration resolve(BuildContext context, Duration duration) {
     final MediaQueryData? mq = MediaQuery.maybeOf(context);
+    // `disableAnimations` is a bool, so the default is a compile-time constant
+    // and the whole expression can live in one `final` without a mutable
+    // intermediate.
     final bool reduce = mq?.disableAnimations ?? false;
     return reduce ? Duration.zero : duration;
   }

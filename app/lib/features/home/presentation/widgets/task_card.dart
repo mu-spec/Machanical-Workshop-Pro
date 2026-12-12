@@ -14,6 +14,12 @@
 /// fragments.
 library;
 
+// Flutter 3.50 deprecates the SDK-bundled Material library in favour of
+// package:material_ui. This import is intentionally left as-is: migrating is a
+// project-wide change requiring several new dependencies and a compatibility
+// bridge, which needs owner approval. Scoped ignore so any *other* deprecation
+// in this file is still reported.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -97,9 +103,12 @@ class _TaskCardState extends State<TaskCard> {
                   // Artwork sits *behind* the text so a wide asset can never
                   // cover a title, even though the text column is the one that
                   // yields space at large text scales.
+                  // Exactly two of top/bottom/height may be given, and two of
+                  // left/right/width. Passing top + bottom + height trips
+                  // Positioned's assert at layout time, so the artwork is
+                  // vertically centred via top only and its measured size.
                   Positioned(
-                    top: 6,
-                    bottom: 6,
+                    top: (widget.height - artHeight) / 2,
                     right: data.artworkRightOffset,
                     width: artHeight,
                     height: artHeight,

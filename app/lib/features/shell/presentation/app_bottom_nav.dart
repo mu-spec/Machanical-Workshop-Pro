@@ -12,6 +12,12 @@
 /// this draws. The scale/fade transition is the only motion.
 library;
 
+// Flutter 3.50 deprecates the SDK-bundled Material library in favour of
+// package:material_ui. This import is intentionally left as-is: migrating is a
+// project-wide change requiring several new dependencies and a compatibility
+// bridge, which needs owner approval. Scoped ignore so any *other* deprecation
+// in this file is still reported.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -176,8 +182,12 @@ class _NavTab extends StatelessWidget {
 /// which is what makes them optically match at 23dp.
 /// Formats a colour as `RRGGBB` for an SVG attribute, ignoring alpha (the icons
 /// are opaque either way).
+///
+/// Uses `toARGB32()` rather than the deprecated `Color.value`. Note: this method
+/// requires Flutter 3.27+ — which is exactly the floor `pubspec.yaml` already
+/// declares (`flutter: ">=3.27.0"`), so no version change is required.
 String _hexRgb(Color color) {
-  final int value = color.value & 0x00FFFFFF;
+  final int value = color.toARGB32() & 0x00FFFFFF;
   return value.toRadixString(16).padLeft(6, '0');
 }
 
@@ -209,9 +219,7 @@ class _SectionIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Build the SVG stroke colour from the token. `toARGB32` only exists on
-    // newer SDKs than the pinned floor, so this uses the widely available
-    // value accessor and formats it explicitly.
+    // Build the SVG stroke colour from the design token.
     final String stroke = _hexRgb(selected ? AppColors.white : AppColors.navInactive);
 
     final String body = switch (section) {

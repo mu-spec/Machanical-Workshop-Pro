@@ -184,3 +184,17 @@ No Flutter code, no build, no analyze, no test, no emulator, no ZIP. Phase 01 NO
 - Tests written (6 files, 465 lines) — **not executed**. `flutter analyze`, `flutter test`, builds, emulator: all prohibited and none performed.
 - 16 KB page-size compatibility prepared (`extractNativeLibs=false`, `useLegacyPackaging=false`, AGP 8.7.3) and explicitly marked **unverified**.
 - Blocker L1: `app_database.g.dart` must be generated with `build_runner` before analysis can pass. No ZIP, no commit, no push.
+
+## 2026-12-12 — Batch 1 static-analysis corrections (from owner's local `flutter analyze`)
+
+Owner reported 62 issues: 5 errors, 0 warnings, 57 infos. Corrected:
+- **E1/E2** `project_repository.dart:52,63` — `where` callbacks typed `ProjectRow` (the `@DataClassName` row class) instead of `$ProjectsTable` (the generated table class). One root cause behind both reported errors. Soft-delete semantics and schema untouched.
+- **E3** `empty_projects_card.dart:121` — `PathMetric` is from `dart:ui`; added `import 'dart:ui' show PathMetric;`. Dash/gap values unchanged.
+- **E4 (inferred, not in owner's list)** `app_database.dart` — `forTesting(super.executor)` cannot bind: drift's generated ctor names the parameter `e`. Changed to `super.e`.
+- **E5 (inferred, NOT in owner's list, would have crashed at runtime)** `task_card.dart` — `Positioned(top, bottom, height)` is over-constrained and trips an assert during layout. Analysis alone could not have caught this. Now centred from `top` only; size and offset unchanged.
+- Deprecated `Color.value` → `toARGB32()` in `app_bottom_nav.dart` (valid since 3.27, already the declared floor). Removed a stale comment claiming the opposite.
+- `_DashedRingPainter` given a `const` constructor; call site updated.
+- Reviewed `prefer_const_declarations` (3 candidates, all false positives — they depend on runtime values) and trailing commas (none missing). Reported as checked-and-clean rather than inventing changes.
+- **Flutter 3.50 material_ui deprecation investigated.** Real ecosystem change (deprecated 11 Nov 2026, no removal date). Did NOT migrate: would add dependencies, introduce a second Material type system, and conflict with `go_router`/`flutter_svg` SDK-typed APIs — plus it would put the approved visuals at risk. Applied a scoped per-import `// ignore: deprecated_member_use` to 22 files instead of a global rule suppression, per the "do not weaken analyzer rules" instruction.
+- Design tokens verified unchanged by diff; test assertions verified untouched.
+- Nothing analysed, built, tested or run. No ZIP.

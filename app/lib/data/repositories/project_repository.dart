@@ -49,7 +49,7 @@ class DriftProjectRepository implements ProjectRepository {
 
   @override
   Future<void> rename(String id, String name) async {
-    await (_db.update(_db.projects)..where((ProjectRow t) => t.id.equals(id))).write(
+    await (_db.update(_db.projects)..where(($ProjectsTable t) => t.id.equals(id))).write(
       ProjectsCompanion(
         name: Value<String>(name.trim()),
         updatedAt: Value<DateTime>(DateTime.now()),
@@ -60,7 +60,7 @@ class DriftProjectRepository implements ProjectRepository {
   @override
   Future<void> softDelete(String id) async {
     final DateTime now = DateTime.now();
-    await (_db.update(_db.projects)..where((ProjectRow t) => t.id.equals(id))).write(
+    await (_db.update(_db.projects)..where(($ProjectsTable t) => t.id.equals(id))).write(
       ProjectsCompanion(
         deletedAt: Value<DateTime>(now),
         updatedAt: Value<DateTime>(now),

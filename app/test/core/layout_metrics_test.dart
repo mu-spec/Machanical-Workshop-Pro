@@ -1,6 +1,12 @@
 /// Pure-Dart tests for the responsive metric derivation.
 library;
 
+// Flutter 3.50 deprecates the SDK-bundled Material library in favour of
+// package:material_ui. This import is intentionally left as-is: migrating is a
+// project-wide change requiring several new dependencies and a compatibility
+// bridge, which needs owner approval. Scoped ignore so any *other* deprecation
+// in this file is still reported.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/constants/app_breakpoints.dart';
