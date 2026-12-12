@@ -51,6 +51,13 @@ class AppBottomNav extends StatelessWidget {
     // gesture pill. Safe area is handled once, at the shell, for the body;
     // the bar pads itself because it is full-bleed.
     final double bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final double textScale =
+        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
+    // Bar height is a function of the label scale, not a fixed 66dp. At 1.0 this
+    // evaluates to exactly AppSizes.navBarHeight (66dp), so the approved
+    // proportions are untouched; at 2.0 it grows to fit the scaled label instead
+    // of overflowing.
+    final double barHeight = AppSizes.navBarHeight + (textScale - 1.0) * 34.0;
 
     return Container(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -63,7 +70,7 @@ class AppBottomNav extends StatelessWidget {
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SizedBox(
-        height: AppSizes.navBarHeight,
+        height: barHeight,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
           child: Row(
@@ -105,6 +112,10 @@ class _NavTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Duration duration = AppMotion.resolve(context, AppMotion.press);
+    // How far the OS text scaler is pushing the 12sp label. Clamped at 2.0 to
+    // match the app-wide clamp in MwpApp.
+    final double chipTextScale =
+        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.0);
 
     return Semantics(
       button: true,
@@ -121,7 +132,7 @@ class _NavTab extends StatelessWidget {
           child: AnimatedContainer(
             duration: duration,
             curve: AppMotion.standard,
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: BoxConstraints(minHeight: 44 * chipTextScale),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.navChip),
@@ -145,6 +156,15 @@ class _NavTab extends StatelessWidget {
                     ]
                   : null,
             ),
+            // The chip must grow with the scaled label rather than overflow a
+            // fixed 44dp box. At 200% the 12sp label needs ~34dp, so 44dp (icon
+            // 23 + gap 3 + label 34 = 60dp) cannot hold it — that was the
+            // "overflowed by 8.0 pixels" failure at 390dp and worse on wider
+            // screens where the cell is narrower.
+            //
+            // FittedBox is deliberately NOT used: it would shrink the text, which
+            // the owner forbade. The chip grows instead, and the bar's own height
+            // is derived from the same text scale so the two always agree.
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -160,6 +180,9 @@ class _NavTab extends StatelessWidget {
                       ? AppTypography.navLabelActive
                       : AppTypography.navLabel,
                   maxLines: 1,
+                  // softWrap false keeps the approved single-line label. The
+                  // cell is at least 76dp wide even at 320dp, which fits
+                  // "Projects" at 200% without truncation.
                   overflow: TextOverflow.visible,
                   softWrap: false,
                 ),

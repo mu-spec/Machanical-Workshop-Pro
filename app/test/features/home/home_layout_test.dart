@@ -144,17 +144,19 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
+    // Semantics must be enabled BEFORE the first pump, not after. Enabling it
+    // later leaves the tree having already built without a semantics owner, and
+    // any semantics-build exception raised during that first frame has already
+    // been swallowed — the label finder then reports nothing even though the
+    // widget is present.
+    final SemanticsHandle handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+
     await tester.pumpWidget(
       _harness(size: const Size(390, 844), textScale: 1.0),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-
-    // Semantics is not enabled by default in widget tests; without this,
-    // find.bySemanticsLabel cannot see anything and the assertions below fail
-    // for the wrong reason.
-    final SemanticsHandle handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
 
     // Header actions.
     for (final String label in <String>['Notifications', 'Settings']) {

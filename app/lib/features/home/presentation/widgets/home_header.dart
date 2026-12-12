@@ -110,22 +110,27 @@ class _HeaderAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: AppSizes.headerButton,
-      height: AppSizes.headerButton,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkResponse(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          radius: 24,
-          containedInkWell: false,
-          child: Semantics(
-            button: true,
-            label: label,
-            excludeSemantics: true,
+    // The semantics node must cover the whole 48dp target, not just the 22dp
+    // glyph. Previously the Semantics wrapped only the Icon, so the accessible
+    // node was 22x22dp while the tap target was 48x48dp — a real accessibility
+    // defect (a screen reader user would be told the control is smaller than it
+    // is), and it is what the touch-target test measured.
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: AppSizes.headerButton,
+        height: AppSizes.headerButton,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkResponse(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            radius: 24,
+            containedInkWell: false,
             child: Icon(
               icon,
               size: AppSizes.headerIcon,

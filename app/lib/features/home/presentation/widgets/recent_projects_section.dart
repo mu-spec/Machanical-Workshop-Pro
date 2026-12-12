@@ -63,8 +63,16 @@ class RecentProjectsSection extends ConsumerWidget {
           //     its controllers in its own dispose(). Guarding here would not
           //     prevent a post-dispose frame; it would only add a branch that
           //     can never be true.
+          // Opacity-only fade. AnimatedSwitcher additionally wraps the *outgoing*
+          // child in ExcludeSemantics + IgnorePointer for the duration of the
+          // cross-fade, so for ~220ms after a state change the previous state's
+          // content is invisible to accessibility. Nothing here relies on that
+          // content; the incoming child is the semantics-bearing one and is
+          // never excluded, which is why the populated list is reachable as soon
+          // as the fade starts.
           transitionBuilder: (Widget child, Animation<double> animation) =>
               FadeTransition(opacity: animation, child: child),
+
           child: async.when(
             // A spinner is only shown when the stream has not emitted within
             // one frame. In practice the first emit is synchronous with the

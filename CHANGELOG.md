@@ -1,5 +1,39 @@
 # Changelog
 
+## Phase 01 — Batch 1: production layout corrections (2026-12-12)
+
+Static correction round. Nothing here was executed: no `flutter analyze`, `flutter test`,
+build, Gradle or runtime check was run in this workspace.
+
+### Fixed
+- **TaskCard asserted `size.isFinite` inside the Home `CustomScrollView`.** Every Stack child
+  was `Positioned`, so the Stack had no intrinsic size and fell back to `constraints.biggest`,
+  whose height is Infinity. The text column is now the single non-positioned child and drives
+  the card height; `ConstrainedBox` supplies the 120dp floor so the card can grow but never
+  shrink below the approved proportion.
+- **Artwork clamping.** `Align` + a tight `SizedBox` inside `Positioned.fill` would have
+  clamped the 122dp motor frame to the 120dp card and destroyed the measured per-asset ratios.
+  Replaced with `Positioned(top/bottom/right)` giving a loose vertical constraint, plus an
+  `_Artwork(height:)` applied as a `SizedBox` so `BoxFit.contain` maps to the measured frame.
+- **`ConstrainedBox` was outside the padding**, so the card rendered 152dp instead of 120dp.
+  Moved inside and reduced by the vertical padding.
+- **Bottom nav overflowed by 8.0px at 200% text scale.** Chip minimum height is now
+  `44 × clamp(scale, 1, 2)` and the bar height is derived as `66 + (scale − 1) × 34`, which is
+  bit-identical to 66dp at 100%. No clipping, no `FittedBox`, no truncation.
+- **Header action semantics were 22×22dp on a 48dp target.** `Semantics` was nested inside the
+  `SizedBox` and wrapped only the glyph; hoisted outside so the node spans the full target.
+
+### Added
+- `docs/phase-01/batch-1-layout-corrections.md` — root causes, arithmetic, files, tests.
+- `app/test/features/home/task_card_unbounded_test.dart` — 6 tests mounting the card in
+  unbounded scrollables, checking the height floor, 200% behaviour and per-asset artwork height.
+- `app/test/features/shell/app_bottom_nav_test.dart` — 5 tests across 4 widths × 4 text scales,
+  plus exact 66dp at 100%, growth at 200%, ≥12sp labels and the single selected chip.
+
+### Changed
+- `app/test/features/home/home_layout_test.dart` — harness only: `ensureSemantics()` now runs
+  before the first pump. **No assertion was changed, weakened or removed.**
+
 ## Phase 00 — Research & Design Approval (2026-12-12)
 
 ### Added

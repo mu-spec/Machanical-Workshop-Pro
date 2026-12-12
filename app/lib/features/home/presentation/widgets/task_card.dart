@@ -90,40 +90,77 @@ class _TaskCardState extends State<TaskCard> {
           scale: _pressed ? 0.985 : 1.0,
           duration: AppMotion.resolve(context, AppMotion.press),
           curve: AppMotion.standard,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: widget.height),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              child: Stack(
-                children: <Widget>[
-                  // Stack supports max two children in this form; the gradient
-                  // and the masked blueprint are folded into one backdrop.
-                  const Positioned.fill(child: _CardGradient()),
-                  const Positioned.fill(child: BlueprintBackdrop()),
-                  // Artwork sits *behind* the text so a wide asset can never
-                  // cover a title, even though the text column is the one that
-                  // yields space at large text scales.
-                  // Exactly two of top/bottom/height may be given, and two of
-                  // left/right/width. Passing top + bottom + height trips
-                  // Positioned's assert at layout time, so the artwork is
-                  // vertically centred via top only and its measured size.
-                  Positioned(
-                    top: (widget.height - artHeight) / 2,
-                    right: data.artworkRightOffset,
-                    width: artHeight,
-                    height: artHeight,
-                    child: _Artwork(data: data),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: Stack(
+              // ROOT CAUSE OF THE ORIGINAL FAILURE
+              // ---------------------------------
+              // Every child here used to be `Positioned`, which contributes
+              // nothing to the Stack's intrinsic size. With no non-positioned
+              // child, a Stack inside a vertically unbounded parent (the Home
+              // CustomScrollView) falls back to `constraints.biggest`, whose
+              // height is Infinity — tripping `size.isFinite` in RenderStack.
+              //
+              // The fix is to let the text be the single non-positioned child so
+              // it *drives* the card height. Everything decorative stays
+              // positioned, so it paints behind/over without affecting size.
+              children: <Widget>[
+                const Positioned.fill(child: _CardGradient()),
+                const Positioned.fill(child: BlueprintBackdrop()),
+
+                // Artwork: pinned to the right edge, sized to the *measured*
+                // frame for this asset, and vertically centred against the
+                // card's resolved height rather than a guessed one.
+                //
+                // Note the geometry: `Positioned` gives top/bottom/right but
+                // deliberately no height, so the child is laid out with a loose
+                // vertical constraint of [0, availableHeight]. `Align` then
+                // shrink-wraps to the subject height. Do NOT add a SizedBox
+                // here — a tight height would clamp the 122dp motor frame to the
+                // 120dp card and silently shrink the approved artwork.
+                //
+                // Also note child order: this is the *last* child before the
+                // chamfer, so artwork paints over the text column. The text is
+                // in its own layer with a right inset of artHeight * 0.55, which
+                // is what keeps titles clear of the subject at every width.
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: data.artworkRightOffset,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    widthFactor: 1,
+                    child: _Artwork(data: data, height: artHeight),
                   ),
-                  Positioned.fill(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: widget.compact ? 16 : 20,
-                        right: artHeight * 0.55,
-                        top: widget.compact ? 14 : 16,
-                        bottom: widget.compact ? 14 : 16,
-                      ),
+                ),
+
+                // The one non-positioned child: its intrinsic height sets the
+                // card's height. ConstrainedBox supplies the design minimum, so
+                // the card is never shorter than the approved proportion, and
+                // never clips because it is free to grow past it.
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: widget.compact ? 16 : 20,
+                    right: artHeight * 0.55,
+                    top: widget.compact ? 14 : 16,
+                    bottom: widget.compact ? 14 : 16,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (widget.height -
+                              (widget.compact ? 28 : 32))
+                          .clamp(0.0, double.infinity),
+                    ),
+                    // Align with heightFactor 1.0 sizes itself to its child but
+                    // still honours the incoming minHeight, and centres the
+                    // child inside whatever height it ends up with. That is what
+                    // preserves the approved vertical centring while allowing
+                    // the card to grow.
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      heightFactor: 1,
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
@@ -136,18 +173,19 @@ class _TaskCardState extends State<TaskCard> {
                           Text(
                             data.subtitle,
                             style: AppTypography.cardSubtitle,
-                            // No maxLines: at 200% scale the subtitle wraps and
-                            // the card grows. It is never truncated.
+                            // No maxLines: at large text scale the subtitle
+                            // wraps and the card grows. Never truncated.
                             overflow: TextOverflow.visible,
                           ),
                         ],
                       ),
                     ),
                   ),
-                  // 1dp chamfer highlight along the top edge.
-                  const Positioned.fill(child: _TopChamfer()),
-                ],
-              ),
+                ),
+
+                // 1dp chamfer highlight along the top edge.
+                const Positioned.fill(child: _TopChamfer()),
+              ],
             ),
           ),
         ),
@@ -198,33 +236,42 @@ class _CardGradient extends StatelessWidget {
 }
 
 class _Artwork extends StatelessWidget {
-  const _Artwork({required this.data});
+  const _Artwork({required this.data, required this.height});
 
   final TaskCardData data;
 
+  /// The measured frame height (subject bounds, not the file box) for this
+  /// asset. Applied as a loose fit so `BoxFit.contain` maps the file box to
+  /// exactly this height — the per-asset ratio that keeps the three subjects
+  /// visually equal.
+  final double height;
+
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      data.assetPath,
-      fit: BoxFit.contain,
-      // High quality resampling: these are photographic cut-outs and the owner
-      // explicitly required sharpness to be preserved.
-      filterQuality: FilterQuality.high,
-      // The cut-outs are true RGBA with a transparent margin, so `contain` maps
-      // the *file* box to the slot. Because each asset's transparent padding
-      // was measured, a shared slot would make the subjects unequal — hence the
-      // per-asset heights in TaskCardData.
-      alignment: Alignment.centerRight,
-      excludeFromSemantics: true,
-      errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
-        // A missing asset must never render a broken box over the design.
-        // Fail quietly to an empty slot and report in debug.
-        assert(() {
-          debugPrint('TaskCard artwork failed to load: ${data.assetPath} ($error)');
-          return true;
-        }());
-        return const SizedBox.shrink();
-      },
+    return SizedBox(
+      height: height,
+      child: Image.asset(
+        data.assetPath,
+        fit: BoxFit.contain,
+        // High quality resampling: these are photographic cut-outs and the owner
+        // explicitly required sharpness to be preserved.
+        filterQuality: FilterQuality.high,
+        // The cut-outs are true RGBA with a transparent margin, so `contain` maps
+        // the *file* box to the slot. Because each asset's transparent padding
+        // was measured, a shared slot would make the subjects unequal — hence the
+        // per-asset heights in TaskCardData.
+        alignment: Alignment.centerRight,
+        excludeFromSemantics: true,
+        errorBuilder: (BuildContext context, Object error, StackTrace? stack) {
+          // A missing asset must never render a broken box over the design.
+          // Fail quietly to an empty slot and report in debug.
+          assert(() {
+            debugPrint('TaskCard artwork failed to load: ${data.assetPath} ($error)');
+            return true;
+          }());
+          return const SizedBox.shrink();
+        },
+      ),
     );
   }
 }
