@@ -29,7 +29,11 @@ class EmptyProjectsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      // 11dp vertical, down from 18. Matches the reference's 9/10 rhythm and
+      // takes ~14dp off the card without touching a single font size. The
+      // horizontal 20dp is unchanged, so the centred content column is
+      // identical and the alignment with the cards above is preserved.
+      padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
       // const inward: the Container's width is runtime, but this decoration is
       // entirely compile-time constant.
       decoration: const BoxDecoration(
@@ -53,13 +57,15 @@ class EmptyProjectsCard extends StatelessWidget {
       child: Column(
         children: <Widget>[
           const _FolderBadge(),
-          const SizedBox(height: 10),
+          // 6dp: the badge's dashed ring already extends 6dp past the 40dp
+          // circle, so this keeps ~12dp of clear space around the ring.
+          const SizedBox(height: 6),
           const Text(
             'No projects yet',
             style: AppTypography.emptyTitle,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 250),
             child: const Text(
@@ -69,7 +75,8 @@ class EmptyProjectsCard extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ),
-          const SizedBox(height: 12),
+          // 8dp, inside the approved 7-9dp band.
+          const SizedBox(height: 8),
           _CreateAction(onPressed: onCreateProject),
         ],
       ),

@@ -17,21 +17,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/theme/app_system_ui.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Light theme only: force dark status/nav bar icons so they stay legible on
-  // the cool off-white background, and match the canvas behind the system bars.
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFFF9FAFD),
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
+  // Light theme only: dark status/nav bar icons for legibility on the cool
+  // off-white surface. Defined once in AppSystemUiOverlayStyle and re-asserted
+  // per-frame by the shell, because this call alone does not survive an
+  // Activity recreation.
+  SystemChrome.setSystemUIOverlayStyle(appSystemUiOverlayStyle);
 
   // The design is portrait-first. Landscape is supported by scrolling rather
   // than by a separate composition, so every orientation is allowed and nothing

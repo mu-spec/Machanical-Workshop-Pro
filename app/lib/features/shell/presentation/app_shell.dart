@@ -17,10 +17,12 @@ library;
 // in this file is still reported.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_system_ui.dart';
 import '../../home/domain/home_section.dart';
 import 'app_bottom_nav.dart';
 
@@ -53,15 +55,28 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final String location = GoRouterState.of(context).uri.path;
 
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      body: SafeArea(
-        bottom: false,
-        child: child,
-      ),
-      bottomNavigationBar: AppBottomNav(
-        current: _sectionFor(location),
-        onSelected: (HomeSection s) => _onSelected(context, s),
+    // The overlay style is asserted from inside the tree, not only from main().
+    // `SystemChrome.setSystemUIOverlayStyle` sets a window attribute that the
+    // platform re-applies from the Android theme whenever the Activity is
+    // recreated; an AnnotatedRegion re-asserts it on every frame, so a black
+    // navigation bar cannot come back after a theme change or process restore.
+    // The Android theme is corrected too (NormalTheme); both halves are needed.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: appSystemUiOverlayStyle,
+      child: Scaffold(
+        backgroundColor: AppColors.canvas,
+        // The bottom inset is consumed exactly once, by AppBottomNav, which
+        // paints the surface behind the system bar itself. Insetting here as
+        // well would leave a canvas-coloured gap between the bar and the
+        // system bar.
+        body: SafeArea(
+          bottom: false,
+          child: child,
+        ),
+        bottomNavigationBar: AppBottomNav(
+          current: _sectionFor(location),
+          onSelected: (HomeSection s) => _onSelected(context, s),
+        ),
       ),
     );
   }

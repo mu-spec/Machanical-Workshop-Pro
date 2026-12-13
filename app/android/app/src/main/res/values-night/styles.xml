@@ -13,9 +13,25 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
+    <!--
+      NormalTheme is the theme the Activity falls back to once the launch
+      drawable is replaced (see the io.flutter.embedding.android.NormalTheme
+      meta-data in AndroidManifest.xml).
+
+      It previously set neither navigationBarColor nor windowLightNavigationBar,
+      so it inherited Theme.Light.NoTitleBar, whose navigationBarColor default is
+      BLACK on API 27+. That is the black strip under the app on the physical
+      device: LaunchTheme set the light colour, NormalTheme silently did not.
+      These now mirror LaunchTheme exactly so the window attributes are identical
+      before and after Flutter's first frame, and again after any Activity
+      recreation.
+    -->
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#F9FAFD</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>
 </resources>

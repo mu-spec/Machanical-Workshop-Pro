@@ -65,106 +65,108 @@ class AppBottomNav extends StatelessWidget {
     final double barSide =
         (8.0 * (1.0 - (textScale - 1.0) / 0.5)).clamp(0.0, 8.0);
 
-    // The bar's *total* height is barHeight, and the 1dp divider is drawn
-    // inside that budget rather than added on top of it.
+    // THE SYSTEM INSET IS OUTSIDE (barHeight), NOT INSIDE IT.
     //
-    // Previously this Container had no height and wrapped a SizedBox(66): a
-    // decorated Container insets its child by the border's dimensions, so the
-    // rendered height was 1 (divider) + 66 (SizedBox) = 67dp. Giving the
-    // Container the height directly makes getSize() report the approved 66dp
-    // and keeps the divider inside it.
+    // This used to be `height: barHeight` AND `padding: bottom: bottomInset` on
+    // one Container. That double-counts, and fails in two directions:
+    //   * the outer height became barHeight + bottomInset, and
+    //   * the decorated Container's *content* box was squeezed to
+    //     barHeight + bottomInset - bottomInset - 1 (border) = barHeight - 1,
+    //     so the navigation content lost a dp to the divider while the bar as a
+    //     whole grew by the inset.
+    // Two boxes make the contract explicit and testable: the inner SizedBox is
+    // always exactly the approved navigation content height and never sees the
+    // inset; the outer Container adds the inset exactly once, and its colour
+    // continues the bar's own surface so the inset region is not a different
+    // shade from the bar above it.
     return Container(
-      height: barHeight,
       padding: EdgeInsets.only(bottom: bottomInset),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[AppColors.surface50, Color(0xFFF5F8FC)],
-        ),
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: Padding(
-        // Horizontal padding shrinks to 0 at large text scales so the interior
-        // is the full bar width before any label is compromised. At 100% it is
-        // the approved 8dp, and 8 + 8 = 16 is exactly the 16dp this file
-        // subtracts when predicting cell widths.
-        padding: EdgeInsets.fromLTRB(barSide, 6, barSide, 8),
-        child: LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            // Cells are proportional to their labels, not equal quarters.
-            //
-            // Equal cells are what made the labels collide at large text
-            // scale. At 320dp a cell is 76dp, but "Projects" at 200% is 99dp of
-            // glyphs; across the four labels the demand is 313.5dp against
-            // 304dp of interior, so something had to give. Weighting by label
-            // width lets a long label take room from a short one ("Tools" is
-            // 64dp at 200%) instead of spilling over its neighbour.
-            //
-            // At 100% the four widths land within a dp and a half of equal
-            // quarters and every label is centred in its cell, so the approved
-            // appearance is unchanged.
-            const List<HomeSection> sections = HomeSection.values;
-            final List<double> labelWidths = <double>[
-              for (final HomeSection section in sections)
-                _labelWidth(context, _labels[section]!, section == current),
-            ];
-            final double totalLabel =
-                labelWidths.fold(0.0, (double a, double b) => a + b);
-            final double available = constraints.maxWidth;
-
-            // Exact cell widths, not Expanded(flex:). Flex weights are integers
-            // distributed with rounding, so the width a tab actually receives
-            // can differ from the width used to size its padding — drift that
-            // produces an overlap no exception-based test can see. One
-            // computation feeds both layout and measurement.
-            // Keep equal quarters whenever every label clears them with at
-            // least the 2dp minimum chip padding. That is the approved look and
-            // it holds at 100% (the widest label, "Projects", is 48.9dp against
-            // a 76dp cell at 320dp) and through roughly 150%. Proportional
-            // weighting is a fallback for the scales where equal cells cannot
-            // physically contain the glyphs — not a redesign.
-            final bool equalCellsFit = labelWidths.every(
-              (double lw) => available / sections.length - lw >= 4.0,
-            );
-
-            final List<double> widths = <double>[];
-            double used = 0;
-            for (int i = 0; i < sections.length; i++) {
-              final double w;
-              if (i == sections.length - 1) {
-                // Remainder, so the widths always sum to `available` exactly.
-                w = available - used;
-              } else if (equalCellsFit) {
-                w = available / sections.length;
-              } else {
-                w = available * labelWidths[i] / totalLabel;
-              }
-              widths.add(w);
-              used += w;
-            }
-
-            return Row(
-              children: <Widget>[
-                for (int i = 0; i < sections.length; i++)
-                  SizedBox(
-                    width: widths[i],
-                    child: _NavTab(
-                      section: sections[i],
-                      label: _labels[sections[i]]!,
-                      cellWidth: widths[i],
-                      labelWidth: labelWidths[i],
-                      selected: sections[i] == current,
-                      onTap: () {
-                        if (sections[i] == current) return;
-                        HapticFeedback.selectionClick();
-                        onSelected(sections[i]);
-                      },
+      color: AppColors.surface50,
+      child: SizedBox(
+        height: barHeight,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[AppColors.surface50, Color(0xFFF5F8FC)],
+            ),
+            // Painted, not laid out: the 1dp divider lives inside the
+            // SizedBox's height rather than on top of it. That is what keeps
+            // the rendered bar at exactly 66dp.
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: Padding(
+            // Horizontal padding shrinks to 0 at large text scales so the
+            // interior is the full bar width before any label is compromised.
+            // At 100% it is the approved 8dp.
+            padding: EdgeInsets.fromLTRB(barSide, 6, barSide, 8),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                // Cells are proportional to their labels only when equal
+                // quarters cannot hold them. Equal quarters are the approved
+                // look and are kept at 100% and through roughly 150%.
+                const List<HomeSection> sections = HomeSection.values;
+                final List<double> labelWidths = <double>[
+                  for (final HomeSection section in sections)
+                    _labelWidth(
+                      context,
+                      _labels[section]!,
+                      section == current,
                     ),
-                  ),
-              ],
-            );
-          },
+                ];
+                final double totalLabel =
+                    labelWidths.fold(0.0, (double a, double b) => a + b);
+                final double available = constraints.maxWidth;
+
+                final bool equalCellsFit = labelWidths.every(
+                  (double lw) => available / sections.length - lw >= 4.0,
+                );
+
+                // Exact cell widths, not Expanded(flex:). Flex weights are
+                // integers distributed with rounding, so the width a tab
+                // actually receives can differ from the width used to size its
+                // padding — drift that produces an overlap no exception-based
+                // test can see. One computation feeds layout and measurement.
+                final List<double> widths = <double>[];
+                double used = 0;
+                for (int i = 0; i < sections.length; i++) {
+                  final double w;
+                  if (i == sections.length - 1) {
+                    // Remainder, so the widths sum to `available` exactly.
+                    w = available - used;
+                  } else if (equalCellsFit) {
+                    w = available / sections.length;
+                  } else {
+                    w = available * labelWidths[i] / totalLabel;
+                  }
+                  widths.add(w);
+                  used += w;
+                }
+
+                return Row(
+                  children: <Widget>[
+                    for (int i = 0; i < sections.length; i++)
+                      SizedBox(
+                        width: widths[i],
+                        child: _NavTab(
+                          section: sections[i],
+                          label: _labels[sections[i]]!,
+                          cellWidth: widths[i],
+                          labelWidth: labelWidths[i],
+                          selected: sections[i] == current,
+                          onTap: () {
+                            if (sections[i] == current) return;
+                            HapticFeedback.selectionClick();
+                            onSelected(sections[i]);
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

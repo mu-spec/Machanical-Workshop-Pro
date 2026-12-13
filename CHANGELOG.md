@@ -1,5 +1,47 @@
 # Changelog
 
+## Phase 01 — Batch 1: approved final home refinements (2026-12-12)
+
+Static round against the owner-approved audit scope. Not executed; no build, analysis or test run.
+
+### Fixed
+- **Black Android system navigation strip.** `NormalTheme` set neither
+  `navigationBarColor` nor `windowLightNavigationBar`, so it inherited
+  `Theme.Light.NoTitleBar`'s black default — the light colour from `LaunchTheme` was
+  lost once the Activity switched to `NormalTheme`. Both `values/` and `values-night/`
+  now carry the light navigation attributes. The overlay style was also centralised in
+  `app_system_ui.dart` and re-asserted per-frame via an `AnnotatedRegion` in the shell,
+  so it survives Activity recreation.
+- **System inset was double-counted in the bottom navigation.** `height: barHeight` and
+  `padding: bottom: inset` on one decorated Container squeezed the content box to
+  `barHeight - 1`. Split so the inner box is always the approved 66dp and the inset is
+  added exactly once outside it; the inset region is now painted `surface50` instead of
+  `canvas`, so gesture navigation does not show a darker strip.
+- **Header actions could be compressed below 48dp.** Widening the right inset made the
+  tagline overflow at 320dp, and `Row` resolves that by squeezing flexible children.
+  The actions are now a rigid 96dp block.
+
+### Changed
+- Recent Projects gap: 18dp → 8dp (card column 10 → 2, section header 8 → 6).
+- Empty project card: vertical padding 18 → 11, gaps 10/5/12 → 6/4/8. ~200dp → ~174dp.
+  Font sizes and the 48dp action untouched.
+- Header right inset 10/8 → 18/14, matching the left and the search bar.
+- Search field: 46dp → 48dp at normal widths (46dp compact), and a full pill radius
+  instead of a 14dp rounded rectangle.
+
+### Added
+- `app/lib/core/theme/app_system_ui.dart` — single source for system bar styling.
+- `app/test/features/home/home_refinements_test.dart` — 11 regression tests covering the
+  empty-card rhythm, header alignment and action widths at 320-412dp, search height and
+  pill geometry, and navigation geometry for nonzero bottom insets (0/24/34/48dp).
+- `docs/phase-01/batch-1-approved-refinements.md`.
+
+### Not changed (per instruction)
+Navigation height stays 66dp, chip radius 16dp, icons and label weights unchanged, the
+Create Project button stays 48dp, no compact type below 12.5sp, no baseline change, no
+card subtitle change, no 57% text-width restriction, scroll fade mask deferred, card
+spacing and artwork untouched.
+
 ## Phase 01 — Batch 1: final regression corrections (2026-12-12)
 
 Static correction round against the owner's 50/53 result. Nothing here was executed.

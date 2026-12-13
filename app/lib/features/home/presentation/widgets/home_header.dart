@@ -37,11 +37,21 @@ class HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Right inset matched to the left (18 normal / 14 compact) so the header's
+    // right edge lines up with the search bar and the task cards beneath it.
+    //
+    // The geometry is safe, but only because of a fix to the actions block
+    // below: at 320dp the brand block is about 71dp wide and the tagline needs
+    // 139.9dp, so the tagline overflows its Expanded. Before the actions were
+    // made rigid, that overflow was resolved by SHRINKING the actions (they are
+    // flexible children of the Row) down to ~36dp — i.e. the 48dp targets were
+    // silently violated at narrow widths. Pinning them to 48dp makes the brand
+    // block take the deficit instead, which is the intended behaviour.
     return Padding(
       padding: EdgeInsets.fromLTRB(
         compact ? 14 : 18,
         AppSpacing.xxs,
-        compact ? 8 : 10,
+        compact ? 14 : 18,
         12,
       ),
       child: Row(
@@ -81,15 +91,27 @@ class HomeHeader extends StatelessWidget {
               ],
             ),
           ),
-          _HeaderAction(
-            icon: Icons.notifications_none_rounded,
-            label: 'Notifications',
-            onTap: onNotifications,
-          ),
-          _HeaderAction(
-            icon: Icons.settings_outlined,
-            label: 'Settings',
-            onTap: onSettings,
+          // Rigid 48dp pair. Without this, the Row treats them as flexible and
+          // steals width from them when the tagline overflows at narrow widths,
+          // breaking requirement R1. 2 x 48 = 96dp is reserved unconditionally.
+          SizedBox(
+            width: AppSizes.headerButton * 2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: <Widget>[
+                _HeaderAction(
+                  icon: Icons.notifications_none_rounded,
+                  label: 'Notifications',
+                  onTap: onNotifications,
+                ),
+                _HeaderAction(
+                  icon: Icons.settings_outlined,
+                  label: 'Settings',
+                  onTap: onSettings,
+                ),
+              ],
+            ),
           ),
         ],
       ),

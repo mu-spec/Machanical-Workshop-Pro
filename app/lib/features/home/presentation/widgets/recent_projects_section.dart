@@ -113,7 +113,10 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+      // 6dp top: with the card column's 2dp bottom padding this is the
+      // approved 8dp gap below the Diagnose card. The bottom 8dp is the
+      // section's own rhythm and is left alone.
+      padding: const EdgeInsets.fromLTRB(2, 6, 2, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[

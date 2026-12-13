@@ -57,11 +57,19 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
         14,
       ),
       child: SizedBox(
-        height: AppSizes.searchHeight,
+        // 48dp at normal widths, 46dp compact. The SizedBox is the interactive
+        // target: 48dp at reference width and never below 46dp even compact,
+        // with the enclosing field still comfortably tappable.
+        height: widget.compact
+            ? AppSizes.searchHeightCompact
+            : AppSizes.searchHeight,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.circular(AppRadius.search),
+            // Pill, per the approved design. Radius and clipping are driven by
+            // the same value so the ink response follows the pill rather than
+            // a rounded rectangle.
+            borderRadius: BorderRadius.circular(AppSizes.searchRadius),
             border: Border.all(color: AppColors.border),
             boxShadow: const <BoxShadow>[
               BoxShadow(

@@ -75,7 +75,15 @@ abstract final class AppSizes {
   static const double navIcon = 23;
   static const double headerIcon = 22;
   static const double headerButton = 48; // 48dp target, 22dp glyph
-  static const double searchHeight = 46;
+  /// Search field height. 48dp at normal widths (the approved visual), 46dp
+  /// when the layout is compact — the compact override the reference specifies
+  /// for <=340dp. Previously a flat 46 was applied at every width.
+  static const double searchHeight = 48;
+  static const double searchHeightCompact = 46;
+
+  /// Search field corner radius. The approved design is a full pill, not a
+  /// rounded rectangle; 999 clamps to a stadium at any height.
+  static const double searchRadius = 999;
   static const double thumbWell = 42;
   static const double folderChip = 40;
   static const double actionHeight = 48; // 48dp target (R1)

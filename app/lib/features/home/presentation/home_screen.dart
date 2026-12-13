@@ -160,7 +160,13 @@ class _TaskCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(metrics.gutter, 0, metrics.gutter, 10),
+      // 2dp, not 10. Combined with the section header's 6dp top padding this
+      // gives the approved 8dp gap between the Diagnose card and "Recent
+      // Projects"; the previous 10 + 8 = 18dp let the section float away from
+      // the card block as if it were a new page. The last card's own bottom
+      // spacing is untouched, and cardGap between the three cards is
+      // unchanged at 10dp.
+      padding: EdgeInsets.fromLTRB(metrics.gutter, 0, metrics.gutter, 2),
       child: Column(
         children: <Widget>[
           for (final TaskCardData card in TaskCardData.all)

@@ -86,14 +86,16 @@ void main() {
       reason: 'approved nav bar proportion must be untouched at normal scale',
     );
 
-    // The divider lives inside that budget, not on top of it.
-    final Container container = tester.widget<Container>(
+    // The divider still exists and still lives inside that budget, not on top
+    // of it. It moved from the outer Container to an inner DecoratedBox when the
+    // system inset was split out of the content box, so it is read from there.
+    final DecoratedBox decorative = tester.widget<DecoratedBox>(
       find.descendant(
         of: find.byType(AppBottomNav),
-        matching: find.byType(Container),
+        matching: find.byType(DecoratedBox),
       ).first,
     );
-    final BoxDecoration decoration = container.decoration! as BoxDecoration;
+    final BoxDecoration decoration = decorative.decoration as BoxDecoration;
     expect(decoration.border, isNotNull, reason: 'divider still present');
 
     // And the row of destinations occupies strictly less than the bar, so the
