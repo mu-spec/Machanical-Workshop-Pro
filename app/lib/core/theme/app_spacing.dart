@@ -14,6 +14,12 @@ abstract final class AppSpacing {
   /// Gap between the three task cards.
   static const double cardGap = 10;
 
+  /// Both gaps in the two-column Tools grid: the column gap between the two
+  /// tiles of a row, and the row gap between rows. Approved at 10dp, and equal
+  /// to [cardGap] so the two dashboards share one vertical rhythm rather than
+  /// almost agreeing.
+  static const double toolTileGap = 10;
+
   static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 6;
@@ -100,10 +106,6 @@ abstract final class AppSizes {
   static const double contentMaxWidth = 600;
 
   // ── Tools dashboard (Batch 2) ────────────────────────────────────────────
-
-  /// Column gap in the two-column Tools grid. Equal to [AppSpacing.cardGap] so
-  /// the two dashboards share one rhythm rather than almost agreeing.
-  static const double toolTileGap = 10;
 
   /// The box each Tools tile artwork is fitted into at the 390dp reference
   /// width. This is a *frame*, and every file is a square with the subject

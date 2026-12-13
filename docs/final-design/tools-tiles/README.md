@@ -70,6 +70,17 @@ re-encode, so no quality is traded for file size.
 All six manifests mark these files "AI-generated decorative candidate; owner
 review and technical/rights review pending". Selection does not clear rights.
 
+**Where this gate is recorded.** Per owner direction, rights-review notes live in
+project documentation — this file and
+`docs/phase-01/batch-2-report.md` — and in the internal constant
+`toolArtworkProvenance` in
+`app/lib/features/tools/domain/tool_module.dart`. They are **not** rendered on
+any customer-facing screen: the module screens carry only the tool name, its
+illustration, the planned capabilities and an honest availability statement.
+Correction round 1 removed the provenance line that Batch 2 had put at the foot
+of every module screen, and `app/test/features/tools/tools_screen_test.dart` now
+asserts that no "rights" copy can reappear in the UI.
+
 ## Files here
 
 - `tools-dashboard-design.html` — the design presentation: the dashboard at 390dp,

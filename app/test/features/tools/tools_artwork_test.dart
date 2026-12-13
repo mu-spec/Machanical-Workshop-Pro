@@ -120,7 +120,8 @@ void main() {
       final Set<String> paths =
           ToolModule.all.map((ToolModule m) => m.assetPath).toSet();
       expect(paths, hasLength(ToolModule.all.length),
-          reason: 'two modules sharing one file would be a copy-paste slip');
+          reason: 'two modules sharing one file would be a copy-paste slip',
+      );
       for (final ToolModule m in ToolModule.all) {
         expect(m.assetPath, startsWith('assets/images/tools/'), reason: m.id);
         expect(m.assetPath, endsWith('.webp'), reason: m.id);
@@ -131,7 +132,8 @@ void main() {
       // A path typo would otherwise surface only as a blank tile on a device.
       for (final ToolModule m in ToolModule.all) {
         expect(File(m.assetPath).existsSync(), isTrue,
-            reason: 'missing asset for ${m.id}: ${m.assetPath}');
+            reason: 'missing asset for ${m.id}: ${m.assetPath}',
+        );
       }
     });
 
@@ -147,41 +149,69 @@ void main() {
         // smaller than the frame it is drawn into at the reference width.
         expect(a.width, greaterThanOrEqualTo(256),
             reason: '${m.id} is ${a.width}px wide — too small for a 92dp frame '
-                'at 3x, and enlarging it would be visible');
+                'at 3x, and enlarging it would be visible',
+            );
         expect(a.height, greaterThanOrEqualTo(256), reason: m.id);
 
         // A baked-white background would paint a visible box on the canvas, and
         // an almost-empty file means the wrong one was committed.
         expect(a.coverage, lessThan(0.995),
             reason: '${m.id} is effectively opaque; the cut-out has been baked '
-                'onto a background');
+                'onto a background',
+            );
         expect(a.coverage, greaterThan(0.20),
-            reason: '${m.id} is nearly empty — check the right file is committed');
+            reason: '${m.id} is nearly empty — check the right file is committed',
+        );
       }
     });
 
-    testWidgets('optical scales equalise measured alpha mass, within 6%',
+    testWidgets('optical scales equalise rendered alpha area, within 6%',
         (WidgetTester tester) async {
       final Map<String, _Asset> assets = await _decodeAll(tester);
 
-      // Apparent mass scales with the square of the linear multiplier.
+      // This must model what the screen actually composes, because the six
+      // multipliers in [ToolModule.all] were measured this way. Three points
+      // matter, and each was a real defect in the first version of this test:
+      //
+      //  1. Both tile and module screen draw the file with `BoxFit.contain`
+      //     into a *shared* square frame, so on screen every source covers the
+      //     same frame area regardless of how many pixels it happens to carry.
+      //     Raw alpha counts therefore have to be divided by the source's own
+      //     area first — that is exactly what [_Asset.coverage] already holds.
+      //     Omitting that step ranked the 512px Part Identifier against 256px
+      //     files purely by resolution: it owns 4x the pixels of its
+      //     neighbours, which is how one tile read 166% above the mean.
+      //  2. Coverage is a fraction of *area*, while `artworkScale` is a
+      //     *linear* multiplier, so the rendered area scales with its square
+      //     and not with the multiplier alone.
+      //  3. Transparent margin is preserved rather than cropped, so coverage —
+      //     not the ink's bounding box — is the correct apportionment basis.
+      //
+      // Together: rendered area = coverage * artworkScale^2. Expressed against
+      // a 256px reference source that is
+      // (alpha mass / source area) * (artworkScale * source width / 256)^2,
+      // which is the form the multipliers were originally derived from.
       final List<double> rendered = <double>[];
       for (final ToolModule m in ToolModule.all) {
+        final _Asset a = assets[m.id]!;
         final double scale2 = m.artworkScale * m.artworkScale;
-        rendered.add(assets[m.id]!.mass * scale2);
+        rendered.add(a.coverage * scale2);
       }
       final double mean =
           rendered.reduce((double a, double b) => a + b) / rendered.length;
 
       for (int i = 0; i < ToolModule.all.length; i++) {
         final ToolModule m = ToolModule.all[i];
+        final _Asset a = assets[m.id]!;
         final double deviation = (rendered[i] - mean).abs() / mean;
         expect(
           deviation,
           lessThan(0.06),
-          reason: '${m.name} renders ${(deviation * 100).toStringAsFixed(1)}% '
-              'away from the grid mean, so the six tiles are not optically '
-              'balanced. Re-derive it from the file rather than nudging it.',
+          reason: '${m.name} (${a.width}px source, coverage '
+              '${a.coverage.toStringAsFixed(4)}, scale ${m.artworkScale}) '
+              'renders ${(deviation * 100).toStringAsFixed(1)}% away from the '
+              'grid mean, so the six tiles are not optically balanced. '
+              'Re-derive it from the file rather than nudging it.',
         );
       }
     });
@@ -189,9 +219,11 @@ void main() {
     test('optical scales stay close enough to 1.0 to keep detail sharp', () {
       for (final ToolModule m in ToolModule.all) {
         expect(m.artworkScale, inInclusiveRange(0.8, 1.2),
-            reason: '${m.id} scale ${m.artworkScale} would resample visibly');
+            reason: '${m.id} scale ${m.artworkScale} would resample visibly',
+        );
         expect(m.artworkScale, greaterThan(0),
-            reason: 'a zero scale collapses the artwork to nothing');
+            reason: 'a zero scale collapses the artwork to nothing',
+        );
         expect(
           m.artworkScale,
           lessThanOrEqualTo(AppSizes.toolArtworkMaxScale),
@@ -206,7 +238,8 @@ void main() {
           ToolModule.all.firstWhere((ToolModule m) => m.id == 'viewer3d');
       expect(viewer.semanticsLabel.toLowerCase(), contains('exploded'));
       expect(viewer.availability.toLowerCase(), contains('illustration'),
-          reason: 'the tile must not imply a working 3D viewport');
+          reason: 'the tile must not imply a working 3D viewport',
+      );
       expect(viewer.availability.toLowerCase(), contains('not interactive'));
     });
   });
@@ -215,7 +248,8 @@ void main() {
     test('every module states it is not available, and says why', () {
       for (final ToolModule m in ToolModule.all) {
         expect(m.availability.length, greaterThan(80),
-            reason: '${m.id} needs a real explanation, not a shrug');
+            reason: '${m.id} needs a real explanation, not a shrug',
+        );
         expect(m.phase, matches(RegExp(r'^Phase 0[2-8]$')), reason: m.id);
         expect(m.capabilities, isNotEmpty, reason: m.id);
       }
@@ -240,7 +274,8 @@ void main() {
         ].join(' ').toLowerCase();
         for (final String word in banned) {
           expect(blob.contains(word), isFalse,
-              reason: '${m.id} contains "$word"');
+              reason: '${m.id} contains "$word"',
+          );
         }
       }
     });
@@ -253,10 +288,23 @@ void main() {
       expect(ToolModule.byId(''), isNull);
     });
 
-    test('the rights-review requirement is recorded in code, not only in docs',
-        () {
+    test('rights review is recorded as an internal gate', () {
+      // The gate must not be lost. It lives in code as an internal release
+      // record and is mirrored in docs/final-design/tools-tiles/README.md; the
+      // owner ruled it must NOT be shown on a customer-facing screen. The
+      // absence of that copy on screen is asserted in tools_screen_test.dart,
+      // where every module screen is actually pumped.
       expect(toolArtworkProvenance.toLowerCase(), contains('rights'));
-      expect(toolArtworkProvenance.toLowerCase(), contains('before public release'));
+      expect(
+        toolArtworkProvenance.toLowerCase(),
+        contains('before public release'),
+        reason: 'the release gate has to stay explicit',
+      );
+      expect(
+        toolArtworkProvenance.toLowerCase(),
+        contains('not rendered'),
+        reason: 'the record must say it is internal, not UI copy',
+      );
       expect(kToolArtworkMassTarget, greaterThan(0));
     });
   });

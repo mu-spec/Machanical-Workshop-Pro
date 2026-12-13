@@ -98,6 +98,20 @@ Future<void> _pumpApp(
 /// The tile's hit area, by the stable key the widget sets.
 Finder _tile(String id) => find.byKey(Key('tool-tile-$id'));
 
+/// Every string a user can currently read on screen.
+///
+/// Used to assert the *absence* of internal copy. It walks the built `Text`
+/// widgets rather than a fixed list of phrases, so re-wording the note on the
+/// documentation side cannot quietly reintroduce it on screen.
+String _screenCopy(WidgetTester tester) {
+  final StringBuffer buffer = StringBuffer();
+  for (final Element element in find.byType(Text).evaluate()) {
+    final String? data = (element.widget as Text).data;
+    if (data != null) buffer.writeln(data);
+  }
+  return buffer.toString();
+}
+
 void main() {
   group('Tools dashboard composition', () {
     testWidgets('six tiles render, in the approved order, all visible',
@@ -128,10 +142,12 @@ void main() {
 
         if (i.isEven) {
           expect(pos.dx, lessThan(matePos.dx),
-              reason: '${m.name} must be the left tile of its row');
+              reason: '${m.name} must be the left tile of its row',
+          );
         } else {
           expect(pos.dx, greaterThan(matePos.dx),
-              reason: '${m.name} must be the right tile of its row');
+              reason: '${m.name} must be the right tile of its row',
+          );
         }
       }
     });
@@ -144,13 +160,15 @@ void main() {
         final double left = tester.getTopLeft(_tile('calculators')).dx;
         final double right = tester.getTopLeft(_tile('part-identifier')).dx;
         expect(right, greaterThan(left),
-            reason: 'at ${width}dp the second tile is not to the right');
+            reason: 'at ${width}dp the second tile is not to the right',
+        );
 
         // Row 2 must start below row 1 and be left-aligned with it.
         final double row2Left =
             tester.getTopLeft(_tile('fabrication')).dx;
         expect(row2Left, closeTo(left, 0.5),
-            reason: 'at ${width}dp row 2 does not share row 1\'s gutter');
+            reason: 'at ${width}dp row 2 does not share row 1\'s gutter',
+        );
 
         // The two columns are equal width: one gap's difference could only come
         // from unequal tiles.
@@ -158,7 +176,8 @@ void main() {
         final Size rightTile = tester.getSize(_tile('part-identifier'));
         expect(leftTile.width, closeTo(rightTile.width, 0.5),
             reason: 'at ${width}dp the two columns are unequal by '
-                '${(leftTile.width - rightTile.width).abs()}dp');
+                '${(leftTile.width - rightTile.width).abs()}dp',
+            );
       }
     });
 
@@ -180,7 +199,8 @@ void main() {
             reason: 'overflow at ${width}dp / ${scale}x',
           );
           expect(find.byType(ToolTile), findsNWidgets(6),
-              reason: 'tiles went missing at ${width}dp / ${scale}x');
+              reason: 'tiles went missing at ${width}dp / ${scale}x',
+          );
         }
       }
     });
@@ -198,7 +218,8 @@ void main() {
             // The descriptor text, found by its exact copy.
             final Finder f = find.text(m.descriptor);
             expect(f, findsOneWidget,
-                reason: '${m.id} descriptor missing at ${width}dp / ${scale}x');
+                reason: '${m.id} descriptor missing at ${width}dp / ${scale}x',
+            );
 
             final TextStyle style = tester.widget<Text>(f).style!;
             expect(
@@ -222,9 +243,11 @@ void main() {
         for (final String copy in <String>[m.name, m.descriptor]) {
           final Text widget = tester.widget<Text>(find.text(copy));
           expect(widget.maxLines, isNull,
-              reason: '"$copy" is capped at ${widget.maxLines} lines');
+              reason: '"$copy" is capped at ${widget.maxLines} lines',
+          );
           expect(widget.overflow, isNull,
-              reason: '"$copy" can be ellipsised');
+              reason: '"$copy" can be ellipsised',
+          );
         }
       }
     });
@@ -245,7 +268,8 @@ void main() {
 
       expect(large, greaterThan(normal),
           reason: 'at 200% the grid must absorb the extra line height '
-              '($normal -> $large)');
+              '($normal -> $large)',
+          );
     });
 
     testWidgets('every tile is at least a 48dp tap target',
@@ -255,9 +279,11 @@ void main() {
         for (final ToolModule m in ToolModule.all) {
           final Size size = tester.getSize(_tile(m.id));
           expect(size.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget),
-              reason: '${m.id} is only ${size.width}dp wide');
+              reason: '${m.id} is only ${size.width}dp wide',
+          );
           expect(size.height, greaterThanOrEqualTo(AppSpacing.minTouchTarget),
-              reason: '${m.id} is only ${size.height}dp tall');
+              reason: '${m.id} is only ${size.height}dp tall',
+          );
         }
       }
     });
@@ -327,7 +353,8 @@ void main() {
       expect(big.artworkSize, lessThan(AppSizes.toolArtwork));
       expect(big.artworkSize, greaterThanOrEqualTo(56));
       expect(big.minTileHeight, greaterThan(AppSizes.toolTileHeight),
-          reason: 'the tile must grow at 200% instead of clipping');
+          reason: 'the tile must grow at 200% instead of clipping',
+      );
     });
   });
 
@@ -359,6 +386,11 @@ void main() {
         // Back navigation is a real control, not decoration.
         expect(find.byKey(const Key('tool-module-back')), findsOneWidget);
         expect(find.byKey(const Key('tool-module-back-button')), findsOneWidget);
+
+        // Owner ruling: rights-review notes belong in project documentation,
+        // not on a customer-facing screen. Asserting the absence here stops the
+        // note drifting back into the UI.
+        expect(_screenCopy(tester).toLowerCase(), isNot(contains('rights')));
       });
     }
 
@@ -426,12 +458,13 @@ void main() {
           startAt: _routeFor(module),
         );
         expect(tester.takeException(), isNull,
-            reason: '${module.id} overflowed at 320dp / 2.0');
+            reason: '${module.id} overflowed at 320dp / 2.0',
+        );
         expect(find.text(module.name), findsOneWidget);
       }
     });
 
-    testWidgets('no module screen exposes an input or a result', '
+    testWidgets('no module screen exposes an input or a result '
         '(nothing here can produce a number)', (WidgetTester tester) async {
       for (final ToolModule module in ToolModule.all) {
         await _pumpApp(

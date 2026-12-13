@@ -51,11 +51,22 @@ import 'package:flutter/widgets.dart';
 /// The documented provenance rule for every Tools tile asset.
 ///
 /// Kept as a constant, not a comment, so the rights gate is assertable in tests
-/// and cannot be deleted as dead prose.
+/// and cannot be deleted as dead prose. This is the rights-review gate, recorded
+/// where engineers will actually meet it.
+///
+/// **This is internal documentation, not UI copy.** The owner ruled that
+/// rights-review notes belong in project documentation rather than on
+/// customer-facing screens, so nothing renders this string: the module screens
+/// show only the tool's name, illustration, planned capabilities and honest
+/// availability. The record is kept in code because it is a release gate that
+/// must not be lost, and mirrored in
+/// `docs/final-design/tools-tiles/README.md` and `docs/phase-01/batch-2-report.md`
+/// for anyone reading the project without the source.
 const String toolArtworkProvenance =
     'Artwork is existing project-library imagery, not generated for this batch. '
     'No file was upscaled or re-encoded. Rights review is outstanding on all six '
-    'and must be completed before public release.';
+    'and must be completed before public release. This note is internal: it is '
+    'deliberately not rendered on any customer-facing screen.';
 
 /// Alpha-mass target used to derive [ToolModule.artworkScale].
 ///

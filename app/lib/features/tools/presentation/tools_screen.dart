@@ -89,7 +89,7 @@ class _ToolsHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Semantics(
+        const Semantics(
           header: true,
           child: Text(
             'Tools & Utilities',
@@ -97,7 +97,7 @@ class _ToolsHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
+        const Text(
           'Engineering tools for design, calculation and workshop tasks.',
           style: AppTypography.toolTileDescriptor,
         ),

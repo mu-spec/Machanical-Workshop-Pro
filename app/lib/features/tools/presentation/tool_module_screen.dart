@@ -132,12 +132,7 @@ class ToolModuleScreen extends StatelessWidget {
                     ),
                     child: const Text('Back to Tools'),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    _ArtworkNote.text,
-                    style: AppTypography.toolTileDescriptor,
-                    textAlign: TextAlign.center,
-                  ),
+                  const SizedBox(height: AppSpacing.xxl),
                 ],
               ),
             ),
@@ -196,16 +191,6 @@ class _ModuleArtwork extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The provenance line shown at the foot of every module screen.
-///
-/// Deliberately visible in the UI, not only in the docs: the artwork in this
-/// build is rights-pending imagery from the project's own library, and that fact
-/// should not be discoverable only by reading a CSV.
-abstract final class _ArtworkNote {
-  static const String text = 'Artwork is existing project-library imagery awaiting '
-      'rights review. No module in this build performs a calculation.';
 }
 
 class _AvailabilityCard extends StatelessWidget {
@@ -276,13 +261,15 @@ class _CapabilityRow extends StatelessWidget {
         children: <Widget>[
           // A small rule, not a tick or a checkmark: a checkmark would read as
           // "done", which is precisely what these lines are not.
-          Container(
-            margin: const EdgeInsets.only(top: 9, right: 10),
+          const Container(
+            margin: EdgeInsets.only(top: 9, right: 10),
             width: 12,
             height: 2,
             decoration: BoxDecoration(
               color: AppColors.borderStrong,
-              borderRadius: BorderRadius.circular(1),
+              // Identical to `BorderRadius.circular(1)`, which is a factory and
+              // so cannot appear in a const expression.
+              borderRadius: BorderRadius.all(Radius.circular(1)),
             ),
           ),
           Expanded(
