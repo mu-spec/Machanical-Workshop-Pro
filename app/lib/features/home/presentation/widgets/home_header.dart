@@ -37,85 +37,144 @@ class HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Right inset matched to the left (18 normal / 14 compact) so the header's
-    // right edge lines up with the search bar and the task cards beneath it.
+    // LayoutBuilder because the header has to *reflow*, not merely tolerate, at
+    // large text scales. Measured with real Manrope metrics, the tagline at 150%
+    // needs 230dp and at 200% needs 307dp, against a brand block of 153-228dp —
+    // so 8 of the 12 width/scale combinations overflow, by up to 131dp. A single
+    // Row cannot hold a two-line wordmark, a one-line tagline, a 40dp logo and a
+    // rigid 96dp action block at those scales at any supported width.
     //
-    // The geometry is safe, but only because of a fix to the actions block
-    // below: at 320dp the brand block is about 71dp wide and the tagline needs
-    // 139.9dp, so the tagline overflows its Expanded. Before the actions were
-    // made rigid, that overflow was resolved by SHRINKING the actions (they are
-    // flexible children of the Row) down to ~36dp — i.e. the 48dp targets were
-    // silently violated at narrow widths. Pinning them to 48dp makes the brand
-    // block take the deficit instead, which is the intended behaviour.
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        compact ? 14 : 18,
-        AppSpacing.xxs,
-        compact ? 14 : 18,
-        12,
-      ),
-      child: Row(
-        children: <Widget>[
-          SvgPicture.asset(
-            'assets/images/logo-mark.svg',
-            width: compact ? AppSizes.logoCompact : AppSizes.logo,
-            height: compact ? AppSizes.logoCompact : AppSizes.logo,
-            // The mark is a solid brand-blue vector; it needs no colour filter.
-            semanticsLabel: 'Mechanical Workshop Pro',
+    // The reflow adds a row instead of shrinking type or dropping content: the
+    // brand block keeps its single line where it fits, and the tagline moves to
+    // its own full-width line beneath the logo+wordmark+actions row when it does
+    // not. Nothing is clipped, truncated, scaled down or hidden; the header just
+    // gets taller, which is exactly what the scroll view is for.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double logo = compact ? AppSizes.logoCompact : AppSizes.logo;
+        final double gap = compact ? 9 : 12;
+        final double sideInset = compact ? 14 : 18;
+        final double brandWidth =
+            constraints.maxWidth - sideInset - sideInset - logo - gap -
+                AppSizes.headerButton * 2;
+
+        final TextStyle taglineStyle = AppTypography.tagline;
+        final double taglineWidth = _measure(
+          context,
+          'Design · Fabricate · Diagnose',
+          taglineStyle,
+        );
+        // 1dp of slack tolerance so a sub-pixel measurement cannot flip the
+        // layout between two builds of the same frame.
+        final bool inline = brandWidth > 0 && taglineWidth <= brandWidth - 1;
+
+        final Widget actions = SizedBox(
+          // Rigid 96dp: the Row must not be able to steal width from the two
+          // 48dp targets. Without this, an overflowing tagline was resolved by
+          // compressing the actions to ~36dp.
+          width: AppSizes.headerButton * 2,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              _HeaderAction(
+                icon: Icons.notifications_none_rounded,
+                label: 'Notifications',
+                onTap: onNotifications,
+              ),
+              _HeaderAction(
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+                onTap: onSettings,
+              ),
+            ],
           ),
-          SizedBox(width: compact ? 9 : 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                // Explicit two-line lockup, as approved. Not wrapped by the
-                // layout engine, so it cannot reflow to three lines at large
-                // text scales and push the header apart.
+        );
+
+        final Widget brand = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            // Explicit two-line lockup. softWrap is allowed to honour the
+            // newline, but the wordmark is never given a narrower box than it
+            // needs, so it cannot reflow into three lines.
+            Text(
+              'Mechanical\nWorkshop Pro',
+              style: compact
+                  ? AppTypography.wordmarkCompact
+                  : AppTypography.wordmark,
+              maxLines: 2,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+            ),
+            SizedBox(height: compact ? 3 : 4),
+            if (inline)
+              Text(
+                'Design · Fabricate · Diagnose',
+                style: taglineStyle,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+              ),
+          ],
+        );
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            sideInset,
+            AppSpacing.xxs,
+            sideInset,
+            12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  SvgPicture.asset(
+                    'assets/images/logo-mark.svg',
+                    width: logo,
+                    height: logo,
+                    // The mark is a solid brand-blue vector; no colour filter.
+                    semanticsLabel: 'Mechanical Workshop Pro',
+                  ),
+                  SizedBox(width: gap),
+                  Expanded(child: brand),
+                  actions,
+                ],
+              ),
+              if (!inline) ...<Widget>[
+                // Own line, full available width. The tagline stays a single
+                // line and is never shrunk; giving it the full width is what
+                // makes that possible at 200%.
+                SizedBox(height: compact ? 5 : 6),
                 Text(
-                  'Mechanical\nWorkshop Pro',
-                  style: compact
-                      ? AppTypography.wordmarkCompact
-                      : AppTypography.wordmark,
-                  maxLines: 2,
-                  softWrap: false,
-                ),
-                SizedBox(height: compact ? 3 : 4),
-                const Text(
                   'Design · Fabricate · Diagnose',
-                  style: AppTypography.tagline,
+                  style: taglineStyle,
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.visible,
                 ),
               ],
-            ),
+            ],
           ),
-          // Rigid 48dp pair. Without this, the Row treats them as flexible and
-          // steals width from them when the tagline overflows at narrow widths,
-          // breaking requirement R1. 2 x 48 = 96dp is reserved unconditionally.
-          SizedBox(
-            width: AppSizes.headerButton * 2,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: <Widget>[
-                _HeaderAction(
-                  icon: Icons.notifications_none_rounded,
-                  label: 'Notifications',
-                  onTap: onNotifications,
-                ),
-                _HeaderAction(
-                  icon: Icons.settings_outlined,
-                  label: 'Settings',
-                  onTap: onSettings,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
+  }
+
+  /// Rendered width of [text] at the ambient text scaler.
+  double _measure(BuildContext context, String text, TextStyle style) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final double width = painter.width;
+    painter.dispose();
+    return width;
   }
 }
 

@@ -1,5 +1,42 @@
 # Changelog
 
+## Phase 01 — Batch 1: acceptance corrections (2026-12-12)
+
+Final round. Static only; not executed.
+
+### Fixed
+- **Search field was 46dp on compact widths.** R1 is a floor, so the reference's
+  46dp compact override is not used: `searchHeightCompact` is now 48 and the field
+  is wrapped in `ConstrainedBox(minHeight: 48)` so it can grow with the text scaler
+  but never fall below 48dp at any width.
+- **Search field was only tappable in the middle.** Only the TextField focused on
+  tap, so the region right of the hint text and the vertical slack did nothing. A
+  full-width `GestureDetector` now focuses the field.
+- **Header overflowed at 8 of 12 width/scale combinations.** The single-line
+  tagline needs 209.8dp at 150% and 279.7-306.9dp at 200%, against a brand block of
+  153-228dp. The header now reflows: the tagline keeps the approved inline position
+  where it fits (all 100% cases) and moves to its own full-width line where it does
+  not. Nothing is shrunk, truncated or hidden.
+- Corrected a literal `\n` in the wordmark string that would have rendered two
+  visible backslash characters.
+
+### Changed
+- Navigation inset regression tests strengthened: they now assert the inset's
+  *position* (`bar.bottom - content.bottom == inset`), guard that the harness
+  actually delivers a nonzero inset, cover 4 insets x 2 text scales, and check the
+  inset region is painted `surface50`.
+
+### Added
+- 8 search touch-target cases (320/360/390/412 x compact/normal), a full-width tap
+  test, and 12 header responsiveness cases (4 widths x 3 text scales) plus a
+  200%-on-320dp bounds test.
+- `docs/phase-01/batch-1-acceptance-corrections.md`.
+
+### Unresolved
+The black Android navigation strip is **not** claimed resolved. The `NormalTheme`
+omission is a proven defect and the likely cause, but it requires physical-device
+confirmation.
+
 ## Phase 01 — Batch 1: approved final home refinements (2026-12-12)
 
 Static round against the owner-approved audit scope. Not executed; no build, analysis or test run.

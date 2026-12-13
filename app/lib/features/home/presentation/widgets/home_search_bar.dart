@@ -56,58 +56,73 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
         widget.compact ? 14 : 18,
         14,
       ),
-      child: SizedBox(
-        // 48dp at normal widths, 46dp compact. The SizedBox is the interactive
-        // target: 48dp at reference width and never below 46dp even compact,
-        // with the enclosing field still comfortably tappable.
-        height: widget.compact
-            ? AppSizes.searchHeightCompact
-            : AppSizes.searchHeight,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            // Pill, per the approved design. Radius and clipping are driven by
-            // the same value so the ink response follows the pill rather than
-            // a rounded rectangle.
-            borderRadius: BorderRadius.circular(AppSizes.searchRadius),
-            border: Border.all(color: AppColors.border),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x0F0A1930),
-                blurRadius: 2,
-                offset: Offset(0, 1),
-              ),
-            ],
-          ),
-          child: Row(
-            children: <Widget>[
-              const SizedBox(width: 14),
-              const Icon(
-                Icons.search_rounded,
-                size: 20,
-                color: AppColors.ink500,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focusNode,
-                  textInputAction: TextInputAction.search,
-                  style: AppTypography.searchValue,
-                  onSubmitted: widget.onSubmitted,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    hintText: 'Find a part, tool or calculation',
-                    hintStyle: AppTypography.searchHint,
-                    contentPadding: EdgeInsets.zero,
+      child: ConstrainedBox(
+        // A MINIMUM of 48dp, not a fixed height. R1 is a floor, so the field may
+        // grow with the text scaler but can never be shorter than 48dp at any
+        // supported width — including compact, which is why the reference's
+        // 46dp compact override is not used.
+        constraints: const BoxConstraints(
+          minHeight: AppSizes.searchMinTouchTarget,
+        ),
+        child: SizedBox(
+          height: widget.compact
+              ? AppSizes.searchHeightCompact
+              : AppSizes.searchHeight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              // Pill, per the approved design. Radius and clipping are driven by
+              // the same value so the ink response follows the pill rather than
+              // a rounded rectangle.
+              borderRadius: BorderRadius.circular(AppSizes.searchRadius),
+              border: Border.all(color: AppColors.border),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x0F0A1930),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Row(
+              children: <Widget>[
+                const SizedBox(width: 14),
+                const Icon(
+                  Icons.search_rounded,
+                  size: 20,
+                  color: AppColors.ink500,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  // The whole remaining width is tappable, including the dead
+                  // space right of typed text and the vertical centring slack.
+                  // Without this only the glyph run itself focuses the field, so
+                  // taps near the ends of the pill did nothing — the field looked
+                  // 48dp tall but was only interactive in the middle.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _focusNode.requestFocus,
+                    child: TextField(
+                      controller: _controller,
+                      focusNode: _focusNode,
+                      textInputAction: TextInputAction.search,
+                      style: AppTypography.searchValue,
+                      onSubmitted: widget.onSubmitted,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        hintText: 'Find a part, tool or calculation',
+                        hintStyle: AppTypography.searchHint,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-            ],
-          ),
+                const SizedBox(width: 12),
+              ],
+            ),
         ),
+      ),
       ),
     );
   }

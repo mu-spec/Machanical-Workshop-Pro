@@ -75,11 +75,16 @@ abstract final class AppSizes {
   static const double navIcon = 23;
   static const double headerIcon = 22;
   static const double headerButton = 48; // 48dp target, 22dp glyph
-  /// Search field height. 48dp at normal widths (the approved visual), 46dp
-  /// when the layout is compact — the compact override the reference specifies
-  /// for <=340dp. Previously a flat 46 was applied at every width.
+  /// Search field height (the approved visual). 48dp at normal widths and
+  /// 48dp when compact: requirement R1 is a minimum, so the reference's 46dp
+  /// compact override cannot be used. Compact now differs only in its gutter.
   static const double searchHeight = 48;
-  static const double searchHeightCompact = 46;
+  static const double searchHeightCompact = 48;
+
+  /// Hard floor for the search field at every supported width. Used as a
+  /// MINIMUM in the layout so a future compact variant cannot take the field
+  /// under the 48dp requirement by accident.
+  static const double searchMinTouchTarget = 48;
 
   /// Search field corner radius. The approved design is a full pill, not a
   /// rounded rectangle; 999 clamps to a stadium at any height.
