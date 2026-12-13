@@ -1,0 +1,26 @@
+relative_path,dimensions,has_transparency,bytes,sha256,status
+assets/hero-diagnose.webp,600x600,Yes,74370,ac0b2b0356333681e98a1f97dea5f97caa26278297be83aae3718a18b70a05fe,Preserve Home visual reference; confirm shipped bytes before replacing any asset
+assets/hero-fabricate.webp,600x600,Yes,74092,55ba2c4846f719869ac52e71eb7f616ea219803ec838a49c96dc9534e22c848a,Preserve Home visual reference; confirm shipped bytes before replacing any asset
+assets/hero-find-a-part.webp,600x600,Yes,67452,8859ff34ce170e77e94597a3342ee2ac3e54920d580e99e9bea591a394da755a,Preserve Home visual reference; confirm shipped bytes before replacing any asset
+assets/launcher-background.svg,Vector,Vector transparency possible,110,a5ab008864231f3cf128562620a7ec90de83e062ef6186f1d235830e32810c01,Existing candidate; visual/rights check before production
+assets/launcher-foreground.svg,Vector,Vector transparency possible,1229,21d806177dcc27e37dfeb3939b6660e92f3037f0bc117c88b9f8740146a97c19,Existing candidate; visual/rights check before production
+assets/launcher-icon-512.png,512x512,No,16455,853e264a77504c587b564f19f512bbd5dae2638553338874073a366f547de950,Existing candidate; visual/rights check before production
+assets/launcher-monochrome.svg,Vector,Vector transparency possible,1229,9714ce9cfa78672ef78517c7d1b1c91487718277aa0e6e0fe74666a386c63346,Existing candidate; visual/rights check before production
+assets/logo-mark.svg,Vector,Vector transparency possible,1182,e42232661104e5bcfe5c9830f560716ad9899ff8810d29b427fa6bc107d705b5,Preserve Home visual reference; confirm shipped bytes before replacing any asset
+assets/project-thumb-reducer-square.webp,160x160,Yes,7442,042137aef31432aa3c0cca4cba2b311abf2177b8ffc730412e4acff649feb745,Existing candidate; visual/rights check before production
+assets/project-thumb-reducer.webp,400x280,Yes,22288,ddc0eacf1647ebb375b80a595c87d99b9c03e7b3c0978007c59d5cec14fdac5f,Existing candidate; visual/rights check before production
+assets/tool-calculators.svg,Vector,Vector transparency possible,748,d873177bfdcd13c032071da7de307070944e611266a843b0ce5e5b03456d0604,Legacy vector proposal; not final metallic artwork
+assets/tool-fabrication.webp,256x256,Yes,15640,d1f8e9d4d5847996c24b02fbf5cfedf2105d891085be4b7344c7c8965f0c3025,Existing candidate; visual/rights check before production
+assets/tool-materials.webp,256x256,Yes,15596,6c0022c1ca97287196d96f7fc8d3589f4f696fb59e262b2a19ac0e39cd0e7180,Existing candidate; visual/rights check before production
+assets/tool-part-identifier.svg,Vector,Vector transparency possible,1028,3b30725792cf77b90d644f760aa25cac740e64f59bc3366bc850de40a1212ec3,Legacy vector proposal; not final metallic artwork
+asset-preparation/retained-masters/hero-diagnose-1200.webp,1200x1200,Yes,218398,8bc76c718c7aff076f5585ed1395850e34ea8dfca0cb8840e8c2ef386b3a2f7b,Retained higher-resolution source; review only
+asset-preparation/retained-masters/hero-fabricate-1200.webp,1200x1200,Yes,289482,13e4ae6c3601356dd430de5db638942c7c6434fdf230f855ae256a55666f4758,Retained higher-resolution source; review only
+asset-preparation/retained-masters/hero-find-a-part-1200.webp,1200x1200,Yes,232574,4f96400e13bb87fd4cd011965338d54c1689d78dc97ff88634f43c867bbb4665,Retained higher-resolution source; review only
+asset-preparation/retained-masters/launcher-background.png,432x432,No,1350,6d982541694fb1c9a0ad5f6c8f398c263321a421fa68f911cb9a6603a8c2d92e,Retained higher-resolution source; review only
+asset-preparation/retained-masters/launcher-foreground.png,432x432,Yes,10038,eb5b5455dc3cd9853afa7c0979731801c01778a87048dc112cf46c3a54d01ead,Retained higher-resolution source; review only
+asset-preparation/retained-masters/project-thumb-reducer-master.webp,1600x1120,Yes,295352,1aab9e45fcf8e6d01c41b12528e1d4968a665d69ffe7a35065664c378874423e,Retained higher-resolution source; review only
+asset-preparation/reuse-candidates/fabrication-concentric-reducer.webp,512x512,Yes,58382,894175a84315f599e6c25b2e588341b1a09a91693f3202b0d5f3121ee73c42fb,New resized reuse candidate; owner approval pending
+asset-preparation/reuse-candidates/library-mechanical-parts.webp,512x512,Yes,56402,c86b2b63bdb04450a84b7bd11c7b2fa0a354232ccdc040655b8cd5479754a234,New resized reuse candidate; owner approval pending
+asset-preparation/reuse-candidates/library-models-motor-reference.webp,512x512,Yes,62598,548a23bda88f602eb02e1b1c3f80dedc6f9a89c7a78666260e25e436b39c99f8,New resized reuse candidate; owner approval pending
+asset-preparation/reuse-candidates/machine-doctor-motor.webp,512x512,Yes,62598,548a23bda88f602eb02e1b1c3f80dedc6f9a89c7a78666260e25e436b39c99f8,New resized reuse candidate; owner approval pending
+asset-preparation/reuse-candidates/tool-part-identifier.webp,512x512,Yes,56402,c86b2b63bdb04450a84b7bd11c7b2fa0a354232ccdc040655b8cd5479754a234,New resized reuse candidate; owner approval pending
