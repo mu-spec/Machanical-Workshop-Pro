@@ -26,3 +26,12 @@ android/key.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Local diagnostic logs
+analyze.txt
+test-results.txt
+hs_err_pid*.log
+replay_pid*.log
+
+# Flutter-generated Android plugin registrant
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
