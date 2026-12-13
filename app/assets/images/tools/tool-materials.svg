@@ -1,52 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
 <defs>
-<linearGradient id="top" x1="10" y1="8" x2="54" y2="44" gradientUnits="userSpaceOnUse">
-<stop stop-color="#FFFFFF"/><stop offset=".30" stop-color="#E9F1F8"/><stop offset=".68" stop-color="#BCCCDD"/><stop offset="1" stop-color="#93A9C2"/>
+<linearGradient id="mat-top" x1="10" y1="8" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFFFFF"/><stop offset=".28" stop-color="#EAF2F9"/><stop offset=".66" stop-color="#BCCCDD"/><stop offset="1" stop-color="#93A9C2"/>
 </linearGradient>
-<linearGradient id="faceA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#AFC2D6"/><stop offset="1" stop-color="#5A728E"/></linearGradient>
-<linearGradient id="faceB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7E96AF"/><stop offset="1" stop-color="#2C4159"/></linearGradient>
-<linearGradient id="tubeV" x1="0" y1="0" x2="0" y2="1">
-<stop stop-color="#3E5672"/><stop offset=".18" stop-color="#B7C7D9"/><stop offset=".42" stop-color="#FDFEFF"/>
-<stop offset=".66" stop-color="#AEC0D3"/><stop offset="1" stop-color="#3E5672"/>
+<linearGradient id="mat-faceA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#B3C5D8"/><stop offset="1" stop-color="#5A728E"/></linearGradient>
+<linearGradient id="mat-faceB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7E96AF"/><stop offset="1" stop-color="#2A3F57"/></linearGradient>
+<linearGradient id="mat-chrome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FDFEFF"/><stop offset=".3" stop-color="#CFDCEA"/><stop offset=".72" stop-color="#8CA2BA"/><stop offset="1" stop-color="#40597A"/></linearGradient>
+<linearGradient id="mat-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3C8FE0"/><stop offset="1" stop-color="#0057B8"/></linearGradient>
+<linearGradient id="mat-blueD" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0A6BCB"/><stop offset="1" stop-color="#002E67"/></linearGradient>
+<linearGradient id="mat-keycap" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".55" stop-color="#DCE6F2"/><stop offset="1" stop-color="#AFC2D6"/></linearGradient>
+<linearGradient id="mat-vertF" x1="0" y1="0" x2="1" y2="0">
+<stop stop-color="#F7FAFE"/><stop offset=".40" stop-color="#C6D4E3"/><stop offset="1" stop-color="#5A728E"/>
 </linearGradient>
-<linearGradient id="blueD" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0A6BCB"/><stop offset="1" stop-color="#002D66"/></linearGradient>
-</defs>
-
-<!-- ══ 1. L-ANGLE, standing, left. Single clean silhouette + depth ══ -->
-<!-- depth (extrusion toward upper-right) -->
-<path d="M8 18 L13 18 L13 41 L25 41 L25 46 L8 46 Z" transform="translate(4 -3.2)" fill="url(#faceB)"/>
-<!-- front face -->
-<path d="M8 18 L13 18 L13 41 L25 41 L25 46 L8 46 Z" fill="url(#faceA)"/>
-<!-- top edges catch the key light -->
-<path d="M8 18 L13 18" stroke="#FFFFFF" stroke-width="1.3" opacity=".95"/>
-<path d="M8 18 L8 46" stroke="#FFFFFF" stroke-width="1.1" opacity=".6"/>
-<path d="M13 41 L25 41" stroke="#FFFFFF" stroke-width=".9" opacity=".5"/>
-<!-- inner corner: one brand-blue accent, the material's cut face -->
-<path d="M13 18 L13 41" stroke="#0057B8" stroke-width="1" opacity=".55"/>
-
-<!-- ══ 2. ROUND TUBE, lying diagonally, right. Bore reads as hollow ══ -->
-<g transform="rotate(-24 44 30)">
-<!-- body -->
-<rect x="33" y="25.2" width="23" height="9.6" fill="url(#tubeV)"/>
-<!-- near-end face with bore -->
-<ellipse cx="33" cy="30" rx="3.4" ry="5.6" fill="#E9F1F9"/>
-<ellipse cx="33" cy="30" rx="2.15" ry="3.55" fill="#2C4159"/>
-<ellipse cx="33" cy="30" rx="3.4" ry="5.6" fill="none" stroke="#5A728E" stroke-width=".6"/>
-<!-- far-end face -->
-<ellipse cx="56" cy="30" rx="3.4" ry="5.6" fill="#FBFDFF"/>
-<ellipse cx="56" cy="30" rx="2.15" ry="3.55" fill="#40597A"/>
-</g>
-
-<!-- ══ 3. HEX BAR, standing on end, front centre. Reads as solid stock ══ -->
-<g>
-<!-- top face, isometric hexagon -->
-<path d="M19 52 L23.5 49.4 L31.5 49.4 L36 52 L31.5 54.6 L23.5 54.6 Z" fill="url(#top)"/>
-<!-- two visible side faces -->
-<path d="M19 52 L23.5 54.6 L23.5 59.6 L19 57 Z" fill="url(#faceA)"/>
-<path d="M23.5 54.6 L31.5 54.6 L36 52 L36 57 L31.5 59.6 L23.5 59.6 Z" fill="url(#faceB)"/>
-<path d="M19 52 L23.5 49.4 L31.5 49.4 L36 52 L31.5 54.6 L23.5 54.6 Z" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".9"/>
-<!-- centre mark, the stock's axis -->
-<circle cx="27.5" cy="52" r="1.15" fill="#22384F" opacity=".6"/>
-</g>
-
+<linearGradient id="mat-tubeBody" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#3A5271"/><stop offset=".15" stop-color="#CFDCEA"/><stop offset=".38" stop-color="#FFFFFF"/>
+<stop offset=".70" stop-color="#A6BACE"/><stop offset="1" stop-color="#39506E"/>
+</linearGradient>
+<linearGradient id="mat-hexF" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#F7FAFE"/><stop offset=".44" stop-color="#B7C7D9"/><stop offset="1" stop-color="#6C849E"/>
+</linearGradient></defs>
+<path d="M7 10 L13.4 10 L13.4 36.6 L25 36.6 L25 43 L7 43 Z" transform="translate(3.6 -2.8)" fill="url(#mat-faceB)"/><path d="M7 10 L13.4 10 L13.4 36.6 L25 36.6 L25 43 L7 43 Z" fill="url(#mat-vertF)"/><path d="M7 10 L13.4 10" stroke="#FFFFFF" stroke-width="1.4" opacity=".95"/><path d="M7 10 L7 43" stroke="#FFFFFF" stroke-width="1.1" opacity=".5"/><path d="M13.4 10 L13.4 36.6" stroke="#0057B8" stroke-width="1" opacity=".45"/><path d="M13.4 36.6 L25 36.6" stroke="#FFFFFF" stroke-width=".8" opacity=".45"/><polygon points="51.24,15.34 45.00,17.29 45.00,47.29 51.24,45.34" fill="url(#mat-faceA)" opacity=".97"/><polygon points="45.00,17.29 38.76,15.34 38.76,45.34 45.00,47.29" fill="url(#mat-faceA)" opacity=".97"/><polygon points="38.76,15.34 38.76,11.46 38.76,41.46 38.76,45.34" fill="url(#mat-faceA)" opacity=".8"/><polygon points="38.76,11.46 45.00,9.51 45.00,39.51 38.76,41.46" fill="url(#mat-faceA)" opacity=".8"/><polygon points="45.00,9.51 51.24,11.46 51.24,41.46 45.00,39.51" fill="url(#mat-faceA)" opacity=".8"/><polygon points="51.24,11.46 51.24,15.34 51.24,45.34 51.24,41.46" fill="url(#mat-faceA)" opacity=".8"/><polygon points="51.24,15.34 45.00,17.29 38.76,15.34 38.76,11.46 45.00,9.51 51.24,11.46" fill="url(#mat-hexF)"/><polygon points="51.24,15.34 45.00,17.29 38.76,15.34 38.76,11.46 45.00,9.51 51.24,11.46" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".92"/><circle cx="45.00" cy="13.40" r="1.4" fill="#22384F" opacity=".5"/><g transform="rotate(-11.89 19.00 45.00)"><rect x="19.00" y="38.60" width="38.00" height="12.80" fill="url(#mat-tubeBody)"/><rect x="19.00" y="38.60" width="38.00" height="1.6" fill="#22384F" opacity=".22"/><ellipse cx="19.00" cy="45.00" rx="4.2" ry="6.40" fill="#E9F1F9"/><ellipse cx="19.00" cy="45.00" rx="2.7" ry="4.03" fill="#2A3F57"/><ellipse cx="19.00" cy="45.00" rx="4.2" ry="6.40" fill="none" stroke="#5A728E" stroke-width=".6"/><ellipse cx="57.00" cy="45.00" rx="4.2" ry="6.40" fill="#FBFDFF"/><ellipse cx="57.00" cy="45.00" rx="2.7" ry="4.03" fill="#40597A"/><ellipse cx="57.00" cy="45.00" rx="4.2" ry="6.40" fill="none" stroke="#5A728E" stroke-width=".6"/><path d="M19.00 40.20 L57.00 32.20" stroke="#FFFFFF" stroke-width="1.3" opacity=".6"/></g>
 </svg>

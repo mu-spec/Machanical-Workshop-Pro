@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
 <defs>
-<linearGradient id="top" x1="10" y1="8" x2="54" y2="44" gradientUnits="userSpaceOnUse">
+<linearGradient id="fab-top" x1="10" y1="8" x2="54" y2="44" gradientUnits="userSpaceOnUse">
 <stop stop-color="#FFFFFF"/><stop offset=".30" stop-color="#E9F1F8"/><stop offset=".68" stop-color="#BCCCDD"/><stop offset="1" stop-color="#93A9C2"/>
 </linearGradient>
-<linearGradient id="faceA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#AFC2D6"/><stop offset="1" stop-color="#5A728E"/></linearGradient>
-<linearGradient id="faceB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7E96AF"/><stop offset="1" stop-color="#2C4159"/></linearGradient>
-<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FDFEFF"/><stop offset=".34" stop-color="#C9D6E4"/><stop offset=".78" stop-color="#8CA2BA"/><stop offset="1" stop-color="#46607E"/></linearGradient>
-<linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3C8FE0"/><stop offset="1" stop-color="#0057B8"/></linearGradient>
-<linearGradient id="blueD" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0A6BCB"/><stop offset="1" stop-color="#002D66"/></linearGradient>
+<linearGradient id="fab-faceA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#AFC2D6"/><stop offset="1" stop-color="#5A728E"/></linearGradient>
+<linearGradient id="fab-faceB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7E96AF"/><stop offset="1" stop-color="#2C4159"/></linearGradient>
+<linearGradient id="fab-chrome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FDFEFF"/><stop offset=".34" stop-color="#C9D6E4"/><stop offset=".78" stop-color="#8CA2BA"/><stop offset="1" stop-color="#46607E"/></linearGradient>
+<linearGradient id="fab-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3C8FE0"/><stop offset="1" stop-color="#0057B8"/></linearGradient>
+<linearGradient id="fab-blueD" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0A6BCB"/><stop offset="1" stop-color="#002D66"/></linearGradient>
 </defs>
-<polygon points="31.0,22.92 52.82,35.52 41.39,42.12 19.57,29.52" fill="url(#top)"/>
-<polygon points="41.39,42.12 41.39,46.2 19.57,33.6 19.57,29.52" fill="url(#faceA)"/>
-<polygon points="52.82,35.52 41.39,42.12 41.39,46.2 52.82,39.6" fill="url(#faceB)"/>
+<polygon points="31.0,22.92 52.82,35.52 41.39,42.12 19.57,29.52" fill="url(#fab-top)"/>
+<polygon points="41.39,42.12 41.39,46.2 19.57,33.6 19.57,29.52" fill="url(#fab-faceA)"/>
+<polygon points="52.82,35.52 41.39,42.12 41.39,46.2 52.82,39.6" fill="url(#fab-faceB)"/>
 <path d="M41.39 46.2 L19.57 33.6 L19.57 29.52" stroke="#22384F" stroke-width=".5" opacity=".45"/>
 <path d="M31.0 22.92 L52.82 35.52 L41.39 42.12" stroke="#FFFFFF" stroke-width="1.15" opacity=".9"/>
-<polygon points="21.86,3.48 43.68,16.08 41.39,17.4 19.57,4.8" fill="url(#top)"/>
-<polygon points="41.39,17.4 41.39,42.12 19.57,29.52 19.57,4.8" fill="url(#faceA)"/>
-<polygon points="43.68,16.08 41.39,17.4 41.39,42.12 43.68,40.8" fill="url(#faceB)"/>
+<polygon points="21.86,3.48 43.68,16.08 41.39,17.4 19.57,4.8" fill="url(#fab-top)"/>
+<polygon points="41.39,17.4 41.39,42.12 19.57,29.52 19.57,4.8" fill="url(#fab-faceA)"/>
+<polygon points="43.68,16.08 41.39,17.4 41.39,42.12 43.68,40.8" fill="url(#fab-faceB)"/>
 <path d="M41.39 42.12 L19.57 29.52 L19.57 4.8" stroke="#22384F" stroke-width=".5" opacity=".45"/>
 <path d="M21.86 3.48 L43.68 16.08 L41.39 17.4" stroke="#FFFFFF" stroke-width="1.15" opacity=".9"/>
 <path d="M21.86 28.2 L43.68 40.8" stroke="#0057B8" stroke-width="1.8" opacity=".95"/>

@@ -1,4 +1,4 @@
-# Tile illustration set — authoring contract
+# Tile illustration set — Revision 6
 
 Six tools-tile illustrations, drawn to one shared optical system. This document
 is the provenance and quality record. It is a **proposal awaiting owner visual
@@ -24,26 +24,35 @@ Every file is **64 × 64 units, transparent background**, and obeys:
 |---|---|
 | Canvas / viewBox | `0 0 64 64`, no margin baked in |
 | Optical bounds | subject occupies 44–52 units on its long axis, centred |
-| Projection | isometric, 30°, camera 35° above horizon |
-| Key light | upper-left, one light, no second source |
-| Steel ramp | `#F4F8FD → #93A9C2 → #5D7591 → #2E4460` |
-| Brand blue | `#0057B8`, highlights `#3C8FE0`, shadow `#00306B` |
-| Line weight | outline `1.2`, internal detail `0.7` |
-| Palette cap | ≤ 10 distinct fills per file |
+| Projection | isometric, single viewpoint per tile |
+| Key light | upper-left, one source, no second fill |
+| Steel ramp | `#F4F8FD → #93A9C2 → #5D7591 → #2A3F57` |
+| Brand blue | `#0057B8`, highlights `#3C8FE0`, shadow `#002E67` |
+| Line weight | outline `0.7`–`1.4`, internal detail `0.5`–`0.9` |
+| Palette cap | ≤ 22 distinct fills per file |
 
-Gradients are used only to describe a surface turning away from the key light —
-never as decoration, never as a cast shadow on a neighbour.
+Gradients only ever describe a surface turning away from the key light — never
+decoration, never a cast shadow onto a neighbour.
 
 ## The six files
 
 | File | Subject | Reads as |
 |---|---|---|
-| `tool-calculators.svg` | Engineering calculator, isometric | keypad, LCD, bezel |
-| `tool-part-identifier.svg` | Deep-groove bearing, isometric | outer race, inner race, 8 balls |
-| `tool-fabrication.svg` | Formed components | formed sheet + tube offcut + bend line |
-| `tool-cutting-optimizer.svg` | Sheet-metal cutting layout | stock plate, placed parts, kerf gaps |
-| `tool-materials.svg` | Metallic profiles | angle, round tube, hex bar stock |
-| `tool-3d-viewer.svg` | Isometric mechanical assembly | shaft, gears, bearing, end plates |
+| `tool-calculators.svg` | Upright engineering calculator | recessed LCD, 12 keys inside the front face, right-hand body draft |
+| `tool-part-identifier.svg` | Deep-groove bearing | outer race wall, race groove, 8 visible balls, hollow bore |
+| `tool-fabrication.svg` | Formed L-bracket | centred bend crease, clevis holes, relief slot |
+| `tool-cutting-optimizer.svg` | Sheet-metal cutting layout | 6px sheet thickness, 3 nested parts, kerf paths, hatched offcut |
+| `tool-materials.svg` | Metallic profiles | standing angle, standing hex bar, hollow tube across the front |
+| `tool-3d-viewer.svg` | Exploded mechanical assembly | end plate → bearing → gear → collar on one shaft axis |
+
+## ID namespacing
+
+Each file prefixes every gradient id with its own token (`cal-`, `pid-`, `fab-`,
+`cut-`, `mat-`, `vwr-`). Six SVGs inlined into one document share a single id
+namespace, so without prefixes every `url(#top)` resolved to the first file's
+definition and the approval sheet's previews rendered with the wrong gradients.
+The sheet additionally adds a per-instance suffix, because each file appears
+three times on that page.
 
 ## Provenance and rights
 
@@ -54,37 +63,34 @@ third-party library, no icon-font glyph.
 
 ## Status — what is NOT claimed
 
-- **Not owner-approved.** These are candidates presented for visual approval.
+- **Not owner-approved.** Revision 6 is a candidate presented for visual approval.
 - **Not technically reviewed.** The bearing is an illustrative deep-groove form,
   not a dimensioned component; the cutting layout is a diagram, not solver
   output; the assembly is decorative, not validated geometry. No figure here is
   an engineering result.
-- **Not size-optimised by a build step.** SVGs are hand-written and
-  hand-minified; no optimiser pass was run.
+- **Not size-optimised by a build step.** SVGs are hand-written; no optimiser ran.
 - Rights record: original to this project; no external licence attaches.
-
-## Per-file hashes
-
-See `tools-tiles.manifest.csv` in this directory.
 
 ## Review artefacts
 
-- `approval-sheet.html` — all six at full size, at real 78dp tile size, and as a
-  file/provenance table. Open it locally; it embeds the SVGs inline so it works
-  with no network.
+- `approval-sheet.html` — all six at full size, at real 78 × 78 px tile size, a
+  Revision 6 change log, and a file/provenance table. Self-contained: the SVGs are
+  inline, so it works with no network.
 - `tools-tiles.manifest.csv` — filename, label, viewBox, byte size, SHA-256,
-  provenance and status per file.
+  provenance and status per file, regenerated from the final geometry.
 
 ## Revision history
 
 | Rev | What changed |
 |---|---|
-| 1 | First pass. Cut/fab/materials/3D read poorly at tile size. |
-| 2 | Fabrication rebuilt as an L-bracket with a centred crease. |
-| 3 | Materials rebuilt as an L-angle + round tube + hex bar on one baseline. |
-| 4 | 3D Viewer rebuilt around an exploded disc over a back plate. |
-| 5 | All six re-checked at 78dp. Palette and light direction verified uniform. |
+| 1–4 | Early passes; cut/fab/materials/3D read poorly at tile size. |
+| 5 | First coherent set. Presented and **not approved**. |
+| 6 | Calculators re-proportioned, keys contained; bearing races rebuilt with 8
+visible balls and a hollow bore; cutting redrawn as a thick isometric slab with a
+hatched offcut; materials recomposed as one pile; 3D replaced with a four-station
+exploded assembly on a common axis; fabrication preserved; approval sheet ids
+namespaced and 78px previews fixed. |
 
-Static QC performed: every file parses as XML, renders identically in two
-rasterisers, and was inspected at both 256px and 78px. **This is not owner
-approval and not device verification.**
+Static QC performed: every file parses as XML, renders in two rasterisers, and was
+inspected at 256px and at exactly 78px. **This is not owner approval and not
+device verification.**
