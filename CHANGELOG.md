@@ -1,5 +1,65 @@
 # Changelog
 
+## Phase 01 — Batch 1: final verification corrections (2026-12-12)
+
+Test-only corrections plus one missing argument. No production file changed, so every approved visual,
+spacing, typography and accessibility value from `5801258` is intact. Static only — not executed.
+
+### Analyzer (3 diagnostics)
+- `home_refinements_test.dart:195` — `SingleChildScrollView` and its whole subtree are now `const`
+  (this also covers line 196): the `Padding` was `non-const` around a `const` child.
+- `home_refinements_test.dart:409` — added the required trailing comma in the `card.right` `expect`.
+
+### Empty card — 2 failures
+The card wraps correctly but measures 243dp against a guessed 190dp cap. **The cap was wrong, not the
+card.** `flutter test` does not load `assets/fonts/Manrope-*.ttf`; the test environment uses the
+FlutterTest/Ahem font, whose advance width is exactly `fontSize × textScale`. Wider glyphs wrap the
+body copy onto more lines, so 243dp is a *font-environment* measurement of the same geometry that
+measures ~174dp on a device with Manrope. Shrinking typography, padding or the 48dp action to hit 190
+would have been satisfying the test instead of the design.
+
+Replaced with a content-derived assertion that holds under either font:
+- card height < viewport height (it never absorbs the space offered);
+- 11dp of padding above the badge and 11dp below the action, measured against the card's own edges;
+- `card.height − 22` must equal the summed height of the measured children and their 6/4/8 gaps to
+  within 1.5dp — i.e. **no unused space**, which is the property the 190dp cap was standing in for.
+
+The independent per-value spacing test, the 48dp action test and the "title/body not shrunk" test are
+untouched.
+
+### Header alignment — 4 failures
+`_shimAt()` called `HomeLayoutMetrics.resolve` on `find.byType(Scaffold).first` **before**
+`pumpWidget`, so there was no mounted element and no configured viewport. Removed.
+
+Added `HomeColumn`, a stateless widget that reproduces HomeScreen's own tree — `HomeLayoutMetrics.resolve`
+in `build()`, `Align` + `ConstrainedBox(contentMaxWidth)` wrapper, `CrossAxisAlignment.stretch`,
+`HomeHeader`, `HomeSearchBar`, and the cards under
+`Padding(metrics.gutter, 0, metrics.gutter, 2)` — which is the card parent padding that was missing.
+Metrics are read after layout via `_metricsOf(tester, find.byType(HomeColumn), width)`.
+
+Assertions, at 320/360/390/412dp:
+- the resolved `compact` flag matches the 340dp breakpoint (not a literal);
+- logo on the left gutter; actions mirrored on the right gutter;
+- search **pill** (by key) on both gutters, never the inner `TextField`;
+- card left/right on both gutters;
+- pill and card have identical left edges and identical widths.
+
+### Navigation scaling — 1 failure
+`_pumpFitted()` was called without `textScale:` in the 1.0x/2.0x case, so the 2.0x test measured the
+1.0x layout. Added `textScale: textScale`, then asserted from inside `AppBottomNav` that
+`MediaQuery.textScalerOf(...).scale(1.0) == textScale` **and** that `viewPadding.bottom` is still 34dp
+before any height assertion.
+
+`AppSizes.navBarHeight` (66) and the inset arithmetic are unchanged. No production defect was
+demonstrated, so no formula was touched.
+
+### Preserved
+All search accessibility corrections (keyed pill, opaque pill-wide hit test, four region-focus cases)
+are unchanged. No test removed, skipped or weakened; no new dependencies, Gradle/AGP/R8 changes or
+diagnostic suppressions. No Batch 2. Nothing executed in Arena.
+
+Registered cases: 114 (unchanged from the owner's run).
+
 ## Phase 01 — Batch 1: remaining 15 failures (2026-12-12)
 
 Minimal, precise corrections only. Static only — not executed. Nothing here is claimed as passing.

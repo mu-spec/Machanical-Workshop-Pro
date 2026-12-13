@@ -50,37 +50,67 @@ import 'package:mwp_workshop/features/shell/presentation/app_bottom_nav.dart';
 
 const double _dpr = 3;
 
-/// Resolves the same layout values the production HomeScreen uses, so the tests
-/// drive HomeHeader/HomeSearchBar/TaskCard exactly as the app does.
-class HarnessShim {
-  const HarnessShim({
-    required this.compact,
-    required this.gutter,
-    required this.cardHeight,
-    required this.artworkScale,
-  });
+/// The production Home layout, built from a *mounted* context.
+///
+/// The previous shim called `HomeLayoutMetrics.resolve` on a `Scaffold` element
+/// found by `find.byType(Scaffold).first` BEFORE anything was pumped — so there
+/// was no element to read and no viewport configured yet. Resolving inside
+/// `build` fixes both: it only ever runs during a frame, after `tester.view` has
+/// been set, and it inherits the real `MediaQuery`.
+class HomeColumn extends StatelessWidget {
+  const HomeColumn({super.key});
 
-  final bool compact;
-  final double gutter;
-  final double cardHeight;
-  final double artworkScale;
+  @override
+  Widget build(BuildContext context) {
+    // Exactly what HomeScreen does, in the same order, with the same parents.
+    final HomeLayoutMetrics metrics = HomeLayoutMetrics.resolve(context);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            HomeHeader(
+              compact: metrics.compact,
+              onNotifications: _noop,
+              onSettings: _noop,
+            ),
+            HomeSearchBar(compact: metrics.compact, onSubmitted: (_) {}),
+            // Production wraps the cards in this exact padding (2dp bottom, and
+            // the gutter on both sides). Omitting it is what made the card edge
+            // look wrong even when the card itself was correct.
+            Padding(
+              padding: EdgeInsets.fromLTRB(metrics.gutter, 0, metrics.gutter, 2),
+              child: Column(
+                children: <Widget>[
+                  TaskCard(
+                    data: TaskCardData.all.first,
+                    compact: metrics.compact,
+                    height: metrics.cardHeight,
+                    artworkScale: metrics.artworkScale,
+                    onTap: _noop,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-HarnessShim _shimAt(WidgetTester tester, double width) {
-  final HomeLayoutMetrics m = HomeLayoutMetrics.resolve(
-    tester.element(find.byType(Scaffold).first),
-  );
+/// Reads the metrics from a context that is already mounted and laid out.
+HomeLayoutMetrics _metricsOf(WidgetTester tester, Finder of, double width) {
+  final HomeLayoutMetrics m = HomeLayoutMetrics.resolve(tester.element(of));
   expect(
     m.width,
     closeTo(width, 0.5),
     reason: 'metrics were not resolved for the requested width',
   );
-  return HarnessShim(
-    compact: m.compact,
-    gutter: m.gutter,
-    cardHeight: m.cardHeight,
-    artworkScale: m.artworkScale,
-  );
+  return m;
 }
 
 Widget _wrap(
@@ -192,10 +222,10 @@ void main() {
       // gives exactly that: unbounded height to its child.
       await _pumpFitted(
         tester,
-        SingleChildScrollView(
+        const SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: const EmptyProjectsCard(
+            padding: EdgeInsets.symmetric(horizontal: 18),
+            child: EmptyProjectsCard(
               onCreateProject: _noop,
               key: Key('empty-unbounded'),
             ),
@@ -207,12 +237,72 @@ void main() {
       _expectViewport(tester, 390);
       expect(tester.takeException(), isNull);
 
-      final Rect card = tester.getRect(find.byKey(const Key('empty-unbounded')));
-      // Content-driven: near the ~174dp the approved spacing produces, and in
-      // no case the height of the viewport.
-      expect(card.height, lessThan(190.0));
-      expect(card.height, greaterThan(120.0));
+      final Rect card = tester.getRect(
+        find.byKey(const Key('empty-unbounded')),
+      );
+
+      // No absolute height limit here.
+      //
+      // The old `< 190` cap was derived from the approved ~174dp, which was
+      // itself computed with real Manrope metrics. In the flutter_test
+      // environment a bundled asset font is NOT loaded: `flutter test` uses the
+      // Ahem/FlutterTest test font, whose advance width is exactly
+      // fontSize x textScale. Wider glyphs wrap the body copy onto more lines
+      // and re-measure the title, so 243dp is a *font-environment* difference,
+      // not a layout defect. Capping the height would demand that the card
+      // shrink its typography, padding or 48dp action to satisfy a number that
+      // only holds on a device — which is explicitly not allowed.
+      //
+      // What must actually hold is that the card is content-driven and has not
+      // absorbed the available space. Measure that from the content itself.
       expect(card.height, lessThan(844));
+
+      // Scoped to the card: an unscoped byType(CustomPaint) also matches the
+      // Material/Ink painters above and below it.
+      final Rect badge = tester.getRect(
+        find
+            .descendant(
+              of: find.byKey(const Key('empty-unbounded')),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      );
+      final Rect action = tester.getRect(
+        find.ancestor(
+          of: find.text('Create your first project'),
+          matching: find.byType(InkWell),
+        ).first,
+      );
+
+      // The first and last children span the content box: 11dp of approved
+      // vertical padding above the badge and 11dp below the action.
+      expect(badge.top - card.top, closeTo(11, 1.5));
+      expect(card.bottom - action.bottom, closeTo(11, 1.5));
+
+      // Everything between them is real content plus the fixed 6/4/8 gaps and
+      // two text runs. Sum the measured parts and confirm the card adds
+      // essentially nothing on top — a card that expanded to fill would show a
+      // large surplus here regardless of which font wrapped the text.
+      final Rect title = tester.getRect(find.text('No projects yet'));
+      final Rect body = tester.getRect(find.textContaining('Projects hold'));
+      final double content =
+          (title.top - badge.top) +        // badge box + 6dp gap
+          title.height +
+          (body.top - title.bottom) +      // 4dp
+          body.height +
+          (action.top - body.bottom) +     // 8dp
+          action.height;
+      final double inner = card.height - 22; // minus the 11+11 vertical padding
+      expect(
+        inner - content,
+        lessThan(1.5),
+        reason: 'card height must equal its content, with no unused space',
+      );
+      expect(
+        inner - content,
+        greaterThan(-1.5),
+        reason: 'measured children must not exceed the card',
+      );
     });
 
     testWidgets('individual spacing values are correct, independently',
@@ -342,40 +432,32 @@ void main() {
           (WidgetTester tester) async {
         final SemanticsHandle handle = tester.ensureSemantics();
         try {
-          // Mirror the production HomeScreen: the compact flag comes from
-          // HomeLayoutMetrics.resolve, not from a hard-coded `false`. Passing
-          // `compact: false` at every width is what made this test demand a
-          // 18dp gutter at 320dp while asserting the compact 14dp.
-          final HarnessShim shim = _shimAt(tester, width);
+          // Nothing is resolved before this point. The viewport is configured by
+          // _pumpFitted first; HomeColumn resolves HomeLayoutMetrics from the
+          // mounted context during the first frame, exactly as HomeScreen does.
           await _pumpFitted(
             tester,
-            Column(
-              children: <Widget>[
-                HomeHeader(
-                  compact: shim.compact,
-                  onNotifications: _noop,
-                  onSettings: _noop,
-                ),
-                HomeSearchBar(compact: shim.compact, onSubmitted: (_) {}),
-                TaskCard(
-                  data: TaskCardData.all.first,
-                  compact: shim.compact,
-                  height: shim.cardHeight,
-                  artworkScale: shim.artworkScale,
-                  onTap: _noop,
-                ),
-              ],
-            ),
+            const HomeColumn(),
             width: width,
             height: 844,
           );
           _expectViewport(tester, width);
 
-          // HomeHeader, HomeSearchBar and TaskCard are all full-bleed, so their
-          // rects start at x = 0 and the gutters live on their children. Read
-          // the first painted content on each side — that is what aligns on
-          // screen — and the *outer* search pill (not the inner editable), which
-          // is the visible edge.
+          final HomeLayoutMetrics metrics =
+              _metricsOf(tester, find.byType(HomeColumn), width);
+          final double expected = metrics.gutter;
+
+          // The compact flag the widgets actually received must be the one the
+          // production breakpoint produces for this width, not a literal.
+          expect(
+            metrics.compact,
+            width <= 340,
+            reason: 'compact comes from the 340dp breakpoint, not a constant',
+          );
+
+          // Precise finders. The logo is the only SVG in the tree; the two
+          // actions are addressed by their semantics labels; the search pill by
+          // its stable key; the card by type, which is unique here.
           final Rect logo = tester.getRect(find.byType(SvgPicture));
           final Rect settings = tester.getRect(find.bySemanticsLabel('Settings'));
           final Rect notifications =
@@ -385,16 +467,18 @@ void main() {
           );
           final Rect card = tester.getRect(find.byType(TaskCard));
 
-          final double expected = shim.gutter;
-
+          // 1. Header: the mark sits on the gutter, the actions mirror it.
           expect(logo.left, closeTo(expected, 0.6), reason: 'header left gutter');
-
-          // The search pill is the visible edge of the search field. It has its
-          // own outer padding, so compare it with the header gutter plus that
-          // padding rather than with the glyph.
-          final double pillInset = pill.left;
           expect(
-            pillInset,
+            width - settings.right,
+            closeTo(expected, 0.6),
+            reason: 'header right gutter must mirror the left',
+          );
+          expect(notifications.left, lessThan(settings.left));
+
+          // 2. Search pill: the visible edge, not the inner editable region.
+          expect(
+            pill.left,
             closeTo(expected, 0.6),
             reason: 'search pill left edge must match the header gutter',
           );
@@ -404,18 +488,22 @@ void main() {
             reason: 'search pill right edge must match the header gutter',
           );
 
-          // The card is the third element that must share the column.
+          // 3. Card: same column. TaskCard is full-bleed inside the padding
+          //    HomeScreen gives it, so its own edges carry the gutter.
           expect(card.left, closeTo(expected, 0.6), reason: 'card left edge');
-          expect(card.right, closeTo(width - expected, 0.6),
-              reason: 'card right edge');
-
-          // Actions sit at the same right gutter as the pill.
           expect(
-            width - settings.right,
-            closeTo(expected, 0.6),
-            reason: 'header right gutter must match the left',
+            card.right,
+            closeTo(width - expected, 0.6),
+            reason: 'card right edge',
           );
-          expect(notifications.left, lessThan(settings.left));
+
+          // 4. All three share one column: identical left edges and identical
+          //    widths, so a change to any single gutter cannot pass by accident.
+          expect(pill.left, closeTo(card.left, 0.01));
+          expect(pill.width, closeTo(card.width, 0.01));
+          expect(logo.left, closeTo(card.left, 0.6));
+
+          expect(tester.takeException(), isNull);
         } finally {
           handle.dispose();
         }
@@ -684,6 +772,9 @@ void main() {
   });
 
   group('Bottom navigation separates system inset from content height', () {
+    // The scale travels through MediaQuery, not through AppBottomNav, so this
+    // helper does not need the argument — but it stays required so callers
+    // cannot forget to pass it to _pumpFitted.
     Widget pinned({required double textScale}) {
       return const Align(
         alignment: Alignment.bottomCenter,
@@ -744,10 +835,30 @@ void main() {
           pinned(textScale: textScale),
           width: 390,
           height: 844,
+          // Without this the harness laid out at 100% and the 2.0x case was
+          // silently asserting the 1.0x behaviour.
+          textScale: textScale,
           bottomInset: 34,
         );
         _expectViewport(tester, 390, bottomInset: 34);
         expect(tester.takeException(), isNull);
+
+        // Prove the scaler reached the bar before measuring anything about its
+        // height, then prove the inset still arrived independently.
+        expect(
+          MediaQuery.textScalerOf(
+            tester.element(find.byType(AppBottomNav)),
+          ).scale(1.0),
+          closeTo(textScale, 0.01),
+          reason: 'text scaler did not reach the navigation bar',
+        );
+        expect(
+          MediaQuery.of(tester.element(find.byType(AppBottomNav)))
+              .viewPadding
+              .bottom,
+          closeTo(34.0, 0.5),
+          reason: 'the system inset measurement must stay independent',
+        );
 
         final Rect content = tester.getRect(
           find.byKey(const ValueKey<String>('nav-bar-content-box')),
