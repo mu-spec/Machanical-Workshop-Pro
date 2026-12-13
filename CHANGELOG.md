@@ -18,6 +18,10 @@ body copy onto more lines, so 243dp is a *font-environment* measurement of the s
 measures ~174dp on a device with Manrope. Shrinking typography, padding or the 48dp action to hit 190
 would have been satisfying the test instead of the design.
 
+Both places that capped it are replaced (`card wraps its content…` and `card is laid out at its
+natural height…`). The second was the same guessed number behind a different name, and is now
+`< 844/2` plus the no-collapse floor — it was always about "sizes to content, not to the viewport".
+
 Replaced with a content-derived assertion that holds under either font:
 - card height < viewport height (it never absorbs the space offered);
 - 11dp of padding above the badge and 11dp below the action, measured against the card's own edges;

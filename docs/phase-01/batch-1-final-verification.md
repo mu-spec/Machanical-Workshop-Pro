@@ -37,7 +37,17 @@ geometry as ~174dp on a device, measured under a different font.
 
 Confirming detail from the owner's own run: **the individual spacing test
 passes**. That test measures offsets between children — 11/52/6/4/8/11 — which
-are font-independent. The only failing assertion was the absolute height cap.
+are font-independent. The failing assertions were the two absolute height caps,
+which sit in two different cases:
+
+| Case | Was | Now |
+|---|---|---|
+| `card wraps its content under a loose (unbounded) parent` | `height < 190` | `height < 844` + no-unused-space sum |
+| `card is laid out at its natural height, not the viewport` | `height < 190` | `height < 844/2` + no-collapse floor |
+
+The second cap was the same guessed number behind a different name — and that
+case was always about "sizes to content, not to the viewport", which is exactly
+what `< 844/2` says without inventing a device measurement.
 
 Shrinking typography, padding or the 48dp action to reach 190dp would satisfy a
 number that is only true on a device, which the brief explicitly forbids.
