@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+<defs>
+<linearGradient id="cTop" x1="14" y1="10" x2="50" y2="46" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFFFFF"/><stop offset=".45" stop-color="#E7EFF8"/><stop offset="1" stop-color="#C6D5E6"/>
+</linearGradient>
+<linearGradient id="cSide" x1="50" y1="20" x2="58" y2="52" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#8CA2BA"/><stop offset="1" stop-color="#4A6079"/>
+</linearGradient>
+<linearGradient id="cLcd" x1="18" y1="16" x2="46" y2="26" gradientUnits="userSpaceOnUse">
+<stop stop-color="#123A63"/><stop offset="1" stop-color="#0A1930"/>
+</linearGradient>
+<linearGradient id="cKeyHi" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#EDF3FA"/><stop offset="1" stop-color="#B9C9DB"/>
+</linearGradient>
+</defs>
+<!-- cast body: extruded right side gives the isometric read -->
+<path d="M46 14 L57 19.5 L57 47.5 L46 53 Z" fill="url(#cSide)"/>
+<path d="M12 14 L46 14 L57 19.5 L23 19.5 Z" fill="#D7E2EF"/>
+<path d="M12 14 L23 19.5 L23 47.5 L12 42 Z" fill="#AEBFD2"/>
+<!-- top face -->
+<path d="M23 19.5 L57 19.5 L46 53 L12 42 Z" fill="none"/>
+<path d="M23 19.5 L57 19.5 L57 47.5 L23 47.5 Z" fill="url(#cTop)"/>
+<!-- LCD -->
+<rect x="27" y="23.5" width="26" height="9" rx="1.6" fill="url(#cLcd)"/>
+<g fill="#5FB2FF" opacity=".95">
+<rect x="29.5" y="26" width="2.2" height="4.2" rx=".5"/>
+<rect x="33" y="26" width="2.2" height="4.2" rx=".5"/>
+<rect x="36.5" y="26" width="2.2" height="4.2" rx=".5"/>
+</g>
+<rect x="41" y="26" width="9.5" height="4.2" rx=".7" fill="#3C8FE0" opacity=".55"/>
+<!-- keypad: 3 columns x 3 rows, brand-blue operand row -->
+<g>
+<g fill="url(#cKeyHi)">
+<rect x="27.5" y="36" width="6" height="4.2" rx="1"/><rect x="35.5" y="36" width="6" height="4.2" rx="1"/>
+<rect x="43.5" y="36" width="6" height="4.2" rx="1"/>
+</g>
+<g fill="url(#cKeyHi)">
+<rect x="27.5" y="42.5" width="6" height="4.2" rx="1"/><rect x="35.5" y="42.5" width="6" height="4.2" rx="1"/>
+<rect x="43.5" y="42.5" width="6" height="4.2" rx="1"/>
+</g>
+<g fill="#0057B8">
+<rect x="27.5" y="49" width="6" height="4.2" rx="1"/><rect x="35.5" y="49" width="6" height="4.2" rx="1"/>
+</g>
+<rect x="43.5" y="49" width="6" height="4.2" rx="1" fill="#00306B"/>
+</g>
+<!-- key highlights: single upper-left light -->
+<g fill="#FFFFFF" opacity=".75">
+<rect x="28" y="36.4" width="4.4" height=".8" rx=".4"/><rect x="36" y="36.4" width="4.4" height=".8" rx=".4"/>
+<rect x="44" y="36.4" width="4.4" height=".8" rx=".4"/>
+</g>
+<path d="M23 19.5 L57 19.5" stroke="#FFFFFF" stroke-width="1.2" opacity=".9"/>
+<path d="M23 47.5 L57 47.5" stroke="#2E4460" stroke-width=".8" opacity=".55"/>
+</svg>

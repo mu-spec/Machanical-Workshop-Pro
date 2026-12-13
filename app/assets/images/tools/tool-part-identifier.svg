@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+<defs>
+<radialGradient id="pOut" cx="30%" cy="24%" r="82%">
+<stop stop-color="#F4F8FD"/><stop offset=".42" stop-color="#B7C7D9"/>
+<stop offset=".78" stop-color="#6C849E"/><stop offset="1" stop-color="#2E4460"/>
+</radialGradient>
+<radialGradient id="pIn" cx="34%" cy="30%" r="80%">
+<stop stop-color="#DCE6F2"/><stop offset=".55" stop-color="#9AB0C7"/><stop offset="1" stop-color="#44607C"/>
+</radialGradient>
+<radialGradient id="pBall" cx="32%" cy="26%" r="76%">
+<stop stop-color="#FFFFFF"/><stop offset=".38" stop-color="#CFDCEA"/>
+<stop offset=".82" stop-color="#7A93AE"/><stop offset="1" stop-color="#334B67"/>
+</radialGradient>
+<linearGradient id="pRing" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFFFFF" stop-opacity=".85"/><stop offset=".4" stop-color="#FFFFFF" stop-opacity="0"/>
+<stop offset="1" stop-color="#0057B8" stop-opacity=".22"/>
+</linearGradient>
+</defs>
+<!-- outer race with isometric squash -->
+<g transform="translate(32 33) scale(1 .74) translate(-32 -33)">
+<circle cx="32" cy="33" r="26" fill="url(#pOut)"/>
+<circle cx="32" cy="33" r="26" fill="url(#pRing)"/>
+<circle cx="32" cy="33" r="21" fill="#1B2E47" opacity=".55"/>
+<!-- balls, eight, on the pitch circle -->
+<g>
+<circle cx="32" cy="19.5" r="3.5" fill="url(#pBall)"/>
+<circle cx="41.54" cy="22.94" r="3.5" fill="url(#pBall)"/>
+<circle cx="45.7" cy="32.99" r="3.5" fill="url(#pBall)"/>
+<circle cx="41.54" cy="43.05" r="3.5" fill="url(#pBall)"/>
+<circle cx="32" cy="46.5" r="3.5" fill="url(#pBall)"/>
+<circle cx="22.46" cy="43.05" r="3.5" fill="url(#pBall)"/>
+<circle cx="18.3" cy="32.99" r="3.5" fill="url(#pBall)"/>
+<circle cx="22.46" cy="22.94" r="3.5" fill="url(#pBall)"/>
+</g>
+<circle cx="32" cy="33" r="16.5" fill="url(#pIn)"/>
+<circle cx="32" cy="33" r="9.5" fill="#0A1930" opacity=".92"/>
+<circle cx="32" cy="33" r="9.5" fill="none" stroke="#0057B8" stroke-width="1.1" opacity=".8"/>
+<circle cx="32" cy="33" r="26" fill="none" stroke="#2E4460" stroke-width="1.2"/>
+<circle cx="32" cy="33" r="16.5" fill="none" stroke="#22384F" stroke-width=".9"/>
+<!-- specular arc: upper-left key light only -->
+<path d="M14.5 22 A26 26 0 0 1 33 7.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>
+<path d="M20 26.5 A16.5 16.5 0 0 1 32 16.8" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+</g>
+</svg>

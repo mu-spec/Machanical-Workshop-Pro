@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+<defs>
+<linearGradient id="top" x1="8" y1="10" x2="56" y2="40" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFFFFF"/><stop offset=".38" stop-color="#E2EBF5"/><stop offset=".74" stop-color="#B3C5D8"/><stop offset="1" stop-color="#8AA1BA"/>
+</linearGradient>
+<linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9FB4C9"/><stop offset="1" stop-color="#3E5672"/></linearGradient>
+<linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7089A4"/><stop offset="1" stop-color="#2E4460"/></linearGradient>
+<linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3C8FE0"/><stop offset="1" stop-color="#0057B8"/></linearGradient>
+<linearGradient id="blueD" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0057B8"/><stop offset="1" stop-color="#00306B"/></linearGradient>
+<linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7FAFE"/><stop offset=".42" stop-color="#AFC2D6"/><stop offset="1" stop-color="#46607E"/></linearGradient>
+</defs>
+<polygon points="32.0,30.0 62.92,47.85 40.83,60.6 9.92,42.75" fill="url(#top)"/>
+<polygon points="9.92,42.75 40.83,60.6 40.83,57.79 9.92,39.94" fill="url(#right)"/>
+<polygon points="32.0,30.0 9.92,42.75 9.92,39.94 32.0,27.2" fill="url(#left)"/>
+<polygon points="32.0,30.25 43.48,36.88 34.65,41.98 23.17,35.35" fill="url(#blue)" opacity=".95"/>
+<polygon points="21.4,36.38 29.79,41.22 23.17,45.05 14.77,40.2" fill="#5FA3E4" opacity=".95"/>
+<polygon points="45.25,37.91 57.62,45.05 51.43,48.61 39.07,41.47" fill="url(#blue)" opacity=".95"/>
+<polygon points="34.65,40.96 49.67,49.63 40.39,54.99 25.37,46.32" fill="#5FA3E4" opacity=".95"/>
+<path d="M47.24 35.99 L25.15 48.74" stroke="#0A1930" stroke-width="1" opacity=".55"/>
+<path d="M19.63 34.33 L50.55 52.18" stroke="#0A1930" stroke-width="1" opacity=".55"/>
+<path d="M27.58 48.1 L24.27 48.23" stroke="#2E4460" stroke-width=".55" opacity=".45"/>
+<path d="M29.79 49.38 L26.48 49.51" stroke="#2E4460" stroke-width=".55" opacity=".45"/>
+<path d="M32.0 50.65 L28.69 50.78" stroke="#2E4460" stroke-width=".55" opacity=".45"/>
+<path d="M34.21 51.93 L30.9 52.06" stroke="#2E4460" stroke-width=".55" opacity=".45"/>
+<path d="M36.42 53.2 L33.1 53.33" stroke="#2E4460" stroke-width=".55" opacity=".45"/>
+<path d="M38.63 54.48 L35.31 54.61" stroke="#2E4460" stroke-width=".55" opacity=".45"/>
+<path d="M32.0 27.2 L62.92 45.05 L40.83 57.79" stroke="#FFFFFF" stroke-width=".9" opacity=".8"/>
+</svg>
