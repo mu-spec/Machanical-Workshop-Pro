@@ -14,6 +14,30 @@ import 'package:mwp_workshop/core/theme/app_theme.dart';
 import 'package:mwp_workshop/features/home/domain/home_section.dart';
 import 'package:mwp_workshop/features/shell/presentation/app_bottom_nav.dart';
 
+/// Sets the test view, then pumps.
+///
+/// `MaterialApp` discards the `MediaQueryData` passed to it — every route is
+/// wrapped in `MediaQuery.fromView`, which rebuilds from the `TestFlutterView`.
+/// Without setting `tester.view`, the bar laid out against the default 800x600
+/// test surface and every width in this file was a fiction.
+Future<void> _pumpHost(
+  WidgetTester tester, {
+  required double textScale,
+  double width = 390,
+  HomeSection current = HomeSection.home,
+}) async {
+  const double dpr = 3;
+  tester.view.physicalSize = Size(width * dpr, 844 * dpr);
+  tester.view.devicePixelRatio = dpr;
+  addTearDown(tester.view.reset);
+  await _pumpHost(tester, textScale: textScale, width: width, current: current);
+  expect(
+    tester.view.physicalSize.width / tester.view.devicePixelRatio,
+    closeTo(width, 0.5),
+    reason: 'test viewport width was not applied',
+  );
+}
+
 Widget _host({
   required double textScale,
   double width = 390,
@@ -46,8 +70,7 @@ void main() {
         testWidgets(
             'no overflow at ${width}dp / text scale $scale',
             (WidgetTester tester) async {
-          await tester.pumpWidget(_host(textScale: scale, width: width));
-          await tester.pump();
+          await _pumpHost(tester, textScale: scale, width: width);
 
           // A RenderFlex overflow throws during layout; reaching here means the
           // Column fitted. This is the exact failure being guarded against.
@@ -72,8 +95,7 @@ void main() {
 
   testWidgets('bar height is exactly the approved 66dp at 100% scale',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_host(textScale: 1.0));
-    await tester.pump();
+    await _pumpHost(tester, textScale: 1.0);
 
     // Scope matters here. AppBottomNav is a decorated Container: a
     // BoxDecoration border is *painted*, not laid out, so it contributes no
@@ -108,8 +130,7 @@ void main() {
 
   testWidgets('bar grows at 200% scale rather than clipping',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_host(textScale: 2.0));
-    await tester.pump();
+    await _pumpHost(tester, textScale: 2.0);
 
     final Size bar = tester.getSize(find.byType(AppBottomNav));
     expect(
@@ -121,8 +142,7 @@ void main() {
 
   testWidgets('labels stay at least 12sp and are never scaled down',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_host(textScale: 1.0));
-    await tester.pump();
+    await _pumpHost(tester, textScale: 1.0);
 
     final Size labelBox = tester.getSize(find.text('Library'));
     expect(labelBox.height, greaterThan(0));
@@ -134,8 +154,7 @@ void main() {
 
   testWidgets('only the current destination carries the blue chip',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_host(textScale: 1.0, current: HomeSection.tools));
-    await tester.pump();
+    await _pumpHost(tester, textScale: 1.0, current: HomeSection.tools);
 
     // The approved treatment is a chip on the selected tab only, not a sliding
     // indicator. Assert the gradient is present exactly once.
@@ -162,8 +181,7 @@ void main() {
       for (final double width in <double>[320, 360, 390, 412]) {
         testWidgets('labels separated at ${width}dp / scale $scale',
             (WidgetTester tester) async {
-          await tester.pumpWidget(_host(textScale: scale, width: width));
-          await tester.pump();
+          await _pumpHost(tester, textScale: scale, width: width);
 
           // Exception-only assertions are not enough: a `softWrap: false` Text
           // lays out at its full intrinsic width, so the bar can look fine to
@@ -205,8 +223,7 @@ void main() {
     for (final double scale in <double>[1.0, 2.0]) {
       testWidgets('each destination is >= 48dp wide at scale $scale',
           (WidgetTester tester) async {
-        await tester.pumpWidget(_host(textScale: scale, width: 320));
-        await tester.pump();
+        await _pumpHost(tester, textScale: scale, width: 320);
 
         const List<String> labels = <String>[
           'Home',

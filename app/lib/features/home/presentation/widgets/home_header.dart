@@ -24,6 +24,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 
 class HomeHeader extends StatelessWidget {
+  /// The tagline, defined once: it is measured, and then either rendered inline
+  /// or on its own line, so the same string must feed all three uses.
+  static const String _tagline = 'Design · Fabricate · Diagnose';
+
   const HomeHeader({
     required this.compact,
     required this.onNotifications,
@@ -58,10 +62,10 @@ class HomeHeader extends StatelessWidget {
             constraints.maxWidth - sideInset - sideInset - logo - gap -
                 AppSizes.headerButton * 2;
 
-        final TextStyle taglineStyle = AppTypography.tagline;
+        const TextStyle taglineStyle = AppTypography.tagline;
         final double taglineWidth = _measure(
           context,
-          'Design · Fabricate · Diagnose',
+          _tagline,
           taglineStyle,
         );
         // 1dp of slack tolerance so a sub-pixel measurement cannot flip the
@@ -110,7 +114,7 @@ class HomeHeader extends StatelessWidget {
             SizedBox(height: compact ? 3 : 4),
             if (inline)
               Text(
-                'Design · Fabricate · Diagnose',
+                _tagline,
                 style: taglineStyle,
                 maxLines: 1,
                 softWrap: false,
@@ -150,7 +154,7 @@ class HomeHeader extends StatelessWidget {
                 // makes that possible at 200%.
                 SizedBox(height: compact ? 5 : 6),
                 Text(
-                  'Design · Fabricate · Diagnose',
+                  _tagline,
                   style: taglineStyle,
                   maxLines: 1,
                   softWrap: false,

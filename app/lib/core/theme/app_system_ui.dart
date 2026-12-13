@@ -19,7 +19,9 @@
 /// consumed from a `const` context.
 library;
 
-import 'package:flutter/material.dart';
+// SystemUiOverlayStyle, Brightness and the rest of the surface live in
+// services. Importing material here was unnecessary and dragged in the
+// deprecated SDK Material library.
 import 'package:flutter/services.dart';
 
 /// Light system styling for the whole app. Deliberately light-theme only:

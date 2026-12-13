@@ -80,9 +80,16 @@ class AppBottomNav extends StatelessWidget {
     // continues the bar's own surface so the inset region is not a different
     // shade from the bar above it.
     return Container(
+      // Stable handles for the two boxes that must be measured independently:
+      // the outer one carries the system inset exactly once, the inner one is
+      // the approved navigation content height and must never see the inset.
+      // Keys rather than ancestor finders, which picked up decorated Containers
+      // and AnimatedContainers from inside the tabs.
+      key: const ValueKey<String>('nav-bar-inset-box'),
       padding: EdgeInsets.only(bottom: bottomInset),
       color: AppColors.surface50,
       child: SizedBox(
+        key: const ValueKey<String>('nav-bar-content-box'),
         height: barHeight,
         child: DecoratedBox(
           decoration: const BoxDecoration(

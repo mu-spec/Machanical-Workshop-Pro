@@ -1,5 +1,47 @@
 # Changelog
 
+## Phase 01 — Batch 1: verification corrections (2026-12-12)
+
+Static only; not executed. Nothing claimed as passing until the owner runs the suite.
+
+### Fixed — analyzer (15 diagnostics)
+- `app_system_ui.dart`: dropped the unnecessary `flutter/material.dart` import;
+  `SystemUiOverlayStyle` and `Brightness` come from `services.dart`. No project-wide
+  migration, no suppression.
+- `home_header.dart`: `final TextStyle` -> `const TextStyle`; the tagline string was
+  duplicated three times and is now one `static const String _tagline`, which is what
+  makes the const declaration safe.
+- `home_refinements_test.dart`: trailing commas corrected throughout the rewrite.
+
+### Fixed — the root cause of 18 of 19 test failures
+`MaterialApp` does not install the `MediaQueryData` passed to it: every route is wrapped
+in `MediaQuery.fromView`, which rebuilds from the `TestFlutterView` and discards it. The
+harness never set `tester.view`, so every test laid out against the default 800x600
+surface at DPR 1. That single defect produced all four symptom families — the 600dp
+card, the 18dp gutter at "320dp", the -422/-392/-370dp right gutters (320-742, 360-752,
+390-760 at an 800dp layout), and the 22dp "search target" (the glyph's height).
+Test-harness defect, not production. Harness now sets `tester.view.physicalSize`,
+`devicePixelRatio` and view insets, and every width/inset test asserts the viewport
+before measuring. Same defect fixed in `app_bottom_nav_test.dart`.
+
+### Fixed — nav inset finders
+`find.descendant(AppBottomNav, Padding).first` selected the outer inset container, so
+"content height" measured 66 + inset exactly (90/100/114 for 24/34/48), and the position
+check compared a box with itself (0dp). Both boxes are now measured independently by
+`ValueKey`; assertions cover content == 66dp, total == 66 + inset, and
+`outer.bottom - content.bottom == inset`, with a guard that the harness delivered a
+nonzero inset.
+
+### Added
+- `ValueKey('nav-bar-inset-box')` and `ValueKey('nav-bar-content-box')` on the two nav
+  boxes, replacing fragile ancestor finders.
+- Viewport assertions in both test files.
+- `docs/phase-01/batch-1-verification-corrections.md`.
+
+### Test count
+104 registered cases (was 111 executed, but with 18 failing for harness reasons). This
+round favours explicit width x scale parameterisation over a surface that was never set.
+
 ## Phase 01 — Batch 1: acceptance corrections (2026-12-12)
 
 Final round. Static only; not executed.
