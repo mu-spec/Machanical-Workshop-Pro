@@ -89,9 +89,11 @@ class _ToolsHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Semantics(
+        // NOT const: [Semantics] has no const constructor. Its child Text
+        // can be, because Text does.
+        Semantics(
           header: true,
-          child: Text(
+          child: const Text(
             'Tools & Utilities',
             style: AppTypography.toolsSectionTitle,
           ),

@@ -311,8 +311,10 @@ void main() {
       await _pumpApp(tester, width: 390, height: 1200);
 
       expect(find.byType(AppBottomNav), findsOneWidget);
-      expect(tester.getSize(find.byType(AppBottomNav)).height,
-          closeTo(AppSizes.navBarHeight, 0.01));
+      expect(
+        tester.getSize(find.byType(AppBottomNav)).height,
+        closeTo(AppSizes.navBarHeight, 0.01),
+      );
       for (final String label in <String>[
         'Home',
         'Tools',

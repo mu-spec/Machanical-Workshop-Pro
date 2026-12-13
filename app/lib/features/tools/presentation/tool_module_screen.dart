@@ -261,14 +261,17 @@ class _CapabilityRow extends StatelessWidget {
         children: <Widget>[
           // A small rule, not a tick or a checkmark: a checkmark would read as
           // "done", which is precisely what these lines are not.
-          const Container(
-            margin: EdgeInsets.only(top: 9, right: 10),
+          // NOT const: [Container] has no const constructor, however constant
+          // its arguments are. The arguments that *can* be const are marked.
+          Container(
+            margin: const EdgeInsets.only(top: 9, right: 10),
             width: 12,
             height: 2,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.borderStrong,
-              // Identical to `BorderRadius.circular(1)`, which is a factory and
-              // so cannot appear in a const expression.
+              // `BorderRadius.all(Radius.circular(1))` is exactly what
+              // `BorderRadius.circular(1)` returns, and unlike that factory it
+              // is usable in a const expression.
               borderRadius: BorderRadius.all(Radius.circular(1)),
             ),
           ),
