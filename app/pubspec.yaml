@@ -51,6 +51,11 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    # Tools Dashboard tile artwork. Registered as a directory so a future
+    # tile set drops in without a pubspec edit; every file here is a
+    # rights-pending candidate listed in docs/final-design/tools-tiles/
+    # selected-artwork.csv.
+    - assets/images/tools/
 
   fonts:
     # Manrope, bundled. Never fetched at runtime — the app is offline-first and

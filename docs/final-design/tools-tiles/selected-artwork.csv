@@ -1,0 +1,7 @@
+file_in_app,tile,source_in_package,register_id,dimensions,mode,bytes,sha256
+engineering-calculator.webp,Calculators,asset-production/tile-256/engineering-calculator.webp,A003,256x256,RGBA,23092,9ef2019e42d0f3051f0879a406fd8ffd639e92270e3b8aeb7bd6af08bfea15a5
+part-identifier.webp,Part Identifier,asset-preparation/reuse-candidates/tool-part-identifier.webp,A004,512x512,RGBA,56402,c86b2b63bdb04450a84b7bd11c7b2fa0a354232ccdc040655b8cd5479754a234
+fabrication-tools.webp,Fabrication Tools,assets/tool-fabrication.webp,A005,256x256,RGBA,15640,d1f8e9d4d5847996c24b02fbf5cfedf2105d891085be4b7344c7c8965f0c3025
+cutting-optimizer.webp,Cutting Optimizer,asset-production/tile-256/cutting-optimizer.webp,A006,256x256,RGBA,23000,70bc8ec39ae1b3aa7b5361d9415c5fd9cc0b5a60df4509da7d0ba01f95eae7cd
+materials-library.webp,Materials Library,assets/tool-materials.webp,A007,256x256,RGBA,15596,6c0022c1ca97287196d96f7fc8d3589f4f696fb59e262b2a19ac0e39cd0e7180
+exploded-assembly.webp,3D Viewer,asset-production/tile-256/exploded-bearing-preview.webp,A008,256x256,RGBA,23378,982b7d3316813524a556e62691d4717a5221264d6c7658fb94e2a2fc004d7c2a

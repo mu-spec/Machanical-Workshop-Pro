@@ -1,96 +1,78 @@
-# Tile illustration set — Revision 6
+# Tools tile artwork — selected from the existing library
 
-Six tools-tile illustrations, drawn to one shared optical system. This document
-is the provenance and quality record. It is a **proposal awaiting owner visual
-approval**, not an approved asset library.
+**Status: selection and normalisation complete; design presented for approval. Not implemented.**
 
-## Why these exist
+Revision 6's hand-drawn SVG set was **rejected** by the owner as below the premium
+visual standard. It is retained under `rejected-rev6/` for the record and is **not**
+in the app.
 
-The consolidated handoff package lists "Tools tile set" as a **missing production
-family**: "Matched premium calculator, identifier, fabrication, cut plan,
-material, 3D assembly; consistent optical size and lighting." The package
-supplies 2 flat vectors, 2 photographic AI rasters with rights review pending,
-and nothing for Cutting Optimizer or 3D Viewer.
+## What is used instead
 
-Mixing those three families in one grid would violate the manifest's own
-"consistent optical size and lighting" requirement, so the owner authorised a
-purpose-drawn set instead.
+Photorealistic candidates that were already in the repository. Nothing was
+regenerated, redrawn or upscaled.
 
-## Shared system
+| Tile | File in app | Source in package | Register |
+|---|---|---|---|
+| Calculators | `engineering-calculator.webp` | `asset-production/tile-256/` | A003 |
+| Part Identifier | `part-identifier.webp` | `asset-preparation/reuse-candidates/` | A004 |
+| Fabrication Tools | `fabrication-tools.webp` | `assets/tool-fabrication.webp` | A005 |
+| Cutting Optimizer | `cutting-optimizer.webp` | `asset-production/tile-256/` | A006 |
+| Materials Library | `materials-library.webp` | `assets/tool-materials.webp` | A007 |
+| 3D Viewer | `exploded-assembly.webp` | `asset-production/tile-256/` | A008 |
 
-Every file is **64 × 64 units, transparent background**, and obeys:
+Full bytes, dimensions and SHA-256 are in `selected-artwork.csv`.
 
-| Property | Value |
+## 3D Viewer — resolved, with a caveat
+
+The register listed A008 as **MISSING**, requesting "a compact exploded mechanical
+bearing or gear assembly … preview only, not an actual model". The
+`exploded-bearing-preview` candidate in `asset-production/` meets that brief
+exactly, so it is selected. It is an **illustration of** an exploded assembly, not
+interactive geometry; the tile descriptor reads "Model library · exploded" and
+claims nothing more.
+
+## Normalisation
+
+The six files arrive at two resolutions and with very different visual weight — a
+dense bearing disc against two sparse steel plates. Left alone the bearing reads
+twice as heavy as its neighbours.
+
+Each file was:
+
+1. cropped to its alpha bounding box;
+2. scaled so its **total alpha mass** matches the group mean, not its bounding box;
+3. centred in a square with 6% breathing room.
+
+| Tile | Source px | Scale | Final footprint |
+|---|---|---|---|
+| Calculators | 232 × 224 | ×1.16 | 225 × 216 |
+| Part Identifier | 384 × 453 | ×0.59 | 190 × 225 |
+| Fabrication Tools | 223 × 190 | ×1.28 | 225 × 192 |
+| Cutting Optimizer | 232 × 185 | ×1.30 | 225 × 179 |
+| Materials Library | 223 × 196 | ×1.22 | 225 × 197 |
+| 3D Viewer | 232 × 174 | ×1.38 | 225 × 168 |
+
+One LANCZOS pass each. The Part Identifier is the only tile reduced, because its
+512px source is higher-resolution than the rest. **The app ships the original
+bytes** — normalisation is a presentation step for the design mockup, not a
+re-encode, so no quality is traded for file size.
+
+## Outstanding gates
+
+| Gate | State |
 |---|---|
-| Canvas / viewBox | `0 0 64 64`, no margin baked in |
-| Optical bounds | subject occupies 44–52 units on its long axis, centred |
-| Projection | isometric, single viewpoint per tile |
-| Key light | upper-left, one source, no second fill |
-| Steel ramp | `#F4F8FD → #93A9C2 → #5D7591 → #2A3F57` |
-| Brand blue | `#0057B8`, highlights `#3C8FE0`, shadow `#002E67` |
-| Line weight | outline `0.7`–`1.4`, internal detail `0.5`–`0.9` |
-| Palette cap | ≤ 22 distinct fills per file |
+| Owner visual approval of the composition | **pending** |
+| Asset rights review | **pending — blocks shipping** |
+| Technical review (no tile claims dimensions/ratings) | satisfied by copy, needs sign-off |
+| Device verification (78dp legibility, 320–412dp, 200%) | **not performed** |
 
-Gradients only ever describe a surface turning away from the key light — never
-decoration, never a cast shadow onto a neighbour.
+All six manifests mark these files "AI-generated decorative candidate; owner
+review and technical/rights review pending". Selection does not clear rights.
 
-## The six files
+## Files here
 
-| File | Subject | Reads as |
-|---|---|---|
-| `tool-calculators.svg` | Upright engineering calculator | recessed LCD, 12 keys inside the front face, right-hand body draft |
-| `tool-part-identifier.svg` | Deep-groove bearing | outer race wall, race groove, 8 visible balls, hollow bore |
-| `tool-fabrication.svg` | Formed L-bracket | centred bend crease, clevis holes, relief slot |
-| `tool-cutting-optimizer.svg` | Sheet-metal cutting layout | 6px sheet thickness, 3 nested parts, kerf paths, hatched offcut |
-| `tool-materials.svg` | Metallic profiles | standing angle, standing hex bar, hollow tube across the front |
-| `tool-3d-viewer.svg` | Exploded mechanical assembly | end plate → bearing → gear → collar on one shaft axis |
-
-## ID namespacing
-
-Each file prefixes every gradient id with its own token (`cal-`, `pid-`, `fab-`,
-`cut-`, `mat-`, `vwr-`). Six SVGs inlined into one document share a single id
-namespace, so without prefixes every `url(#top)` resolved to the first file's
-definition and the approval sheet's previews rendered with the wrong gradients.
-The sheet additionally adds a per-instance suffix, because each file appears
-three times on that page.
-
-## Provenance and rights
-
-Authored in this repository as original SVG geometry — programmatic paths,
-gradients and polygons, hand-specified. No tracing of any existing product,
-brand, catalogue or competitor artwork. No bitmap source, no AI raster, no
-third-party library, no icon-font glyph.
-
-## Status — what is NOT claimed
-
-- **Not owner-approved.** Revision 6 is a candidate presented for visual approval.
-- **Not technically reviewed.** The bearing is an illustrative deep-groove form,
-  not a dimensioned component; the cutting layout is a diagram, not solver
-  output; the assembly is decorative, not validated geometry. No figure here is
-  an engineering result.
-- **Not size-optimised by a build step.** SVGs are hand-written; no optimiser ran.
-- Rights record: original to this project; no external licence attaches.
-
-## Review artefacts
-
-- `approval-sheet.html` — all six at full size, at real 78 × 78 px tile size, a
-  Revision 6 change log, and a file/provenance table. Self-contained: the SVGs are
-  inline, so it works with no network.
-- `tools-tiles.manifest.csv` — filename, label, viewBox, byte size, SHA-256,
-  provenance and status per file, regenerated from the final geometry.
-
-## Revision history
-
-| Rev | What changed |
-|---|---|
-| 1–4 | Early passes; cut/fab/materials/3D read poorly at tile size. |
-| 5 | First coherent set. Presented and **not approved**. |
-| 6 | Calculators re-proportioned, keys contained; bearing races rebuilt with 8
-visible balls and a hollow bore; cutting redrawn as a thick isometric slab with a
-hatched offcut; materials recomposed as one pile; 3D replaced with a four-station
-exploded assembly on a common axis; fabrication preserved; approval sheet ids
-namespaced and 78px previews fixed. |
-
-Static QC performed: every file parses as XML, renders in two rasterisers, and was
-inspected at 256px and at exactly 78px. **This is not owner approval and not
-device verification.**
+- `tools-dashboard-design.html` — the design presentation: the dashboard at 390dp,
+  plus 320dp and 412dp, asset provenance, and the normalisation table.
+- `selected-artwork.csv` — exact bytes, dimensions and hashes of what was copied
+  into the app.
+- `rejected-rev6/` — the rejected hand-drawn SVG set, kept for audit only.
