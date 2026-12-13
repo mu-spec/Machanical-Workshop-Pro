@@ -1,0 +1,472 @@
+/// Regression tests for the Tools dashboard and the six module screens.
+///
+/// **Not executed in the authoring workspace** — `flutter test` is prohibited by
+/// the owner. These run locally.
+///
+/// ## The viewport is proven, not assumed
+///
+/// `MaterialApp` discards a `MediaQueryData` handed to it: every route is wrapped
+/// in `MediaQuery.fromView`, which rebuilds from the `TestFlutterView`. A test
+/// that only passes `data:` therefore lays out against the default 800x600
+/// surface and measures a fiction — which is exactly how an earlier Home test
+/// reported a 786dp header and a 0dp gutter. So `tester.view` is set *and* each
+/// width-sensitive test asserts the resolved width before measuring anything.
+///
+/// Text scale is applied from inside `MaterialApp.builder`, the documented place,
+/// because a `MediaQuery` above `MaterialApp` is replaced before the route sees
+/// it.
+library;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mwp_workshop/core/router/app_router.dart';
+import 'package:mwp_workshop/core/theme/app_spacing.dart';
+import 'package:mwp_workshop/core/theme/app_theme.dart';
+import 'package:mwp_workshop/core/theme/app_typography.dart';
+import 'package:mwp_workshop/features/shell/presentation/app_bottom_nav.dart';
+import 'package:mwp_workshop/features/shell/presentation/app_shell.dart';
+import 'package:mwp_workshop/features/tools/domain/tool_module.dart';
+import 'package:mwp_workshop/features/tools/presentation/tool_module_screen.dart';
+import 'package:mwp_workshop/features/tools/presentation/tools_layout_metrics.dart';
+import 'package:mwp_workshop/features/tools/presentation/tools_screen.dart';
+import 'package:mwp_workshop/features/tools/presentation/widgets/tool_tile.dart';
+
+const double _dpr = 3;
+
+/// Pumps the real router at a real viewport and proves both took effect.
+///
+/// [startAt] lets a test enter a module route directly, which is how the
+/// cold-start back behaviour is exercised.
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  double width = 390,
+  double height = 844,
+  double textScale = 1.0,
+  String startAt = '/tools',
+}) async {
+  tester.view.physicalSize = Size(width * _dpr, height * _dpr);
+  tester.view.devicePixelRatio = _dpr;
+  tester.view.viewInsets = FakeViewPadding.zero;
+  tester.view.padding = FakeViewPadding.zero;
+  tester.view.viewPadding = FakeViewPadding.zero;
+  addTearDown(tester.view.reset);
+
+  // Typed as GoRouter, not RouterConfig<Object>: GoRouter implements
+  // RouterConfig<RouteMatchList>, so the wider type would not compile.
+  final GoRouter router = createAppRouter(initialLocation: startAt);
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    MaterialApp.router(
+      theme: AppTheme.light(),
+      // Below MaterialApp's own MediaQuery, above the route content.
+      builder: (BuildContext context, Widget? child) {
+        final MediaQueryData mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      routerConfig: router,
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  // Proof the harness is real. Without these, every measurement below is
+  // unverifiable.
+  //
+  // Both are read from `AppShell`, which is inside the shell route and below
+  // `MaterialApp.builder`, so it inherits exactly what the screen inherits.
+  // Reading `find.byType(MediaQuery).first` would not work: the outermost
+  // MediaQuery under MaterialApp is its own `MediaQuery.fromView`, which carries
+  // the raw view scaler and not the one injected above the route.
+  final BuildContext routeContext = tester.element(find.byType(AppShell));
+  expect(
+    MediaQuery.sizeOf(routeContext).width,
+    closeTo(width, 0.5),
+    reason: 'test viewport width was not applied',
+  );
+  expect(
+    MediaQuery.textScalerOf(routeContext).scale(1.0),
+    closeTo(textScale, 0.01),
+    reason: 'text scaler did not reach the route',
+  );
+}
+
+/// The tile's hit area, by the stable key the widget sets.
+Finder _tile(String id) => find.byKey(Key('tool-tile-$id'));
+
+void main() {
+  group('Tools dashboard composition', () {
+    testWidgets('six tiles render, in the approved order, all visible',
+        (WidgetTester tester) async {
+      await _pumpApp(tester, height: 1100);
+
+      expect(find.byType(ToolTile), findsNWidgets(6));
+      expect(find.text('Tools & Utilities'), findsOneWidget);
+
+      // Order is part of the design: the owner fixed the 2-column reading order,
+      // so it is checked geometrically rather than by tree order, which Dart does
+      // not guarantee.
+      for (int i = 0; i < ToolModule.all.length; i++) {
+        final ToolModule m = ToolModule.all[i];
+        final Offset pos = tester.getTopLeft(_tile(m.id));
+
+        // Its row partner is the other tile in the same pair. Rows are compared
+        // by vertical position and columns by horizontal position, because the
+        // label inside a tile is centred and may wrap to a different height.
+        final ToolModule mate =
+            ToolModule.all[(i ~/ 2) * 2 + (i.isEven ? 1 : 0)];
+        final Offset matePos = tester.getTopLeft(_tile(mate.id));
+        expect(
+          (pos.dy - matePos.dy).abs(),
+          lessThan(1),
+          reason: '${m.name} is not on the same row as ${mate.name}',
+        );
+
+        if (i.isEven) {
+          expect(pos.dx, lessThan(matePos.dx),
+              reason: '${m.name} must be the left tile of its row');
+        } else {
+          expect(pos.dx, greaterThan(matePos.dx),
+              reason: '${m.name} must be the right tile of its row');
+        }
+      }
+    });
+
+    testWidgets('tiles are laid out two per row at every supported width',
+        (WidgetTester tester) async {
+      for (final double width in <double>[320, 360, 390, 412]) {
+        await _pumpApp(tester, width: width, height: 1100);
+
+        final double left = tester.getTopLeft(_tile('calculators')).dx;
+        final double right = tester.getTopLeft(_tile('part-identifier')).dx;
+        expect(right, greaterThan(left),
+            reason: 'at ${width}dp the second tile is not to the right');
+
+        // Row 2 must start below row 1 and be left-aligned with it.
+        final double row2Left =
+            tester.getTopLeft(_tile('fabrication')).dx;
+        expect(row2Left, closeTo(left, 0.5),
+            reason: 'at ${width}dp row 2 does not share row 1\'s gutter');
+
+        // The two columns are equal width: one gap's difference could only come
+        // from unequal tiles.
+        final Size leftTile = tester.getSize(_tile('calculators'));
+        final Size rightTile = tester.getSize(_tile('part-identifier'));
+        expect(leftTile.width, closeTo(rightTile.width, 0.5),
+            reason: 'at ${width}dp the two columns are unequal by '
+                '${(leftTile.width - rightTile.width).abs()}dp');
+      }
+    });
+
+    testWidgets('the grid never overflows, at any width or text scale',
+        (WidgetTester tester) async {
+      // The exact failure class the owner hit on the nav bar: a fixed-height box
+      // with text in it. These tiles must grow instead.
+      for (final double width in <double>[320, 360, 390, 412]) {
+        for (final double scale in <double>[1.0, 1.3, 1.5, 2.0]) {
+          await _pumpApp(
+            tester,
+            width: width,
+            height: 1400,
+            textScale: scale,
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'overflow at ${width}dp / ${scale}x',
+          );
+          expect(find.byType(ToolTile), findsNWidgets(6),
+              reason: 'tiles went missing at ${width}dp / ${scale}x');
+        }
+      }
+    });
+
+    testWidgets('descriptors stay at or above the 12.5 body floor at every size',
+        (WidgetTester tester) async {
+      // Height is generous so every tile is laid out: `Text` widgets inside a
+      // clipped scroll sliver below the fold are not built, and a finder that
+      // silently matched zero would make this test vacuous.
+      for (final double width in <double>[320, 390, 412]) {
+        for (final double scale in <double>[1.0, 2.0]) {
+          await _pumpApp(tester, width: width, height: 3000, textScale: scale);
+
+          for (final ToolModule m in ToolModule.all) {
+            // The descriptor text, found by its exact copy.
+            final Finder f = find.text(m.descriptor);
+            expect(f, findsOneWidget,
+                reason: '${m.id} descriptor missing at ${width}dp / ${scale}x');
+
+            final TextStyle style = tester.widget<Text>(f).style!;
+            expect(
+              style.fontSize,
+              greaterThanOrEqualTo(AppTypography.bodyFloor),
+              reason: '${m.id} descriptor is below the 12.5 floor',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('name and descriptor never truncate, at any text scale',
+        (WidgetTester tester) async {
+      // The owner required descriptors to stay readable at increased text sizes.
+      // An ellipsis is the opposite, so the guarantee asserted here is structural:
+      // no maxLines cap and no ellipsis anywhere on a tile's copy, at 200%.
+      await _pumpApp(tester, width: 320, height: 3000, textScale: 2.0);
+
+      for (final ToolModule m in ToolModule.all) {
+        for (final String copy in <String>[m.name, m.descriptor]) {
+          final Text widget = tester.widget<Text>(find.text(copy));
+          expect(widget.maxLines, isNull,
+              reason: '"$copy" is capped at ${widget.maxLines} lines');
+          expect(widget.overflow, isNull,
+              reason: '"$copy" can be ellipsised');
+        }
+      }
+    });
+
+    testWidgets('tiles grow taller as text scales, rather than clipping',
+        (WidgetTester tester) async {
+      // Both tiles in a row are stretched to the same height, so the row is what
+      // grows. Measuring one tile would still prove it, but measuring the whole
+      // grid makes the guarantee explicit: nothing absorbs the extra text by
+      // clipping it.
+      await _pumpApp(tester, width: 320, height: 3000, textScale: 1.0);
+      final double normal = tester.getBottomLeft(_tile('viewer3d')).dy -
+          tester.getTopLeft(_tile('calculators')).dy;
+
+      await _pumpApp(tester, width: 320, height: 3000, textScale: 2.0);
+      final double large = tester.getBottomLeft(_tile('viewer3d')).dy -
+          tester.getTopLeft(_tile('calculators')).dy;
+
+      expect(large, greaterThan(normal),
+          reason: 'at 200% the grid must absorb the extra line height '
+              '($normal -> $large)');
+    });
+
+    testWidgets('every tile is at least a 48dp tap target',
+        (WidgetTester tester) async {
+      for (final double width in <double>[320, 390, 412]) {
+        await _pumpApp(tester, width: width, height: 1400);
+        for (final ToolModule m in ToolModule.all) {
+          final Size size = tester.getSize(_tile(m.id));
+          expect(size.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget),
+              reason: '${m.id} is only ${size.width}dp wide');
+          expect(size.height, greaterThanOrEqualTo(AppSpacing.minTouchTarget),
+              reason: '${m.id} is only ${size.height}dp tall');
+        }
+      }
+    });
+
+    testWidgets('page gutter uses the shared Home tokens',
+        (WidgetTester tester) async {
+      await _pumpApp(tester, width: 390, height: 1200);
+      expect(
+        tester.getTopLeft(_tile('calculators')).dx,
+        closeTo(AppSpacing.gutter, 0.5),
+        reason: 'normal width must use the 18dp gutter Home uses',
+      );
+
+      // 320 is below the 340 breakpoint, so the compact gutter applies.
+      await _pumpApp(tester, width: 320, height: 1200);
+      expect(
+        tester.getTopLeft(_tile('calculators')).dx,
+        closeTo(AppSpacing.gutterCompact, 0.5),
+        reason: 'compact width must use the 14dp gutter Home uses',
+      );
+    });
+
+    testWidgets('the approved bottom bar is unchanged and Tools is active',
+        (WidgetTester tester) async {
+      await _pumpApp(tester, width: 390, height: 1200);
+
+      expect(find.byType(AppBottomNav), findsOneWidget);
+      expect(tester.getSize(find.byType(AppBottomNav)).height,
+          closeTo(AppSizes.navBarHeight, 0.01));
+      for (final String label in <String>[
+        'Home',
+        'Tools',
+        'Projects',
+        'Library',
+      ]) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+    });
+
+    testWidgets('Tools metrics derive the documented values',
+        (WidgetTester tester) async {
+      await _pumpApp(tester, width: 390, height: 1200);
+      final ToolsLayoutMetrics m =
+          ToolsLayoutMetrics.resolve(tester.element(find.byType(ToolsScreen)));
+
+      expect(m.width, closeTo(390, 0.5));
+      expect(m.compact, isFalse);
+      expect(m.gutter, AppSpacing.gutter);
+      // 390 - 2*18 - 10 = 344, halved = 172 per tile.
+      expect(m.tileWidth, closeTo(172, 0.5));
+      expect(m.artworkSize, closeTo(AppSizes.toolArtwork, 0.01));
+
+      await _pumpApp(tester, width: 320, height: 1200);
+      final ToolsLayoutMetrics compact = ToolsLayoutMetrics.resolve(
+        tester.element(find.byType(ToolsScreen)),
+      );
+      expect(compact.compact, isTrue);
+      // 320 - 2*14 - 10 = 282, halved = 141 per tile.
+      expect(compact.tileWidth, closeTo(141, 0.5));
+      expect(compact.artworkSize, closeTo(AppSizes.toolArtworkCompact, 0.01));
+
+      // Artwork yields space as text grows, but never below the 56dp floor.
+      await _pumpApp(tester, width: 390, height: 1400, textScale: 2.0);
+      final ToolsLayoutMetrics big = ToolsLayoutMetrics.resolve(
+        tester.element(find.byType(ToolsScreen)),
+      );
+      expect(big.artworkSize, lessThan(AppSizes.toolArtwork));
+      expect(big.artworkSize, greaterThanOrEqualTo(56));
+      expect(big.minTileHeight, greaterThan(AppSizes.toolTileHeight),
+          reason: 'the tile must grow at 200% instead of clipping');
+    });
+  });
+
+  group('Navigation into the six module routes', () {
+    for (final ToolModule module in ToolModule.all) {
+      testWidgets('tapping ${module.name} opens its own route',
+          (WidgetTester tester) async {
+        await _pumpApp(tester, width: 390, height: 1100);
+
+        await tester.tap(_tile(module.id));
+        await tester.pumpAndSettle();
+
+        // The shared component, carrying THIS module's data.
+        final Finder screen = find.byType(ToolModuleScreen);
+        expect(screen, findsOneWidget);
+        expect(tester.widget<ToolModuleScreen>(screen).module.id, module.id);
+
+        expect(find.text(module.name), findsOneWidget);
+        expect(find.text('Not available yet'), findsOneWidget);
+        expect(find.text(module.availability), findsOneWidget);
+        expect(find.text('Planned capabilities'), findsOneWidget);
+        expect(find.text(module.phase.toUpperCase()), findsOneWidget);
+
+        // Every capability line is present, so the copy cannot silently drop.
+        for (final String item in module.capabilities) {
+          expect(find.text(item), findsOneWidget, reason: item);
+        }
+
+        // Back navigation is a real control, not decoration.
+        expect(find.byKey(const Key('tool-module-back')), findsOneWidget);
+        expect(find.byKey(const Key('tool-module-back-button')), findsOneWidget);
+      });
+    }
+
+    testWidgets('back returns to the dashboard, on both controls',
+        (WidgetTester tester) async {
+      await _pumpApp(tester, width: 390, height: 1100);
+
+      // App bar arrow.
+      await tester.tap(_tile('calculators'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolModuleScreen), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('tool-module-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsScreen), findsOneWidget);
+      expect(find.byType(ToolModuleScreen), findsNothing);
+
+      // Inline button, on a different module.
+      await tester.tap(_tile('viewer3d'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('tool-module-back-button')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsScreen), findsOneWidget);
+
+      // And the platform back gesture, which is what a device actually uses.
+      await tester.tap(_tile('materials'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute(); // ignore: discarded_futures
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsScreen), findsOneWidget);
+    });
+
+    testWidgets('a cold start on a module route still has a working back',
+        (WidgetTester tester) async {
+      // Deep-linked, nothing to pop: back must go to the dashboard rather than
+      // being a dead arrow.
+      await _pumpApp(
+        tester,
+        width: 390,
+        height: 1100,
+        startAt: '/tools/cutting-optimizer',
+      );
+
+      expect(find.byType(ToolModuleScreen), findsOneWidget);
+      await tester.tap(find.byKey(const Key('tool-module-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToolsScreen), findsOneWidget);
+    });
+
+    // NOTE: the bottom bar stays visible on a module route because a ShellRoute
+    // wraps its subtree's match in the shell. That is framework behaviour, not
+    // something this batch changed, and asserting it here would lock in a
+    // go_router internal that cannot be exercised in this workspace. The bar's
+    // own mapping (`/tools*` -> HomeSection.tools) is already covered by
+    // test/features/shell/app_bottom_nav_test.dart.
+
+    testWidgets('module screens survive 320dp at 200% text without overflow',
+        (WidgetTester tester) async {
+      for (final ToolModule module in ToolModule.all) {
+        await _pumpApp(
+          tester,
+          width: 320,
+          height: 640,
+          textScale: 2.0,
+          startAt: _routeFor(module),
+        );
+        expect(tester.takeException(), isNull,
+            reason: '${module.id} overflowed at 320dp / 2.0');
+        expect(find.text(module.name), findsOneWidget);
+      }
+    });
+
+    testWidgets('no module screen exposes an input or a result', '
+        '(nothing here can produce a number)', (WidgetTester tester) async {
+      for (final ToolModule module in ToolModule.all) {
+        await _pumpApp(
+          tester,
+          width: 390,
+          height: 1100,
+          startAt: _routeFor(module),
+        );
+        // The only interactive widgets allowed are the two back controls.
+        expect(find.byType(TextField), findsNothing, reason: module.id);
+        expect(find.byType(TextFormField), findsNothing, reason: module.id);
+        expect(find.byType(ElevatedButton), findsNothing, reason: module.id);
+        expect(find.byType(FilledButton), findsNothing, reason: module.id);
+        expect(find.byType(Switch), findsNothing, reason: module.id);
+        expect(find.byType(Slider), findsNothing, reason: module.id);
+        expect(find.byType(Checkbox), findsNothing, reason: module.id);
+      }
+    });
+  });
+}
+
+String _routeFor(ToolModule m) {
+  switch (m.id) {
+    case 'calculators':
+      return '/tools/calculators';
+    case 'part-identifier':
+      return '/tools/part-identifier';
+    case 'fabrication':
+      return '/tools/fabrication-studio';
+    case 'cutting-optimizer':
+      return '/tools/cutting-optimizer';
+    case 'materials':
+      return '/tools/materials-library';
+    case 'viewer3d':
+      return '/tools/3d-viewer';
+  }
+  throw ArgumentError.value(m.id);
+}

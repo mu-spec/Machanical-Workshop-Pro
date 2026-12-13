@@ -4,10 +4,15 @@
 /// and its selected-chip animation survive tab switches, which a naive
 /// push-per-screen router would break.
 ///
-/// Batch 1 registers Home for real. Projects, Tools and Library are registered
-/// because the bottom navigation is part of this batch's scope and must be
-/// honest; each is a labelled placeholder, not a feature. Settings and the
-/// three task-card destinations are pushed on top of the shell.
+/// Batch 1 registers Home for real. Batch 2 replaces the Tools placeholder with
+/// the real dashboard and registers six module routes beneath it. Projects and
+/// Library remain labelled placeholders. Settings, Notifications and the three
+/// task-card destinations are pushed on top of the shell.
+///
+/// The six Tools module routes live *inside* the [ShellRoute] on purpose: the
+/// shell maps `/tools*` to [HomeSection.tools], so opening a module keeps Tools
+/// highlighted rather than dropping the bar back to Home. They are reached with
+/// `pushNamed`, so the system back gesture returns to the dashboard.
 library;
 
 // Flutter 3.50 deprecates the SDK-bundled Material library in favour of
@@ -22,6 +27,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/placeholder/presentation/not_available_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
+import '../../features/tools/domain/tool_module.dart';
+import '../../features/tools/presentation/tool_module_screen.dart';
+import '../../features/tools/presentation/tools_screen.dart';
 import 'app_routes.dart';
 
 /// Builds a router with its own state.
@@ -32,7 +40,8 @@ import 'app_routes.dart';
 /// `pumpAndSettle` timeouts followed by cascading renderer assertion failures.
 ///
 /// The running app calls this once, in `MwpApp`. Tests construct their own.
-/// Route definitions are unchanged.
+/// Batch 2 adds the Tools dashboard and its six module routes; nothing else
+/// about the route table changed.
 GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
     GoRouter(
   initialLocation: initialLocation,
@@ -53,13 +62,20 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
           path: AppRoutes.tools,
           name: 'tools',
           builder: (BuildContext context, GoRouterState state) =>
-              const NotAvailableScreen(
-            title: 'Tools',
-            body: 'Bearing Finder, the calculators, Fabrication Studio and '
-                'Machine Doctor are built in their own batches. Nothing here '
-                'is stubbed with a fake result.',
-            icon: Icons.build_outlined,
-          ),
+              const ToolsScreen(),
+          routes: <RouteBase>[
+            // Six dedicated module routes, one shared component. Each name is
+            // `tool-<id>` and each screen is built from the matching
+            // [ToolModule] record, so the title, artwork, capabilities and
+            // availability text can never disagree with the tile that opened it.
+            for (final ToolModule module in ToolModule.all)
+              GoRoute(
+                path: _modulePath(module.id),
+                name: 'tool-${module.id}',
+                builder: (BuildContext context, GoRouterState state) =>
+                    ToolModuleScreen(module: module),
+              ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.projects,
@@ -149,3 +165,29 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
     ),
   ],
 );
+
+/// The sub-path for a module id, relative to [AppRoutes.tools].
+///
+/// Written as an explicit map rather than string-built from the id, so a module
+/// id can never silently invent a new public URL — three of these reuse the
+/// paths Batch 1 reserved, and a fourth module picking up a reserved path by
+/// accident would be a routing change nobody reviewed.
+String _modulePath(String id) {
+  switch (id) {
+    case 'calculators':
+      return 'calculators';
+    case 'part-identifier':
+      return 'part-identifier';
+    case 'fabrication':
+      return 'fabrication-studio';
+    case 'cutting-optimizer':
+      return 'cutting-optimizer';
+    case 'materials':
+      return 'materials-library';
+    case 'viewer3d':
+      return '3d-viewer';
+  }
+  // Unreachable: every id in [ToolModule.all] is handled above, and a new module
+  // without a path is a programming error, not a user-facing state.
+  throw ArgumentError.value(id, 'id', 'no route path registered for tool module');
+}

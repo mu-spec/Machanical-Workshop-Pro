@@ -184,4 +184,93 @@ abstract final class AppTypography {
     height: 1.6,
     color: AppColors.ink600,
   );
+
+  // ── Tools dashboard (Batch 2) ──────────────────────────────────────────────
+  //
+  // Every size here is at or above the 12.5 body floor. The descriptor in
+  // particular is *not* a caption: at 320dp two columns the tile is 138dp wide,
+  // so a 12.5/600 descriptor is the smallest that stays legible when it wraps to
+  // two lines. The owner rejected a 10.7px compact subtitle in Phase 00, and
+  // this is the same class of mistake.
+
+  /// Module name on a Tools tile.
+  static const TextStyle toolTileTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    height: 1.22,
+    letterSpacing: -0.26,
+    color: AppColors.navy900,
+  );
+
+  /// Compact-width module name. Two points down, never more: "Fabrication Tools"
+  /// and "Cutting Optimizer" are the longest names and both still wrap cleanly
+  /// to two lines at 320dp.
+  static const TextStyle toolTileTitleCompact = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w800,
+    height: 1.24,
+    letterSpacing: -0.2,
+    color: AppColors.navy900,
+  );
+
+  /// Descriptor under the module name. Held at the body floor on purpose.
+  static const TextStyle toolTileDescriptor = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.34,
+    letterSpacing: 0,
+    color: AppColors.ink500,
+  );
+
+  /// Small all-caps eyebrow, used for the phase label on a module screen.
+  static const TextStyle eyebrow = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 11.5,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+    letterSpacing: 0.72,
+    color: AppColors.blue600,
+  );
+
+  /// "Planned capabilities" heading on a module screen.
+  static const TextStyle capabilityHeading = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w800,
+    height: 1.25,
+    letterSpacing: -0.1,
+    color: AppColors.navy900,
+  );
+
+  /// One planned capability line. Comfortably above the floor because these are
+  /// read, not scanned.
+  static const TextStyle capabilityItem = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+    color: AppColors.ink700,
+  );
+
+  /// The availability statement — the most important paragraph on a module
+  /// screen, so it gets body weight rather than caption weight.
+  static const TextStyle availabilityBody = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w500,
+    height: 1.6,
+    color: AppColors.ink600,
+  );
+
+  /// Dashboard section heading, e.g. "Six tools". Matches [sectionTitle].
+  static const TextStyle toolsSectionTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.41,
+    color: AppColors.navy900,
+  );
 }

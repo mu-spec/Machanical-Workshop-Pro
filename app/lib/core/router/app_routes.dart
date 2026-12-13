@@ -1,9 +1,26 @@
 /// Route names and paths, in one place.
 ///
-/// Batch 1 implements Home plus honest intermediate destinations. The paths for
-/// Tools, Projects, Library and Settings exist so navigation is real and the
-/// architecture does not have to be rewritten later — but each resolves to a
-/// clearly-labelled not-yet-available screen, never to a fake feature.
+/// Batch 1 implements Home plus honest intermediate destinations.
+///
+/// Batch 2 implements the Tools dashboard and six dedicated module routes. Each
+/// module route resolves to the same shared [ToolModuleScreen] with different
+/// data — a real screen that states plainly what does not exist yet, never a
+/// fake feature.
+///
+/// **Path stability.** `/tools` and the three Batch 1 reserved paths
+/// (`/tools/bearing-finder`, `/tools/calculators`, `/tools/fabrication-studio`,
+/// `/tools/machine-doctor`) keep their values. Three of the six new module paths
+/// deliberately reuse a reserved path, because those four were reserved for
+/// exactly these tools and a bookmark must not break:
+///
+///   * `/tools/calculators`         → Calculators
+///   * `/tools/fabrication-studio`  → Fabrication Tools
+///   * `/tools/machine-doctor`      → Materials Library?
+///
+/// The last one is the exception and is **not** reused: Machine Doctor appears
+/// nowhere in the six approved tiles, and pointing that URL at Materials Library
+/// would be a silent lie about what the path means. `/tools/machine-doctor` stays
+/// reserved and unregistered — no screen, so it cannot be reached by accident.
 library;
 
 abstract final class AppRoutes {
@@ -21,10 +38,34 @@ abstract final class AppRoutes {
   static const String fabricate = '/fabricate';
   static const String diagnose = '/diagnose';
 
-  /// Future-phase paths, reserved. Nothing in Batch 1 navigates to these, and
-  /// no screen is registered for them, so they cannot be reached by accident.
+  // ── Batch 2: the six Tools modules ────────────────────────────────────────
+  //
+  // Order here mirrors the dashboard order. Each is a distinct path so a link,
+  // a bookmark or a restored navigation stack lands on the right module.
+
+  static const String toolCalculators = '/tools/calculators';
+  static const String toolPartIdentifier = '/tools/part-identifier';
+
+  /// Reuses the Batch 1 reserved path.
+  static const String toolFabrication = '/tools/fabrication-studio';
+
+  static const String toolCuttingOptimizer = '/tools/cutting-optimizer';
+  static const String toolMaterials = '/tools/materials-library';
+  static const String toolViewer3d = '/tools/3d-viewer';
+
+  // ── Still reserved, still unregistered ────────────────────────────────────
+  //
+  // Nothing navigates to these and no screen is registered for them, so they
+  // cannot be reached by accident. Kept as named constants so the reservation is
+  // visible rather than a mysterious URL in a document.
+
+  /// Reserved for the bearing finder. The Parts batch registers this when the
+  /// catalogue exists; today Part Identifier covers the intent at
+  /// [toolPartIdentifier].
   static const String bearingFinder = '/tools/bearing-finder';
-  static const String calculators = '/tools/calculators';
-  static const String fabricationStudio = '/tools/fabrication-studio';
+
+  /// Reserved for Machine Doctor. **Deliberately not remapped**: no tile in this
+  /// batch is Machine Doctor, so assigning this path to one would misdescribe
+  /// it.
   static const String machineDoctor = '/tools/machine-doctor';
 }

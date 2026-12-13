@@ -124,3 +124,32 @@ Research · asset sourcing · licence verification · reference mapping · token
 component specs · asset inventory · engineering-illustration requirements · responsive rules ·
 architecture preservation · documentation update · blockers · Phase 01 plan.
 **No production Flutter code.**
+
+---
+
+## Asset rule — always inspect the existing library first
+
+**Standing instruction from the owner (Phase 01, Batch 2):**
+
+> Always inspect our entire existing design and asset library before proposing or
+> generating replacement artwork. Do not redesign assets unnecessarily.
+
+This follows a concrete failure: six rounds of hand-drawn SVG tiles were produced while
+the repository already contained suitable photorealistic renders in
+`docs/final-design/asset-production/`. The library was never enumerated first.
+
+**Required order of work for any visual asset:**
+
+1. Enumerate **every** image under `docs/final-design/` — all of `assets/`,
+   `asset-production/`, `asset-preparation/`, `asset-completion/`, including
+   `native-crops/` and `tile-256/`. A `find` for `*.png *.webp *.svg`, not a glance at
+   filenames.
+2. Read the register (`Asset_Production_Register.csv`, `Candidate_Manifest.csv`,
+   `Asset_Audit.md`) for status, provenance and duplicates.
+3. Confirm from the pixels what each file actually is. Filenames lie: `tool-fabrication
+   .webp` is three stacked steel sheets, not a bracket.
+4. Reuse if anything fits. Only if nothing does, propose new artwork — and say so
+   explicitly, with what was checked and rejected.
+
+The full inventory from the Batch 2 review is in `docs/final-design/tools-tiles/
+selected-artwork.csv` and `docs/phase-01/batch-2-report.md`.

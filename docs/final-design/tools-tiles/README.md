@@ -1,6 +1,7 @@
 # Tools tile artwork — selected from the existing library
 
-**Status: selection and normalisation complete; design presented for approval. Not implemented.**
+**Status: approved and implemented in Phase 01 Batch 2.** Design presentation:
+`tools-dashboard-design.html`. Implementation report: `docs/phase-01/batch-2-report.md`.
 
 Revision 6's hand-drawn SVG set was **rejected** by the owner as below the premium
 visual standard. It is retained under `rejected-rev6/` for the record and is **not**
@@ -61,8 +62,8 @@ re-encode, so no quality is traded for file size.
 
 | Gate | State |
 |---|---|
-| Owner visual approval of the composition | **pending** |
-| Asset rights review | **pending — blocks shipping** |
+| Owner visual approval of the composition | ✅ approved |
+| Asset rights review | **pending — blocks public release** |
 | Technical review (no tile claims dimensions/ratings) | satisfied by copy, needs sign-off |
 | Device verification (78dp legibility, 320–412dp, 200%) | **not performed** |
 

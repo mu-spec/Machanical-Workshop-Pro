@@ -98,4 +98,39 @@ abstract final class AppSizes {
   /// centred rather than stretched, which is what keeps the card proportions
   /// correct on larger screens.
   static const double contentMaxWidth = 600;
+
+  // ── Tools dashboard (Batch 2) ────────────────────────────────────────────
+
+  /// Column gap in the two-column Tools grid. Equal to [AppSpacing.cardGap] so
+  /// the two dashboards share one rhythm rather than almost agreeing.
+  static const double toolTileGap = 10;
+
+  /// The box each Tools tile artwork is fitted into at the 390dp reference
+  /// width. This is a *frame*, and every file is a square with the subject
+  /// inside it, so one shared frame plus a per-tile optical multiplier in
+  /// [ToolModule.artworkScale] gives equal apparent weight. Using a shared frame
+  /// *without* the multiplier is what makes one subject read heavier than its
+  /// neighbours.
+  static const double toolArtwork = 92;
+
+  /// Largest optical multiplier in [ToolModule.all] (3D Viewer, 1.097). The row
+  /// reserves `toolArtwork * this`, so the tallest artwork fits without the two
+  /// columns disagreeing about height.
+  static const double toolArtworkMaxScale = 1.10;
+
+  /// Compact-width artwork frame (320dp).
+  static const double toolArtworkCompact = 78;
+
+  /// Minimum tile height at the reference width. A minimum, not a fixed value:
+  /// the tile grows instead of clipping when text scales up.
+  static const double toolTileHeight = 172;
+  static const double toolTileHeightCompact = 160;
+
+  /// Extra height added per 1.0 of text scale, so a two-line descriptor at 200%
+  /// keeps its full line height.
+  static const double toolTileGrowPerScale = 46;
+
+  /// Width of the hairline rule above the "Planned capabilities" block on a
+  /// module screen.
+  static const double moduleRuleWidth = 44;
 }
