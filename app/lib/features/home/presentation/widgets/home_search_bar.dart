@@ -57,17 +57,21 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
         14,
       ),
       child: ConstrainedBox(
-        // A MINIMUM of 48dp, not a fixed height. R1 is a floor, so the field may
-        // grow with the text scaler but can never be shorter than 48dp at any
-        // supported width — including compact, which is why the reference's
-        // 46dp compact override is not used.
+        // ONE interactive surface for the whole pill, with a 48dp MINIMUM and no
+        // fixed height: R1 is a floor, so the pill may grow with the text scaler
+        // but can never be shorter than 48dp at any width — including compact,
+        // which is why the reference's 46dp compact override is not used.
+        key: const ValueKey<String>('home-search-pill'),
         constraints: const BoxConstraints(
           minHeight: AppSizes.searchMinTouchTarget,
         ),
-        child: SizedBox(
-          height: widget.compact
-              ? AppSizes.searchHeightCompact
-              : AppSizes.searchHeight,
+        child: GestureDetector(
+          // The pill IS the target. Previously only the inner TextField was
+          // tappable, so the field measured 22dp and taps on the leading icon,
+          // the padding above/below it, or the trailing region did nothing even
+          // though they were visually inside the pill.
+          behavior: HitTestBehavior.opaque,
+          onTap: _focusNode.requestFocus,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.white,
@@ -94,35 +98,30 @@ class _HomeSearchBarState extends State<HomeSearchBar> {
                 ),
                 const SizedBox(width: 9),
                 Expanded(
-                  // The whole remaining width is tappable, including the dead
-                  // space right of typed text and the vertical centring slack.
-                  // Without this only the glyph run itself focuses the field, so
-                  // taps near the ends of the pill did nothing — the field looked
-                  // 48dp tall but was only interactive in the middle.
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _focusNode.requestFocus,
-                    child: TextField(
-                      controller: _controller,
-                      focusNode: _focusNode,
-                      textInputAction: TextInputAction.search,
-                      style: AppTypography.searchValue,
-                      onSubmitted: widget.onSubmitted,
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                        hintText: 'Find a part, tool or calculation',
-                        hintStyle: AppTypography.searchHint,
-                        contentPadding: EdgeInsets.zero,
-                      ),
+                  // No GestureDetector here any more: the pill-level one above
+                  // covers this region with an opaque hit test, so wrapping the
+                  // field again would only create a competing gesture arena
+                  // entry for the same tap.
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    textInputAction: TextInputAction.search,
+                    style: AppTypography.searchValue,
+                    onSubmitted: widget.onSubmitted,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: 'Find a part, tool or calculation',
+                      hintStyle: AppTypography.searchHint,
+                      contentPadding: EdgeInsets.zero,
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
               ],
             ),
+          ),
         ),
-      ),
       ),
     );
   }

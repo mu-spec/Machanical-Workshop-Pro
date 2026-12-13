@@ -41,6 +41,14 @@ Future<void> _pumpHost(
     closeTo(width, 0.5),
     reason: 'test viewport width was not applied',
   );
+  // The requested scale must actually reach the bar, otherwise a "no overflow
+  // at 200%" assertion is really a 100% assertion.
+  expect(
+    MediaQuery.textScalerOf(tester.element(find.byType(AppBottomNav)))
+        .scale(1.0),
+    closeTo(textScale, 0.01),
+    reason: 'text scaler did not reach the navigation bar',
+  );
 }
 
 Widget _host({
@@ -48,21 +56,25 @@ Widget _host({
   double width = 390,
   HomeSection current = HomeSection.home,
 }) {
-  return MediaQuery(
-    data: MediaQueryData(
-      size: Size(width, 844),
-      textScaler: TextScaler.linear(textScale),
-      devicePixelRatio: 3,
-    ),
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: Scaffold(
-        // The bar is normally a bottomNavigationBar; mounting it at the bottom
-        // of a Scaffold body reproduces the same constraints the shell gives it.
-        body: Align(
-          alignment: Alignment.bottomCenter,
-          child: AppBottomNav(current: current, onSelected: (_) {}),
-        ),
+  // The TextScaler is applied from INSIDE MaterialApp via `builder`. A
+  // MediaQuery wrapped around MaterialApp is replaced by MaterialApp's own
+  // MediaQuery.fromView before the route sees it, so the 1.3/1.5/2.0 cases were
+  // previously laying out at 100%.
+  return MaterialApp(
+    theme: AppTheme.light(),
+    builder: (BuildContext context, Widget? routeChild) {
+      final MediaQueryData mq = MediaQuery.of(context);
+      return MediaQuery(
+        data: mq.copyWith(textScaler: TextScaler.linear(textScale)),
+        child: routeChild ?? const SizedBox.shrink(),
+      );
+    },
+    home: Scaffold(
+      // The bar is normally a bottomNavigationBar; mounting it at the bottom of
+      // a Scaffold body reproduces the same constraints the shell gives it.
+      body: Align(
+        alignment: Alignment.bottomCenter,
+        child: AppBottomNav(current: current, onSelected: (_) {}),
       ),
     ),
   );

@@ -33,18 +33,55 @@ library;
 // in this file is still reported.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/theme/app_colors.dart';
 import 'package:mwp_workshop/core/theme/app_spacing.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
+import 'package:mwp_workshop/core/utils/layout_metrics.dart';
 import 'package:mwp_workshop/features/home/domain/home_section.dart';
+import 'package:mwp_workshop/features/home/domain/task_card_data.dart';
 import 'package:mwp_workshop/features/home/presentation/widgets/empty_projects_card.dart';
 import 'package:mwp_workshop/features/home/presentation/widgets/home_header.dart';
 import 'package:mwp_workshop/features/home/presentation/widgets/home_search_bar.dart';
+import 'package:mwp_workshop/features/home/presentation/widgets/task_card.dart';
 import 'package:mwp_workshop/features/shell/presentation/app_bottom_nav.dart';
 
 const double _dpr = 3;
+
+/// Resolves the same layout values the production HomeScreen uses, so the tests
+/// drive HomeHeader/HomeSearchBar/TaskCard exactly as the app does.
+class HarnessShim {
+  const HarnessShim({
+    required this.compact,
+    required this.gutter,
+    required this.cardHeight,
+    required this.artworkScale,
+  });
+
+  final bool compact;
+  final double gutter;
+  final double cardHeight;
+  final double artworkScale;
+}
+
+HarnessShim _shimAt(WidgetTester tester, double width) {
+  final HomeLayoutMetrics m = HomeLayoutMetrics.resolve(
+    tester.element(find.byType(Scaffold).first),
+  );
+  expect(
+    m.width,
+    closeTo(width, 0.5),
+    reason: 'metrics were not resolved for the requested width',
+  );
+  return HarnessShim(
+    compact: m.compact,
+    gutter: m.gutter,
+    cardHeight: m.cardHeight,
+    artworkScale: m.artworkScale,
+  );
+}
 
 Widget _wrap(
   Widget child, {
@@ -53,18 +90,31 @@ Widget _wrap(
   double textScale = 1.0,
   double bottomInset = 0,
 }) {
-  return MediaQuery(
-    data: MediaQueryData(
-      size: Size(width, height),
-      textScaler: TextScaler.linear(textScale),
-      devicePixelRatio: _dpr,
-      viewPadding: EdgeInsets.only(bottom: bottomInset),
-      padding: EdgeInsets.only(bottom: bottomInset),
-    ),
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      home: Scaffold(body: child),
-    ),
+  // The TextScaler is applied from INSIDE MaterialApp, via its builder.
+  //
+  // A MediaQuery placed ABOVE MaterialApp does not survive: MaterialApp
+  // installs its own MediaQuery (MediaQuery.fromView) below itself, so anything
+  // wrapped around it is replaced before the route sees it. That is why the
+  // 150%/200% cases were previously laying out at 100%.
+  //
+  // `builder` runs below MaterialApp's MediaQuery and above the route content,
+  // which is the documented place to adjust inherited widget data for the whole
+  // app. The size/DPR come from the test view, so no size override is needed
+  // here — only the scaler.
+  return MaterialApp(
+    theme: AppTheme.light(),
+    builder: (BuildContext context, Widget? routeChild) {
+      final MediaQueryData mq = MediaQuery.of(context);
+      return MediaQuery(
+        data: mq.copyWith(
+          textScaler: TextScaler.linear(textScale),
+          padding: EdgeInsets.only(bottom: bottomInset),
+          viewPadding: EdgeInsets.only(bottom: bottomInset),
+        ),
+        child: routeChild ?? const SizedBox.shrink(),
+      );
+    },
+    home: Scaffold(body: child),
   );
 }
 
@@ -101,6 +151,21 @@ Future<void> _pumpFitted(
   await tester.pump();
 }
 
+/// Fails loudly if the app is not actually laying out at [width], and that the
+/// requested text scaler really reached the tested widget.
+void _expectTextScale(
+  WidgetTester tester,
+  Finder of,
+  double expected,
+) {
+  final BuildContext context = tester.element(of);
+  expect(
+    MediaQuery.textScalerOf(context).scale(1.0),
+    closeTo(expected, 0.01),
+    reason: 'text scaler did not reach the widget under test',
+  );
+}
+
 /// Fails loudly if the app is not actually laying out at [width].
 void _expectViewport(WidgetTester tester, double width, {double bottomInset = 0}) {
   expect(
@@ -119,6 +184,75 @@ void _expectViewport(WidgetTester tester, double width, {double bottomInset = 0}
 
 void main() {
   group('Empty project card rhythm', () {
+    testWidgets('card wraps its content under a loose (unbounded) parent',
+        (WidgetTester tester) async {
+      // Home puts the card under a vertically scrolling viewport, i.e. under an
+      // UNBOUNDED main axis. Column's default MainAxisSize.max is illegal
+      // there, so this is the case that most needs to hold. A SingleChildScrollView
+      // gives exactly that: unbounded height to its child.
+      await _pumpFitted(
+        tester,
+        SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: const EmptyProjectsCard(
+              onCreateProject: _noop,
+              key: Key('empty-unbounded'),
+            ),
+          ),
+        ),
+        width: 390,
+        height: 844,
+      );
+      _expectViewport(tester, 390);
+      expect(tester.takeException(), isNull);
+
+      final Rect card = tester.getRect(find.byKey(const Key('empty-unbounded')));
+      // Content-driven: near the ~174dp the approved spacing produces, and in
+      // no case the height of the viewport.
+      expect(card.height, lessThan(190.0));
+      expect(card.height, greaterThan(120.0));
+      expect(card.height, lessThan(844));
+    });
+
+    testWidgets('individual spacing values are correct, independently',
+        (WidgetTester tester) async {
+      await _pumpFitted(
+        tester,
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 18),
+            child: EmptyProjectsCard(onCreateProject: _noop, key: Key('empty')),
+          ),
+        ),
+        width: 390,
+        height: 844,
+      );
+      _expectViewport(tester, 390);
+      final Rect card = tester.getRect(find.byKey(const Key('empty')));
+
+      // Measured against the card's own top edge rather than an overall height,
+      // so this survives a change to any single value.
+      final Rect title = tester.getRect(find.text('No projects yet'));
+      final Rect body = tester.getRect(find.textContaining('Projects hold'));
+      final Rect action = tester.getRect(
+        find.ancestor(
+          of: find.text('Create your first project'),
+          matching: find.byType(InkWell),
+        ).first,
+      );
+
+      // vertical padding 11 + badge box 52 + gap 6
+      expect(title.top - card.top, closeTo(11 + 52 + 6, 1.5));
+      // title -> body gap 4
+      expect(body.top - title.bottom, closeTo(4, 1.5));
+      // body -> action gap 8
+      expect(action.top - body.bottom, closeTo(8, 1.5));
+      // bottom vertical padding 11
+      expect(card.bottom - action.bottom, closeTo(11, 1.5));
+      expect(action.height, greaterThanOrEqualTo(48.0));
+    });
+
     testWidgets('card is laid out at its natural height, not the viewport',
         (WidgetTester tester) async {
       await _pumpFitted(
@@ -208,16 +342,28 @@ void main() {
           (WidgetTester tester) async {
         final SemanticsHandle handle = tester.ensureSemantics();
         try {
+          // Mirror the production HomeScreen: the compact flag comes from
+          // HomeLayoutMetrics.resolve, not from a hard-coded `false`. Passing
+          // `compact: false` at every width is what made this test demand a
+          // 18dp gutter at 320dp while asserting the compact 14dp.
+          final HarnessShim shim = _shimAt(tester, width);
           await _pumpFitted(
             tester,
             Column(
               children: <Widget>[
-                const HomeHeader(
-                  compact: false,
+                HomeHeader(
+                  compact: shim.compact,
                   onNotifications: _noop,
                   onSettings: _noop,
                 ),
-                HomeSearchBar(compact: false, onSubmitted: (_) {}),
+                HomeSearchBar(compact: shim.compact, onSubmitted: (_) {}),
+                TaskCard(
+                  data: TaskCardData.all.first,
+                  compact: shim.compact,
+                  height: shim.cardHeight,
+                  artworkScale: shim.artworkScale,
+                  onTap: _noop,
+                ),
               ],
             ),
             width: width,
@@ -225,29 +371,51 @@ void main() {
           );
           _expectViewport(tester, width);
 
-          // HomeHeader and HomeSearchBar are full-bleed boxes, so their rects
-          // start at x = 0 and the gutters live on their children. Read the
-          // first painted content on each side, which is what aligns on screen.
+          // HomeHeader, HomeSearchBar and TaskCard are all full-bleed, so their
+          // rects start at x = 0 and the gutters live on their children. Read
+          // the first painted content on each side — that is what aligns on
+          // screen — and the *outer* search pill (not the inner editable), which
+          // is the visible edge.
           final Rect logo = tester.getRect(find.byType(SvgPicture));
           final Rect settings = tester.getRect(find.bySemanticsLabel('Settings'));
           final Rect notifications =
               tester.getRect(find.bySemanticsLabel('Notifications'));
+          final Rect pill = tester.getRect(
+            find.byKey(const ValueKey<String>('home-search-pill')),
+          );
+          final Rect card = tester.getRect(find.byType(TaskCard));
 
-          // The header decides compact from its own width; at 320dp the
-          // breakpoint is 340, so compact gutters (14) apply there.
-          final double expected = width <= 340 ? 14.0 : 18.0;
+          final double expected = shim.gutter;
 
-          expect(logo.left, closeTo(expected, 0.6), reason: 'left gutter');
+          expect(logo.left, closeTo(expected, 0.6), reason: 'header left gutter');
+
+          // The search pill is the visible edge of the search field. It has its
+          // own outer padding, so compare it with the header gutter plus that
+          // padding rather than with the glyph.
+          final double pillInset = pill.left;
+          expect(
+            pillInset,
+            closeTo(expected, 0.6),
+            reason: 'search pill left edge must match the header gutter',
+          );
+          expect(
+            width - pill.right,
+            closeTo(expected, 0.6),
+            reason: 'search pill right edge must match the header gutter',
+          );
+
+          // The card is the third element that must share the column.
+          expect(card.left, closeTo(expected, 0.6), reason: 'card left edge');
+          expect(card.right, closeTo(width - expected, 0.6),
+              reason: 'card right edge');
+
+          // Actions sit at the same right gutter as the pill.
           expect(
             width - settings.right,
             closeTo(expected, 0.6),
-            reason: 'right gutter must match the left',
+            reason: 'header right gutter must match the left',
           );
           expect(notifications.left, lessThan(settings.left));
-
-          // The search bar's inner field shares the same gutter as the header.
-          final Rect field = tester.getRect(find.byType(TextField));
-          expect(field.left, closeTo(expected, 0.6));
         } finally {
           handle.dispose();
         }
@@ -300,6 +468,9 @@ void main() {
               textScale: scale,
             );
             _expectViewport(tester, width);
+            // The scaler must actually be applied, or every case below is
+            // silently asserting at 100%.
+            _expectTextScale(tester, find.byType(HomeHeader), scale);
 
             // 1. Nothing overflowed: a RenderFlex overflow throws during layout.
             expect(tester.takeException(), isNull);
@@ -343,6 +514,34 @@ void main() {
               reason: 'tagline must not cross the settings action',
             );
 
+            // Rectangle checks alone cannot prove the painted text stayed in
+            // its box. RenderParagraph tracks laid-out line count and whether
+            // the text exceeded its box during layout — assert on that.
+            final RenderParagraph tagPara =
+                tester.renderObject<RenderParagraph>(tagline);
+            expect(
+              tagPara.didExceedMaxLines,
+              isFalse,
+              reason: 'tagline was clipped at ${width}dp / ${scale}x',
+            );
+            expect(tagPara.textSize.height, greaterThan(0));
+            expect(
+              tagPara.size.height,
+              greaterThanOrEqualTo(tagPara.textSize.height - 0.5),
+              reason: 'paragraph box must contain the painted lines',
+            );
+            expect(tagPara.size.width, lessThanOrEqualTo(width + 0.5));
+
+            // Same for the wordmark: two lines, inside its box.
+            final RenderParagraph markPara = tester.renderObject<RenderParagraph>(
+              find.text('Mechanical\nWorkshop Pro'),
+            );
+            expect(markPara.didExceedMaxLines, isFalse);
+            expect(
+              markPara.size.height,
+              greaterThanOrEqualTo(markPara.textSize.height - 0.5),
+            );
+
             // 6. Everything stays on screen.
             expect(notif.left, greaterThanOrEqualTo(-0.5));
             expect(settings.right, lessThanOrEqualTo(width + 0.5));
@@ -365,12 +564,16 @@ void main() {
       );
       _expectViewport(tester, 390);
 
-      final Rect box = tester.getRect(find.byType(TextField));
+      // The outer pill is the interactive surface; the inner TextField is the
+      // editable region and is legitimately shorter. Measure the pill.
+      final Rect box = tester.getRect(
+        find.byKey(const ValueKey<String>('home-search-pill')),
+      );
       expect(box.height, greaterThanOrEqualTo(48.0));
 
       final DecoratedBox decoration = tester.widget<DecoratedBox>(
-        find.ancestor(
-          of: find.byType(TextField),
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('home-search-pill')),
           matching: find.byType(DecoratedBox),
         ).first,
       );
@@ -392,14 +595,20 @@ void main() {
           );
           _expectViewport(tester, width);
 
-          // The TextField *is* the interactive region: it owns the focus, the
-          // editing and the hit test across the Expanded slot. Measuring it is
-          // therefore measuring the real target, not a decorative container.
-          final Rect field = tester.getRect(find.byType(TextField));
-          expect(field.height, greaterThanOrEqualTo(48.0));
+          // The pill is the real target — the GestureDetector with an opaque
+          // hit test wraps exactly this box — so this is the box that must be
+          // 48dp, not the inner editable field (whose intrinsic line box is
+          // ~22dp and which the pill's padding extends past).
+          final Rect pill = tester.getRect(
+            find.byKey(const ValueKey<String>('home-search-pill')),
+          );
+          expect(pill.height, greaterThanOrEqualTo(48.0));
+          expect(pill.width, greaterThan(width / 2));
 
-          // And the field is not a degenerate sliver of the pill.
-          expect(field.width, greaterThan(width / 2));
+          // ...and the editable region sits inside it, not outside.
+          final Rect field = tester.getRect(find.byType(TextField));
+          expect(pill.contains(field.topLeft), isTrue);
+          expect(pill.contains(field.bottomRight), isTrue);
         });
       }
     }
@@ -414,10 +623,12 @@ void main() {
       );
       _expectViewport(tester, 390);
 
-      final Rect field = tester.getRect(find.byType(TextField));
+      final Rect pill = tester.getRect(
+        find.byKey(const ValueKey<String>('home-search-pill')),
+      );
       // Well past the hint text: this region did not focus the field before the
-      // full-width GestureDetector was added.
-      await tester.tapAt(Offset(field.right - 6, field.center.dy));
+      // pill-wide GestureDetector was added.
+      await tester.tapAt(Offset(pill.right - 6, pill.center.dy));
       await tester.pump();
 
       final TextField widget = tester.widget<TextField>(find.byType(TextField));
@@ -428,26 +639,48 @@ void main() {
       );
     });
 
-    testWidgets('tapping the leading icon area also focuses the field',
-        (WidgetTester tester) async {
-      await _pumpFitted(
-        tester,
-        HomeSearchBar(compact: false, onSubmitted: (_) {}),
-        width: 390,
-        height: 844,
-      );
-      _expectViewport(tester, 390);
+    // Every region of the pill must focus the field. The previous version of
+    // this test was named for the leading icon but asserted only that a
+    // TextField exists, so it could never have failed.
+    for (final String region in <String>[
+      'leading icon',
+      'upper padding',
+      'lower padding',
+      'trailing region',
+    ]) {
+      testWidgets('tapping the $region focuses the field',
+          (WidgetTester tester) async {
+        await _pumpFitted(
+          tester,
+          HomeSearchBar(compact: false, onSubmitted: (_) {}),
+          width: 390,
+          height: 844,
+        );
+        _expectViewport(tester, 390);
 
-      final Rect field = tester.getRect(find.byType(TextField));
-      // 20dp left of the field's left edge lands on the search glyph, inside
-      // the pill but outside the editable area.
-      await tester.tapAt(Offset(field.left - 20, field.center.dy));
-      await tester.pump();
-      // No assertion on focus here: the leading glyph is decorative and is
-      // allowed to be inert. This documents the boundary rather than demanding
-      // behaviour the design does not specify.
-      expect(find.byType(TextField), findsOneWidget);
-    });
+        final Rect pill = tester.getRect(
+          find.byKey(const ValueKey<String>('home-search-pill')),
+        );
+        final Offset target = switch (region) {
+          'leading icon' => Offset(pill.left + 20, pill.center.dy),
+          'upper padding' => Offset(pill.center.dx, pill.top + 3),
+          'lower padding' => Offset(pill.center.dx, pill.bottom - 3),
+          _ => Offset(pill.right - 6, pill.center.dy),
+        };
+
+        await tester.tapAt(target);
+        await tester.pump();
+
+        final TextField field = tester.widget<TextField>(
+          find.byType(TextField),
+        );
+        expect(
+          field.focusNode!.hasFocus,
+          isTrue,
+          reason: 'tapping the $region must focus the field',
+        );
+      });
+    }
   });
 
   group('Bottom navigation separates system inset from content height', () {

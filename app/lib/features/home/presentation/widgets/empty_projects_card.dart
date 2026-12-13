@@ -55,6 +55,12 @@ class EmptyProjectsCard extends StatelessWidget {
         ],
       ),
       child: Column(
+        // MainAxisSize.min so the card wraps its content instead of expanding
+        // to fill the vertical space it is offered. The default, .max, made the
+        // card take the full height of a loose parent — 600dp under the test
+        // surface — and would do the same anywhere the constraint is unbounded
+        // or loose rather than tight.
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const _FolderBadge(),
           // 6dp: the badge's dashed ring already extends 6dp past the 40dp

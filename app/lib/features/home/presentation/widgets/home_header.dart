@@ -107,18 +107,28 @@ class HomeHeader extends StatelessWidget {
               style: compact
                   ? AppTypography.wordmarkCompact
                   : AppTypography.wordmark,
+              // The lockup is two lines by construction (the newline is in the
+              // string), so maxLines: 2 is the exact line count, not a
+              // restriction. softWrap stays off so the engine cannot invent a
+              // third line. overflow is .fade rather than .visible: .visible
+              // paints outside the allocated box, which no geometry assertion
+              // can catch and which would collide with the actions at a scale
+              // the block cannot hold.
               maxLines: 2,
               softWrap: false,
-              overflow: TextOverflow.visible,
+              overflow: TextOverflow.fade,
             ),
             SizedBox(height: compact ? 3 : 4),
             if (inline)
               const Text(
                 _tagline,
                 style: taglineStyle,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.visible,
+                // The inline branch is only taken when the measured width
+                // fits, so one line is correct; wrapping is enabled anyway so a
+                // sub-pixel shortfall reflows inside the box instead of the
+                // paint escaping it. The text is never shrunk.
+                softWrap: true,
+                overflow: TextOverflow.fade,
               ),
           ],
         );
@@ -156,9 +166,11 @@ class HomeHeader extends StatelessWidget {
                 const Text(
                   _tagline,
                   style: taglineStyle,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
+                  // Own line, full available width. Wrapping is allowed so at
+                  // the largest scales the tagline breaks inside its box rather
+                  // than being clipped or painted outside it. Never shrunk.
+                  softWrap: true,
+                  overflow: TextOverflow.fade,
                 ),
               ],
             ],

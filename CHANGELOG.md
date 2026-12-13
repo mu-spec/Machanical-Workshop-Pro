@@ -1,5 +1,59 @@
 # Changelog
 
+## Phase 01 — Batch 1: remaining 15 failures (2026-12-12)
+
+Minimal, precise corrections only. Static only — not executed. Nothing here is claimed as passing.
+
+### Fixed — production (3 files)
+- **`EmptyProjectsCard` expanded to fill its parent.** `Column` defaults to `MainAxisSize.max`,
+  so the card took whatever height it was offered (600dp under the test surface). Now
+  `MainAxisSize.min`, so it wraps its content under tight, loose *and* unbounded constraints.
+- **`HomeSearchBar` was only partly interactive.** The pill was 48dp tall but only the inner
+  `TextField` had a `GestureDetector`, so the leading icon, the padding above/below it and the
+  trailing region did nothing. The `GestureDetector` (`HitTestBehavior.opaque`) now wraps the
+  whole pill, which carries `ValueKey('home-search-pill')`. The fixed
+  `SizedBox(height: searchHeight)` level was removed so the pill can grow at large text scales;
+  `ConstrainedBox(minHeight: AppSizes.searchMinTouchTarget)` keeps the 48dp appearance. The
+  duplicated inner `GestureDetector` was deleted. Editing, cursor, keyboard, `onSubmitted` and
+  semantics are unchanged.
+- **`HomeHeader` used `TextOverflow.visible`.** Visible paints outside the allocated box, which
+  no geometry assertion can detect. Now `.fade` on the wordmark, with `softWrap: true` on both
+  tagline branches, so text reflows inside its box at large scales instead of escaping it. The
+  wordmark's `maxLines: 2` is retained — the string contains a newline, so it is the exact line
+  count, not a restriction. Nothing is shrunk.
+
+### Fixed — test harness
+- **`TextScaler` was discarded by `MaterialApp`.** A `MediaQuery` wrapped *around* `MaterialApp`
+  is replaced by `MaterialApp`'s own `MediaQuery.fromView` before any route is built, so the
+  150% and 200% cases were laying out at 100%. The scaler is now applied inside `MaterialApp`
+  via `builder`, in both `home_refinements_test.dart` and `app_bottom_nav_test.dart`.
+  `copyWith` preserves size, DPR, padding and viewPadding.
+- **The scale is now asserted, not assumed.** Both suites assert
+  `MediaQuery.textScalerOf(...).scale(1.0)` from inside the tested widget before any layout
+  assertion. The viewport assertion is retained.
+- **Header alignment used `compact: false` at every width.** It now resolves the real
+  `HomeLayoutMetrics` and feeds `compact`, `gutter`, `cardHeight` and `artworkScale` to the
+  widgets, matching production `HomeScreen`. It also mounts a real `TaskCard` — the old test
+  claimed to check card edges but never built one.
+- **Search tests measured the inner `TextField`.** The 61dp reading is correct for the editable
+  region (18 gutter + 14 padding + 20 icon + 9 gap); the requirement is the visible box, so the
+  tests now measure the keyed outer pill.
+- **The leading-icon test could not fail.** It was named for focus behaviour but asserted only
+  that a `TextField` exists. Replaced by four cases — leading icon, upper padding, lower padding,
+  trailing region — each asserting `focusNode.hasFocus`.
+
+### Added
+- Empty card: an unbounded-parent case (`SingleChildScrollView`) and a per-value rhythm case
+  measured from the card's own top edge, so each spacing value fails independently instead of
+  being inferred from an overall height.
+- Header: `RenderParagraph` checks (`didExceedMaxLines`, box contains the painted text) across
+  320/360/390/412 × 100/150/200%, replacing rectangle-only verification.
+
+### Unchanged
+No nav height change, no `AppSpacing` change, no dependency, Gradle, AGP or R8 change, no Material
+migration, no new `ignore:` suppression (count added this round: 0), no test deleted, skipped or
+weakened, no Batch 2. Registered cases: 107 (41 + 38 + 28).
+
 ## Phase 01 — Batch 1: urgent targeted fixes (2026-12-12)
 
 Minimal corrections only. Static verification; not executed.
