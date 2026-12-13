@@ -292,7 +292,10 @@ void main() {
           body.height +
           (action.top - body.bottom) +     // 8dp
           action.height;
-      final double inner = card.height - 22; // minus the 11+11 vertical padding
+      // 22dp of vertical padding (11 + 11) plus the card's 1dp top and 1dp
+      // bottom border, which are drawn inside the box but are not padding and
+      // are not part of any child's height.
+      final double inner = card.height - 24;
       expect(
         inner - content,
         lessThan(1.5),

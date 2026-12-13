@@ -24,6 +24,7 @@ natural height…`). The second was the same guessed number behind a different n
 
 Replaced with a content-derived assertion that holds under either font:
 - card height < viewport height (it never absorbs the space offered);
+- the box's 1dp top and 1dp bottom border are excluded from the content box (`- 24`, not `- 22`);
 - 11dp of padding above the badge and 11dp below the action, measured against the card's own edges;
 - `card.height − 22` must equal the summed height of the measured children and their 6/4/8 gaps to
   within 1.5dp — i.e. **no unused space**, which is the property the 190dp cap was standing in for.

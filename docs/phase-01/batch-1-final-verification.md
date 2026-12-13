@@ -65,10 +65,15 @@ expect(card.bottom - action.bottom, closeTo(11, 1.5));
 final double content = (title.top - badge.top) + title.height
                      + (body.top - title.bottom) + body.height
                      + (action.top - body.bottom) + action.height;
-final double inner = card.height - 22;                // minus 11 + 11
+final double inner = card.height - 24;                // 11 + 11 padding + 1 + 1 border
 expect(inner - content, lessThan(1.5));    // no unused space
 expect(inner - content, greaterThan(-1.5)); // children cannot exceed the card
 ```
+
+The subtrahend is 24, not 22: the card also carries a 1dp top and 1dp bottom
+border, which are painted inside the box but are neither padding nor part of any
+child's measured height. Omitting them left a 2dp surplus that failed the 1.5dp
+tolerance by 0.5dp.
 
 The two-sided surplus check is *stricter* than the cap it replaces: a card that
 expanded to fill would fail it at any font, and so would a card that clipped its
