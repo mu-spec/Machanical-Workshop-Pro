@@ -113,7 +113,7 @@ class HomeHeader extends StatelessWidget {
             ),
             SizedBox(height: compact ? 3 : 4),
             if (inline)
-              Text(
+              const Text(
                 _tagline,
                 style: taglineStyle,
                 maxLines: 1,
@@ -153,7 +153,7 @@ class HomeHeader extends StatelessWidget {
                 // line and is never shrunk; giving it the full width is what
                 // makes that possible at 200%.
                 SizedBox(height: compact ? 5 : 6),
-                Text(
+                const Text(
                   _tagline,
                   style: taglineStyle,
                   maxLines: 1,

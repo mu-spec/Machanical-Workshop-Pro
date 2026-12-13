@@ -82,10 +82,10 @@ Future<void> _pumpFitted(
   tester.view.devicePixelRatio = _dpr;
   tester.view.viewInsets = FakeViewPadding.zero;
   tester.view.padding = FakeViewPadding(
-    bottom: (bottomInset * _dpr).round(),
+    bottom: (bottomInset * _dpr).roundToDouble(),
   );
   tester.view.viewPadding = FakeViewPadding(
-    bottom: (bottomInset * _dpr).round(),
+    bottom: (bottomInset * _dpr).roundToDouble(),
   );
   addTearDown(tester.view.reset);
 
@@ -332,10 +332,16 @@ void main() {
             expect(notif.right, lessThanOrEqualTo(settings.left + 0.5));
 
             final Rect tagRect = tester.getRect(tagline);
-            expect(tagRect.overlaps(notif), isFalse,
-                reason: 'tagline must not cross the notifications action');
-            expect(tagRect.overlaps(settings), isFalse,
-                reason: 'tagline must not cross the settings action');
+            expect(
+              tagRect.overlaps(notif),
+              isFalse,
+              reason: 'tagline must not cross the notifications action',
+            );
+            expect(
+              tagRect.overlaps(settings),
+              isFalse,
+              reason: 'tagline must not cross the settings action',
+            );
 
             // 6. Everything stays on screen.
             expect(notif.left, greaterThanOrEqualTo(-0.5));

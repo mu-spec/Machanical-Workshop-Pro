@@ -1,5 +1,30 @@
 # Changelog
 
+## Phase 01 — Batch 1: urgent targeted fixes (2026-12-12)
+
+Minimal corrections only. Static verification; not executed.
+
+### Fixed
+- **2 compilation errors.** `FakeViewPadding.bottom` is a `double`; `(bottomInset * _dpr).round()`
+  returns an `int`. Changed to `roundToDouble()` at `home_refinements_test.dart:85` and `:88`.
+  Same rounding behaviour.
+- **Infinite recursion in `_pumpHost`.** A regex pass that converted the eight
+  `pumpWidget(_host(...))` call sites to `_pumpHost(...)` also matched the body of `_pumpHost`,
+  making it call itself. It now calls `tester.pumpWidget(_host(...))` followed by `pump()`, keeping
+  the viewport setup, teardown and assertion. `_host` is genuinely used again, which also clears the
+  `unused_element` diagnostic on line 41.
+- **7 analyzer diagnostics**: the two above, `prefer_const_constructors` at
+  `home_header.dart:116`/`:156`, and `require_trailing_commas` at `home_refinements_test.dart:336`
+  and `:338`.
+
+### Audited
+All helpers in both test files scanned for self-reference and indirect cycles: one existed
+(`_pumpHost`), it is fixed, and none remain.
+
+### Unchanged
+No visual change, no production behaviour change, no assertion touched, no test removed or skipped,
+no dependency or Android config change, no suppression added.
+
 ## Phase 01 — Batch 1: verification corrections (2026-12-12)
 
 Static only; not executed. Nothing claimed as passing until the owner runs the suite.

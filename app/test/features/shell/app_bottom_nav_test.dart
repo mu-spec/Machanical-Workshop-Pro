@@ -30,7 +30,12 @@ Future<void> _pumpHost(
   tester.view.physicalSize = Size(width * dpr, 844 * dpr);
   tester.view.devicePixelRatio = dpr;
   addTearDown(tester.view.reset);
-  await _pumpHost(tester, textScale: textScale, width: width, current: current);
+  // Builds the _host() tree. This line previously called _pumpHost itself,
+  // which recursed until the stack overflowed (~6600 frames).
+  await tester.pumpWidget(
+    _host(textScale: textScale, width: width, current: current),
+  );
+  await tester.pump();
   expect(
     tester.view.physicalSize.width / tester.view.devicePixelRatio,
     closeTo(width, 0.5),
