@@ -33,6 +33,7 @@ import '../../features/library/presentation/library_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/search/presentation/global_search_screen.dart';
 import '../../features/placeholder/presentation/not_available_screen.dart';
+import '../../features/settings/presentation/data_storage_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/units_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
@@ -300,14 +301,7 @@ GoRouter _buildRouter({
           path: 'data',
           name: 'settingsData',
           builder: (BuildContext context, GoRouterState state) =>
-              const NotAvailableScreen(
-            title: 'Data & Storage',
-            body: 'Backup and restore are not built yet. Your projects are '
-                'stored on this device and are not sent anywhere. When backup '
-                'arrives it will be a real file you can verify, not a '
-                'scheduled job that claims to have run.',
-            icon: Icons.inventory_2_outlined,
-          ),
+              const DataStorageScreen(),
         ),
         GoRoute(
           path: 'export',

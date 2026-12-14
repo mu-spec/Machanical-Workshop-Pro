@@ -105,9 +105,11 @@ void main() {
       await tester.pumpWidget(_harness(_FakeSettingsRepo()));
       await tester.pumpAndSettle();
 
-      // No row may promise a capability. Each subtitle is a statement of what
-      // does not exist yet.
-      expect(find.text('Backups arrive in a later batch'), findsOneWidget);
+      // Batch 5 implemented Data & Storage, so its subtitle is now the approved
+      // statement of what the row does ("Back up and restore your projects.").
+      // The remaining unbuilt rows still say plainly what is missing — none of
+      // them may promise a capability.
+      expect(find.text('Back up and restore your projects.'), findsOneWidget);
       expect(
         find.text('PDF, drawings and cut plans are not built yet'),
         findsOneWidget,
@@ -142,7 +144,7 @@ void main() {
       );
       expect(
         find.bySemanticsLabel(
-          'Data & Storage. Backups arrive in a later batch',
+          'Data & Storage. Back up and restore your projects.',
         ),
         findsOneWidget,
       );

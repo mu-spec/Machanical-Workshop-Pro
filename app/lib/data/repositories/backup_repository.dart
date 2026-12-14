@@ -92,6 +92,11 @@ enum BackupFailureReason {
 
   /// The file picker or file access failed. Nothing was read.
   fileAccessFailed,
+
+  /// The current data could not be read to build a backup — for example an
+  /// unreadable settings record. Nothing was written: silently omitting a record
+  /// from a backup and calling the file complete would be worse than refusing.
+  backupReadFailed,
 }
 
 /// A parsed and validated backup, ready to restore, with its summary attached.
@@ -160,9 +165,25 @@ class BackupRepository {
   // ── Export ────────────────────────────────────────────────────────────────
 
   /// Builds a complete backup of the current data. Pure read.
+  ///
+  /// TD-011: an unreadable settings record is **not** quietly skipped. If the
+  /// settings row cannot be read, this throws [BackupFailure] with
+  /// [BackupFailureReason.backupReadFailed] and no file is produced — a backup
+  /// that silently omitted the preferences would be a backup that lies about
+  /// being complete, and would later "restore" the user into defaults they never
+  /// chose.
   Future<({Uint8List bytes, BackupSummary summary})> buildBackup() async {
-    final List<ProjectRow> rows = await _db.readAllProjectsForBackup();
-    final AppSettingsRow? settings = await _db.readSettingsRowForBackup();
+    final List<ProjectRow> rows;
+    final AppSettingsRow? settings;
+    try {
+      rows = await _db.readAllProjectsForBackup();
+      settings = await _db.readSettingsRowForBackup();
+    } on Object catch (e) {
+      throw BackupFailure(
+        BackupFailureReason.backupReadFailed,
+        detail: e.toString(),
+      );
+    }
     final DateTime now = DateTime.now().toUtc();
 
     final Map<String, Object?> document = BackupFormat.build(
@@ -320,6 +341,13 @@ class BackupRepository {
       final Uint8List snapshotBytes;
       try {
         snapshotBytes = (await buildBackup()).bytes;
+      } on BackupFailure catch (e) {
+        // The data could not be read to snapshot it — so the replacement must
+        // not happen: there would be nothing to recover from.
+        throw BackupFailure(
+          BackupFailureReason.snapshotWriteFailed,
+          detail: e.detail,
+        );
       } on Object catch (e) {
         throw BackupFailure(
           BackupFailureReason.snapshotWriteFailed,

@@ -43,9 +43,8 @@ class SettingsScreen extends ConsumerWidget {
 
     // The Units row states the live stored value, so the screen cannot claim a
     // system the app is not actually set to.
-    final String unitsSubtitle = system == UnitSystem.metric
-        ? 'Metric (mm, kg)'
-        : 'Imperial (in, lb)';
+    final String unitsSubtitle =
+        system == UnitSystem.metric ? 'Metric (mm, kg)' : 'Imperial (in, lb)';
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -75,7 +74,7 @@ class SettingsScreen extends ConsumerWidget {
                     SettingsRow(
                       icon: Icons.inventory_2_outlined,
                       title: 'Data & Storage',
-                      subtitle: 'Backups arrive in a later batch',
+                      subtitle: 'Back up and restore your projects.',
                       onTap: () => context.push(AppRoutes.settingsData),
                     ),
                     const _RowDivider(),
@@ -141,8 +140,7 @@ class _Header extends StatelessWidget {
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: onBack,
-                    borderRadius:
-                        BorderRadius.circular(AppRadius.thumbWell),
+                    borderRadius: BorderRadius.circular(AppRadius.thumbWell),
                     child: const SizedBox(
                       width: AppSpacing.minTouchTarget,
                       height: AppSpacing.minTouchTarget,
