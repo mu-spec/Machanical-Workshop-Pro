@@ -106,6 +106,28 @@ abstract final class AppSizes {
   static const double contentMaxWidth = 600;
 
   // ── Tools dashboard (Batch 2) ────────────────────────────────────────────
+  //
+  // Vertical rhythm inside a tile (Batch 2 refinement).
+  //
+  // The card is dominated by its artwork slot, which is 54% of the reference
+  // height, so trimming gaps alone cannot deliver the approved 10-15% and still
+  // leaves the cards looking airy. The refinement pairs a small padding/gap
+  // reduction with a *uniform* reduction of the artwork frame, which keeps the
+  // six tiles in the same optical relationship to each other because every one
+  // moves by the same factor. Nothing is resampled: the frame shrinks by 13%,
+  // the 256px sources then render at 0.29 native scale instead of 0.33, and
+  // `FilterQuality.high` has *more* headroom than before, not less.
+
+  /// Padding above the artwork and below the descriptor. Was 12. 10dp is still
+  /// clear of the 18dp card radius, so nothing crowds the corner curve.
+  static const double toolTilePadV = 10;
+
+  /// Gap between the artwork slot and the module name. Was 8.
+  static const double toolTileArtGap = 6;
+
+  /// Gap between the module name and its descriptor. Was 3. The two lines are
+  /// one block, so this stays small enough to read as a unit.
+  static const double toolTileNameGap = 2;
 
   /// The box each Tools tile artwork is fitted into at the 390dp reference
   /// width. This is a *frame*, and every file is a square with the subject
@@ -113,20 +135,33 @@ abstract final class AppSizes {
   /// [ToolModule.artworkScale] gives equal apparent weight. Using a shared frame
   /// *without* the multiplier is what makes one subject read heavier than its
   /// neighbours.
-  static const double toolArtwork = 92;
+  ///
+  /// Refined from 92 to 80 so the cards are 10.8% more compact. The artwork
+  /// *files* and every optical multiplier are unchanged, so the visual balance
+  /// between the six illustrations is preserved exactly.
+  static const double toolArtwork = 80;
 
   /// Largest optical multiplier in [ToolModule.all] (3D Viewer, 1.097). The row
   /// reserves `toolArtwork * this`, so the tallest artwork fits without the two
   /// columns disagreeing about height.
   static const double toolArtworkMaxScale = 1.10;
 
-  /// Compact-width artwork frame (320dp).
-  static const double toolArtworkCompact = 78;
+  /// Compact-width artwork frame (320dp). Refined from 78 to 68 in proportion
+  /// with [toolArtwork], so the compact layout is the same design at a smaller
+  /// width rather than a second design.
+  static const double toolArtworkCompact = 68;
 
   /// Minimum tile height at the reference width. A minimum, not a fixed value:
   /// the tile grows instead of clipping when text scales up.
-  static const double toolTileHeight = 172;
-  static const double toolTileHeightCompact = 160;
+  ///
+  /// Refined 172 -> 158 in step with the 10.8% spacing reduction. This matters
+  /// more than it looks: the refined two-line card is naturally 166.6dp, so the
+  /// old 172dp floor would have *bound* and the whole refinement would have been
+  /// invisible on a device while every spacing token still read as changed. 158
+  /// sits just under the natural height, so the tile is content-driven and this
+  /// value only guarantees a sane minimum for a short one-line tile.
+  static const double toolTileHeight = 158;
+  static const double toolTileHeightCompact = 146;
 
   /// Extra height added per 1.0 of text scale, so a two-line descriptor at 200%
   /// keeps its full line height.

@@ -27,6 +27,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_system_ui.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../home/domain/home_section.dart';
 
@@ -76,9 +77,16 @@ class AppBottomNav extends StatelessWidget {
     //     whole grew by the inset.
     // Two boxes make the contract explicit and testable: the inner SizedBox is
     // always exactly the approved navigation content height and never sees the
-    // inset; the outer Container adds the inset exactly once, and its colour
-    // continues the bar's own surface so the inset region is not a different
-    // shade from the bar above it.
+    // inset; the outer Container adds the inset exactly once.
+    //
+    // The inset region is painted with [appNavigationBarColor] rather than the
+    // bar's own surface50. Under enforced edge-to-edge (Android 15+) the platform
+    // ignores `systemNavigationBarColor` and lets whatever the app paints show
+    // through, so this colour IS the three-button strip on a modern device. Using
+    // a slightly deeper tone than the bar gives that control strip a defined
+    // surface instead of letting it dissolve into the page behind the buttons,
+    // and it matches `systemNavigationBarColor` exactly, so the strip looks the
+    // same whichever path the platform takes.
     return Container(
       // Stable handles for the two boxes that must be measured independently:
       // the outer one carries the system inset exactly once, the inner one is
@@ -87,7 +95,20 @@ class AppBottomNav extends StatelessWidget {
       // and AnimatedContainers from inside the tabs.
       key: const ValueKey<String>('nav-bar-inset-box'),
       padding: EdgeInsets.only(bottom: bottomInset),
-      color: AppColors.surface50,
+      color: appNavigationBarColor,
+      // No inset (gesture navigation, or a device that reports none) means no
+      // separate strip to delineate, so the hairline would only add a stray line
+      // under the bar. Draw it only when there is a region to separate.
+      foregroundDecoration: bottomInset > 0
+          ? const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: appNavigationBarDividerColor,
+                  width: 0.5,
+                ),
+              ),
+            )
+          : null,
       child: SizedBox(
         key: const ValueKey<String>('nav-bar-content-box'),
         height: barHeight,

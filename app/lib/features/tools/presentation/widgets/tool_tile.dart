@@ -91,19 +91,35 @@ class ToolTile extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: minHeight),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-                // The row stretches both tiles to the taller one, so content is
-                // centred inside the extra space instead of sitting at the top.
+                padding: const EdgeInsets.fromLTRB(
+                  10,
+                  AppSpacing.toolTilePadV,
+                  10,
+                  AppSpacing.toolTilePadV,
+                ),
+                // TOP-aligned, not centred. The row stretches both tiles to the
+                // taller one, and the six descriptors do not all wrap to the
+                // same number of lines: at 390dp "Flat patterns · transitions"
+                // fits on one line while "Grades · density · strength" needs
+                // two. Centring the block meant a two-line tile pushed its name
+                // about 8dp higher than its one-line partner, so Materials
+                // Library's title and descriptor sat visibly above 3D Viewer's
+                // in the same row. Anchoring to the top gives every tile in a
+                // row one title baseline and one descriptor baseline; the
+                // leftover height falls below the copy, where there is nothing
+                // to misalign.
+                //
                 // `heightFactor: 1` keeps this safe if the tile is ever mounted
                 // with an unbounded height: it then shrinks to its content.
                 child: Align(
-                  alignment: Alignment.center,
+                  alignment: Alignment.topCenter,
                   heightFactor: 1,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.start,
                     children: <Widget>[
                       _Artwork(module: module, size: artworkSize),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.toolTileArtGap),
                       // No maxLines and no ellipsis on either line, deliberately.
                       // The owner required descriptors to stay readable at
                       // increased text sizes, and an ellipsis is the opposite of
@@ -118,7 +134,7 @@ class ToolTile extends StatelessWidget {
                             : AppTypography.toolTileTitle,
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: AppSpacing.toolTileNameGap),
                       Text(
                         module.descriptor,
                         style: AppTypography.toolTileDescriptor,

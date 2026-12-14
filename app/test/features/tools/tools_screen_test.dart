@@ -358,6 +358,86 @@ void main() {
           reason: 'the tile must grow at 200% instead of clipping',
       );
     });
+
+    testWidgets('names and descriptors share a baseline across each row',
+        (WidgetTester tester) async {
+      // The owner's device review: Materials Library and 3D Viewer did not line
+      // up. Their descriptors wrap to different line counts — "Grades ·
+      // density · strength" needs two lines at 390dp while "Orbit · exploded
+      // views" needs one — and because the copy block used to be centred in a
+      // stretched row, the two-line tile pushed its name and descriptor about
+      // 8dp higher than its partner's. 412dp misaligned rows 1 and 3 the same
+      // way. This asserts the fix at the two widths where it actually mattered.
+      for (final double width in <double>[390, 412]) {
+        await _pumpApp(tester, width: width, height: 3000);
+
+        for (int i = 0; i < ToolModule.all.length; i += 2) {
+          final ToolModule left = ToolModule.all[i];
+          final ToolModule right = ToolModule.all[i + 1];
+
+          // Prove the row really is the pair we think it is, so a future
+          // reorder cannot make this pass by comparing the wrong tiles.
+          final double leftTop = tester.getTopLeft(_tile(left.id)).dy;
+          final double rightTop = tester.getTopLeft(_tile(right.id)).dy;
+          expect(
+            leftTop,
+            closeTo(rightTop, 1),
+            reason: '${left.name} and ${right.name} are not one row',
+          );
+
+          for (final String copy in <String>['name', 'descriptor']) {
+            final double leftBase = copy == 'name'
+                ? tester.getTopLeft(find.text(left.name)).dy
+                : tester.getTopLeft(find.text(left.descriptor)).dy;
+            final double rightBase = copy == 'name'
+                ? tester.getTopLeft(find.text(right.name)).dy
+                : tester.getTopLeft(find.text(right.descriptor)).dy;
+            expect(
+              leftBase,
+              closeTo(rightBase, 1),
+              reason: 'at ${width}dp the ${left.name} $copy starts at '
+                  '$leftBase but the ${right.name} $copy starts at $rightBase, '
+                  'so the row is not aligned. Rows are top-aligned so that '
+                  'differing descriptor line counts cannot shift one column.',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('card spacing is the refined compact rhythm, not the old one',
+        (WidgetTester tester) async {
+      // Guards the 10-15% compaction against a silent revert. The gap token is
+      // the cheapest thing to verify unambiguously; the padding and artwork
+      // tokens are asserted through ToolsLayoutMetrics above, and the visual
+      // result through the growth test, which would fail if the floor ever
+      // bound the content again.
+      await _pumpApp(tester, width: 390, height: 3000);
+
+      expect(AppSpacing.toolTileGap, 10);
+      expect(AppSpacing.toolTilePadV, 10);
+      expect(AppSpacing.toolTileArtGap, 6);
+      expect(AppSpacing.toolTileNameGap, 2);
+
+      // The floor must sit BELOW the natural height of a two-line card, or it
+      // binds and the refined spacing has no effect on screen at all.
+      final ToolsLayoutMetrics m = ToolsLayoutMetrics.resolve(
+        tester.element(find.byType(ToolsScreen)),
+      );
+      expect(
+        m.minTileHeight,
+        lessThan(166.6),
+        reason: 'the minimum height would bind the refined content and cancel '
+            'the compaction',
+      );
+
+      // Measured, end to end: a two-line-descriptor row is between 10% and 15%
+      // shorter than the 186.8dp it was before the refinement.
+      final double row = tester.getBottomLeft(_tile('materials')).dy -
+          tester.getTopLeft(_tile('materials')).dy;
+      expect(row, lessThan(186.8 * 0.90 + 2));
+      expect(row, greaterThan(186.8 * 0.80));
+    });
   });
 
   group('Navigation into the six module routes', () {

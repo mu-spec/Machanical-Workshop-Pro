@@ -35,11 +35,31 @@ import 'package:flutter/services.dart';
 /// colour may be ignored by the platform and the app's own painted inset shows
 /// through instead — [AppBottomNav] paints that region with the same surface
 /// colour, so either path lands on a light bar.
+/// Colour painted behind the three-button navigation controls.
+///
+/// One step below [AppColors.surface50] (the bar's own base) so the control
+/// strip is a distinct surface instead of fading into the app above it, and the
+/// same colour the shell paints into the inset under edge-to-edge. Identical in
+/// both paths, so the strip cannot change shade depending on whether the
+/// platform honours the colour.
+const Color appNavigationBarColor = Color(0xFFEDF2F9);
+
+/// Divider above the navigation controls.
+///
+/// Darkened from #DCE4EE, which was only 1.23:1 against the bar and read as
+/// nothing at all on a physical device. [AppColors.borderStrong] gives the strip
+/// a defined top edge at roughly 1.8:1, which is what makes the buttons look
+/// like they sit on a surface rather than floating on the page.
+const Color appNavigationBarDividerColor = Color(0xFFC7D3E2);
+
 const SystemUiOverlayStyle appSystemUiOverlayStyle = SystemUiOverlayStyle(
   statusBarColor: Color(0x00000000),
   statusBarIconBrightness: Brightness.dark,
   statusBarBrightness: Brightness.light,
-  systemNavigationBarColor: Color(0xFFF9FAFD),
-  systemNavigationBarDividerColor: Color(0xFFDCE4EE),
+  systemNavigationBarColor: appNavigationBarColor,
+  systemNavigationBarDividerColor: appNavigationBarDividerColor,
+  // Near-black, not grey: at 20:1 against the bar the controls are already far
+  // past WCAG AAA. The contrast that was missing was in the *surface*, above,
+  // not in the icons.
   systemNavigationBarIconBrightness: Brightness.dark,
 );
