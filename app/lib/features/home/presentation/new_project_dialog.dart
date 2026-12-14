@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../projects/domain/project_name.dart';
 
 /// Shows the dialog and resolves to the entered name, or null if cancelled.
 Future<String?> showNewProjectDialog(BuildContext context) {
@@ -34,14 +35,25 @@ class _NewProjectDialog extends StatefulWidget {
 
 class _NewProjectDialogState extends State<_NewProjectDialog> {
   final TextEditingController _controller = TextEditingController();
-  bool _valid = false;
+
+  /// The live validation result. Same rule set as the Projects dashboard's
+  /// full-screen create route, because both read [ProjectName]; the two entry
+  /// points must not disagree about what a valid name is.
+  ProjectNameValidation _validation =
+      const ProjectNameValidation.invalid(ProjectNameIssue.empty);
+
+  bool _touched = false;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(() {
-      final bool nowValid = _controller.text.trim().isNotEmpty;
-      if (nowValid != _valid) setState(() => _valid = nowValid);
+      final ProjectNameValidation next =
+          ProjectName.validate(_controller.text);
+      if (next.isValid != _validation.isValid ||
+          next.message != _validation.message) {
+        setState(() => _validation = next);
+      }
     });
   }
 
@@ -74,8 +86,13 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.done,
             maxLength: 120,
+            onChanged: (_) {
+              if (!_touched) setState(() => _touched = true);
+            },
             onSubmitted: (_) {
-              if (_valid) Navigator.of(context).pop(_controller.text);
+              if (_validation.isValid) {
+                Navigator.of(context).pop(_validation.value);
+              }
             },
             decoration: InputDecoration(
               labelText: 'Project name',
@@ -96,6 +113,12 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
               ),
             ),
           ),
+          // Shown only after the field has been touched, so the dialog does not
+          // open already shouting at the user.
+          if (_touched && !_validation.isValid) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(_validation.message, style: AppTypography.fieldError),
+          ],
         ],
       ),
       actions: <Widget>[
@@ -108,8 +131,8 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _valid
-              ? () => Navigator.of(context).pop(_controller.text)
+          onPressed: _validation.isValid
+              ? () => Navigator.of(context).pop(_validation.value)
               : null,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.blue600,

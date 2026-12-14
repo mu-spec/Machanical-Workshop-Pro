@@ -266,6 +266,102 @@ abstract final class AppTypography {
   );
 
   /// Dashboard section heading, e.g. "Six tools". Matches [sectionTitle].
+  // ── Batch 3: Projects ─────────────────────────────────────────────────────
+  //
+  // Additions only. Sizes come from the reference app bar, Design_System input
+  // rules and the C008 StatusChip spec, as listed in
+  // projects-design.html section 11.
+
+  /// App-bar title on a pushed screen ("Projects", a project name).
+  static const TextStyle pageTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 21.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    color: AppColors.navy900,
+  );
+
+  /// Subtitle under the app-bar title ("Manage your workshop jobs").
+  static const TextStyle pageSubtitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.05,
+    color: AppColors.ink500,
+  );
+
+  /// Text inside a filled text field.
+  static const TextStyle fieldValue = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.1,
+    color: AppColors.navy900,
+  );
+
+  /// Label above or inside a text field.
+  static const TextStyle fieldLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.1,
+    color: AppColors.ink600,
+  );
+
+  /// Inline validation message under a field. Small but never below the
+  /// readable floor, and paired with an icon and a live region so colour is not
+  /// the only signal.
+  static const TextStyle fieldError = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w700,
+    height: 1.35,
+    color: AppColors.danger,
+  );
+
+  /// StatusChip label (C008).
+  static const TextStyle statusChip = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 10.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.1,
+  );
+
+  /// Segmented-control segment label (C007).
+  static const TextStyle segment = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.1,
+  );
+
+  /// Detail-row label on the project detail card ("Name", "Created").
+  static const TextStyle detailLabel = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.05,
+    color: AppColors.ink500,
+  );
+
+  /// Detail-row value.
+  static const TextStyle detailValue = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.15,
+    color: AppColors.navy900,
+  );
+
+  /// Section heading inside a card ("Project record").
+  static const TextStyle cardHeading = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.1,
+    color: AppColors.navy900,
+  );
+
   static const TextStyle toolsSectionTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 17,

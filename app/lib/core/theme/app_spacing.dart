@@ -189,4 +189,23 @@ abstract final class AppSizes {
   /// Width of the hairline rule above the "Planned capabilities" block on a
   /// module screen.
   static const double moduleRuleWidth = 44;
+
+  // ── Batch 3: Projects ─────────────────────────────────────────────────────
+  // Dimensions measured off the reference screens at the 390dp authored width.
+
+  /// Project row thumbnail well (C011).
+  static const double projectThumb = 76;
+
+  /// Height of the segmented control and of the status chip.
+  static const double segmentHeight = 38;
+  static const double statusChipHeight = 22;
+
+  /// Overflow (kebab) tap target on a project row.
+  static const double rowActionTarget = 48;
+
+  /// Floating create button.
+  static const double createFab = 56;
+
+  /// Height of a project detail row.
+  static const double detailRowHeight = 46;
 }

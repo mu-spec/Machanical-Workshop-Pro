@@ -12,6 +12,7 @@ library;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/projects/domain/project_name.dart' show ProjectDateBands;
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -63,6 +64,106 @@ class AppDatabase extends _$AppDatabase {
         .watch();
   }
 
+  /// One live project by id, or null when it does not exist or is deleted.
+  ///
+  /// `watchSingleOrNull` rather than `watchSingle`: a project deleted in another
+  /// tab, or a stale deep link, must yield null for the details screen to say so
+  /// honestly. Throwing would turn a normal race into a crash.
+  Stream<ProjectRow?> watchProjectById(String id) {
+    return (select(projects)
+          ..where((ProjectsTable t) => t.id.equals(id) & t.deletedAt.isNull()))
+        .watchSingleOrNull();
+  }
+
+  /// Live projects for the Projects dashboard: filtered, sorted and searched in
+  /// SQL rather than in Dart.
+  ///
+  /// Doing it here matters for a real workshop database: a shop with a few
+  /// hundred jobs should not load every row to show today's, and `LIKE` on an
+  /// indexed text column is cheaper than filtering a materialised list.
+  ///
+  /// [sort] and [filter] are plain enums declared beside the repository rather
+  /// than Drift-specific values, so the domain never depends on the query
+  /// builder. Defaults reproduce [watchRecentProjects] exactly, which is why
+  /// Home's behaviour cannot drift when this screen adds options.
+  Stream<List<ProjectRow>> watchProjectList({
+    ProjectSort sort = ProjectSort.modifiedDesc,
+    ProjectFilter filter = ProjectFilter.all,
+    String search = '',
+    required DateTime now,
+  }) {
+    // One definition of the bands, shared with the row chips and the tests.
+    // Duplicating "six days ago" here is how a filter and its label drift apart.
+    final DateTime startOfToday = ProjectDateBands.startOfToday(now);
+    final DateTime startOfWeek = ProjectDateBands.startOfWeek(now);
+
+    return (select(projects)..where((ProjectsTable t) {
+          Expression<bool> live = t.deletedAt.isNull();
+
+          // Mutually exclusive date bands, in the user's local timezone: the
+          // boundaries are built from local date components, so a job saved at
+          // 23:50 yesterday is "Older" at 00:10 today whatever the UTC offset.
+          switch (filter) {
+            case ProjectFilter.all:
+              break;
+            case ProjectFilter.today:
+              live = live & t.updatedAt.isBiggerOrEqualValue(startOfToday);
+            case ProjectFilter.thisWeek:
+              live = live &
+                  t.updatedAt.isBiggerOrEqualValue(startOfWeek) &
+                  t.updatedAt.isSmallerThanValue(startOfToday);
+            case ProjectFilter.older:
+              live = live & t.updatedAt.isSmallerThanValue(startOfWeek);
+          }
+
+          final String term = search.trim();
+          if (term.isNotEmpty) {
+            // Case-insensitive substring match on the name only. `LIKE` in
+            // SQLite is case-insensitive for ASCII by default, which covers the
+            // project names this app accepts; the ESCAPE clause keeps a literal
+            // % or _ in a name from turning into a wildcard.
+            live = live &
+                // A single backslash as the LIKE escape character, named so
+                // the intent is clear rather than a lone r'\\' in an argument.
+                t.name.like('%${_escapeLike(term)}%', escapeChar: _likeEscape);
+          }
+          return live;
+        })
+          ..orderBy(<OrderClauseGenerator<ProjectsTable>>[
+            (ProjectsTable t) {
+              switch (sort) {
+                case ProjectSort.modifiedDesc:
+                  return OrderingTerm(
+                    expression: t.updatedAt,
+                    mode: OrderingMode.desc,
+                  );
+                case ProjectSort.createdDesc:
+                  return OrderingTerm(
+                    expression: t.createdAt,
+                    mode: OrderingMode.desc,
+                  );
+                case ProjectSort.nameAsc:
+                  // Collate.noCase so "duct" sorts beside "Duct" rather than
+                  // after every capitalised name. Collate is drift's own class
+                  // (expressions/text.dart), and `collate` is a method on
+                  // Expression<String>, not a constructor wrapper.
+                  return OrderingTerm(
+                    expression: t.name.collate(Collate.noCase),
+                    mode: OrderingMode.asc,
+                  );
+              }
+            },
+            // A stable tiebreak, so two projects saved in the same second never
+            // swap places between rebuilds. Without it a list can visibly
+            // reorder on an unrelated rebuild, which reads as a bug.
+            (ProjectsTable t) => OrderingTerm(
+                  expression: t.createdAt,
+                  mode: OrderingMode.desc,
+                ),
+          ]))
+        .watch();
+  }
+
   /// Total live project count, for the section header and empty state.
   Stream<int> watchProjectCount() {
     final Expression<int> count = projects.id.count();
@@ -72,6 +173,40 @@ class AppDatabase extends _$AppDatabase {
         .map((TypedResult row) => row.read(count) ?? 0)
         .watchSingle();
   }
+}
+
+/// The escape character used by [_escapeLike]. Backslash, as SQLite documents.
+const String _likeEscape = '\\';
+
+/// Escapes the SQL `LIKE` wildcards so a project literally named "50% jig"
+/// matches only itself.
+String _escapeLike(String value) => value
+    .replaceAll(r'\', r'\\')
+    .replaceAll('%', r'\%')
+    .replaceAll('_', r'\_');
+
+/// Sort orders offered by the Projects dashboard.
+///
+/// Ordering by last modification is the default and was the pre-Batch-3
+/// behaviour of Recent Projects, so the existing screen is unchanged.
+enum ProjectSort {
+  modifiedDesc,
+  createdDesc,
+  nameAsc,
+}
+
+/// Date bands offered by the Projects dashboard.
+///
+/// These replace the reference's Active / Draft / Completed segments, which
+/// cannot be implemented without a `status` column that this phase's frozen
+/// schema does not have. The bands are mutually exclusive and cover every live
+/// project exactly once, so no project can be hidden by a filter and none
+/// appears in two.
+enum ProjectFilter {
+  all,
+  today,
+  thisWeek,
+  older,
 }
 
 QueryExecutor _openConnection() {

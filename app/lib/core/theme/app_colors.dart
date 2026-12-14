@@ -66,4 +66,34 @@ abstract final class AppColors {
 
   /// Shadow tint used under cards and the nav bar.
   static const Color shadowNavy = Color(0xBF02204A);
+
+  // ── Batch 3: Projects ─────────────────────────────────────────────────────
+  //
+  // Additions only; nothing above changed. Values are taken from
+  // docs/final-design/projects/projects-design.html section 11, which sourced
+  // them from Master_Visual_Design.html (.chip, .chip.ready, .chip.draft,
+  // .danger, .notice.err).
+  //
+  // The three chip palettes are the reference's own status colours. Batch 3
+  // fills them from real timestamp data because the schema has no status
+  // column; the colours and geometry are the approved ones, and when Phase 06
+  // adds genuine status these palettes are already the right ones.
+
+  /// Info chip - the reference's "In Progress" pill.
+  static const Color statusInfoBg = Color(0xFFE4EEFC);
+  static const Color statusInfoFg = Color(0xFF0B4F9E);
+
+  /// Success chip - the reference's "Completed" pill.
+  static const Color statusSuccessBg = Color(0xFFDDF3E4);
+  static const Color statusSuccessFg = Color(0xFF1B7A45);
+
+  /// Warning chip - the reference's "Draft" pill.
+  static const Color statusWarningBg = Color(0xFFFBEEDF);
+  static const Color statusWarningFg = Color(0xFF8A5320);
+
+  /// Destructive action and its surfaces. The reference's own danger red, not a
+  /// generic Material error colour.
+  static const Color danger = Color(0xFFB42318);
+  static const Color dangerBg = Color(0xFFFFF0EF);
+  static const Color dangerLine = Color(0xFFEFC8C5);
 }

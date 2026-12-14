@@ -53,6 +53,23 @@ abstract final class AppRoutes {
   static const String toolMaterials = '/tools/materials-library';
   static const String toolViewer3d = '/tools/3d-viewer';
 
+  // ── Batch 3: Projects ─────────────────────────────────────────────────────
+  //
+  // The dashboard reuses the Batch 1 path, so an existing bookmark to
+  // `/projects` now opens the real screen instead of the placeholder. The three
+  // child routes are new paths beneath it; the id is a path parameter, so a
+  // project's URL is stable and can be linked later.
+
+  static const String projectCreate = '$projects/new';
+  static const String projectDetail = '$projects/:id';
+  static const String projectEdit = '$projects/:id/edit';
+
+  /// Absolute detail path for a project id.
+  static String projectDetailPath(String id) => '$projects/$id';
+
+  /// Absolute edit path for a project id.
+  static String projectEditPath(String id) => '$projects/$id/edit';
+
   // ── Still reserved, still unregistered ────────────────────────────────────
   //
   // Nothing navigates to these and no screen is registered for them, so they

@@ -25,6 +25,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/projects/presentation/project_detail_screen.dart';
+import '../../features/projects/presentation/project_form_screen.dart';
+import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/placeholder/presentation/not_available_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/tools/domain/tool_module.dart';
@@ -77,17 +80,45 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
               ),
           ],
         ),
+        // Batch 3 replaces the placeholder with the real dashboard, and adds the
+        // create, detail and rename routes beneath it. All four live inside the
+        // ShellRoute because the shell maps `/projects*` to
+        // HomeSection.projects, so the bottom bar keeps Projects highlighted on
+        // every screen in this section, as the reference shows.
         GoRoute(
           path: AppRoutes.projects,
           name: 'projects',
           builder: (BuildContext context, GoRouterState state) =>
-              const NotAvailableScreen(
-            title: 'Projects',
-            body: 'The full project browser, part lists and cut plans arrive '
-                'in a later batch. Projects you create from Home are already '
-                'saved locally and are listed there.',
-            icon: Icons.folder_outlined,
-          ),
+              const ProjectsScreen(),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'new',
+              name: 'projectCreate',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const ProjectFormScreen(),
+            ),
+            GoRoute(
+              path: ':id',
+              name: 'projectDetail',
+              builder: (BuildContext context, GoRouterState state) =>
+                  ProjectDetailScreen(
+                projectId: state.pathParameters['id'] ?? '',
+              ),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'edit',
+                  name: 'projectEdit',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      ProjectFormScreen(
+                    // The id, not a hydrated object: this route is addressable
+                    // by URL, so the screen loads the row itself and can say
+                    // honestly that a deleted project no longer exists.
+                    existingId: state.pathParameters['id'],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         GoRoute(
           path: AppRoutes.library,

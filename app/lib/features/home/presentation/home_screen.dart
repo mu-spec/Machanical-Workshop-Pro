@@ -27,6 +27,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/layout_metrics.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../projects/application/project_actions.dart';
 import '../domain/project.dart';
 import '../domain/task_card_data.dart';
 import 'new_project_dialog.dart';
@@ -40,8 +41,28 @@ class HomeScreen extends ConsumerWidget {
 
   Future<void> _createProject(BuildContext context, WidgetRef ref) async {
     final String? name = await showNewProjectDialog(context);
-    if (name == null || name.trim().isEmpty) return;
-    await ref.read(projectRepositoryProvider).create(name);
+    if (name == null) return;
+
+    // Batch 3: both create entry points go through ProjectActions, so the rule
+    // for a valid name, the trimming, and the error handling are the same
+    // object on Home and on the Projects dashboard. Home used to call the
+    // repository directly; that was a second, silently divergent write path.
+    final ProjectWriteResult result =
+        await ref.read(projectActionsProvider).create(name);
+    if (!context.mounted) return;
+
+    if (result is ProjectWriteFailed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('The project could not be saved. Please try again.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+    // A rejection cannot happen here: the dialog only returns a validated name.
+    // If it ever did, the dialog's own field would have to show it, so the
+    // correct behaviour is to do nothing rather than fail silently in a snackbar
+    // that has already been dismissed.
   }
 
   void _openTask(BuildContext context, TaskCardData data) {
@@ -95,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
                       child: RecentProjectsSection(
                         onCreateProject: () => _createProject(context, ref),
                         onOpenProject: (Project p) => _openProject(context, p),
-                        onViewAll: () => context.goNamed('projects'),
+                        onViewAll: () => context.pushNamed('projects'),
                       ),
                     ),
                   ],
@@ -109,23 +130,15 @@ class HomeScreen extends ConsumerWidget {
   }
 
   void _openProject(BuildContext context, Project project) {
-    // Projects are creatable but not yet editable — the editor is a later
-    // batch. Saying so is honest; opening a fake editor would not be.
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text(project.name),
-        content: const Text(
-          'This project is saved on your device. Opening and editing its parts, '
-          'cut plans and quotes arrives with the Projects batch.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+    // Batch 3: a project row in Recent Projects now opens the real details
+    // screen. The placeholder dialog that said "arrives with the Projects
+    // batch" is gone because the Projects batch arrived.
+    //
+    // `pushNamed` rather than `goNamed`, so Back returns to Home with its scroll
+    // position intact instead of rebuilding the shell at the dashboard.
+    context.pushNamed(
+      'projectDetail',
+      pathParameters: <String, String>{'id': project.id},
     );
   }
 

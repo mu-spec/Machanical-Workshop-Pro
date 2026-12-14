@@ -12,6 +12,19 @@ actually implemented the Class.member check - it only appeared to.
 
 CHANGELOG
 
+v3.2 (current)
+  + RAW STRINGS. r'...' treats backslash as a literal character, so the lexer
+        must not process escapes inside one. Missing this made r'\\' swallow
+        the following character - the closing paren of
+        `t.name.like(..., escapeChar: r'\\')` - which produced a false
+        UNCLOSED on app_database.dart as soon as that call existed.
+  + MULTI-LINE DIRECTIVES. An import can wrap over several lines, and a
+        continuation (`    show X;`) is still part of it. v3.0 flagged a
+        wrapped show clause as a "directive after declaration", which is a
+        false positive on ordinary formatting.
+  Both were found by running the checks against real new code rather than
+  trusting that a clean report meant the code was clean.
+
 v3 (current)
   + [2] DIRECTIVE PLACEMENT. A `library;` / `import` / `part` / `export`
         appearing after the first declaration is a hard compile error. This
@@ -99,10 +112,17 @@ def lex(src):
                     out.append('\n' if src[i] == '\n' else ' ')
                     i += 1
             continue
+        # Raw strings: r'...' and r"..." treat backslash as a LITERAL character,
+        # so no escape processing applies. Missing this made r'\\' swallow the
+        # following character - which was the closing paren of
+        # t.name.like(..., escapeChar: r'\\'), producing a false UNCLOSED on
+        # app_database.dart the moment that call existed.
+        raw = False
         if c in 'rR' and i + 1 < n and src[i + 1] in '\'"':
             out.append(' ')
             i += 1
             c = src[i]
+            raw = True
         if c in '\'"':
             q = c
             tri = src[i:i + 3] == q * 3
@@ -113,10 +133,14 @@ def lex(src):
                 out.append(' ')
                 i += 1
             while i < n:
-                if src[i] == '\\':
+                if not raw and src[i] == '\\':
                     out.extend('  ')
                     i += 2
                     continue
+                if raw and src[i] == q:
+                    out.append(' ')
+                    i += 1
+                    break
                 if tri and src[i:i + 3] == q * 3:
                     i += 3
                     out.extend('   ')
@@ -254,24 +278,45 @@ def check_directives(path, src):
     m = lex(src)
 
     first_decl = None
+    continued = False
     for idx, line in enumerate(lines, 1):
         stripped = line.strip()
         if not stripped or stripped.startswith('//') or stripped.startswith('///'):
             continue
-        if DIRECTIVE.match(stripped) or stripped.startswith('@'):
+        if continued:
+            continued = not stripped.endswith(';')
+            continue
+        if DIRECTIVE.match(stripped):
+            continued = not stripped.endswith(';')
+            continue
+        if stripped.startswith('@'):
             continue
         first_decl = idx
         break
     if first_decl is None:
         return problems
 
+    # An import can be wrapped over several lines, and a wrapped continuation
+    # (`    show X;`, `    as y;`) is still part of the directive. Tracking this
+    # is the difference between a real check and one that false-positives on
+    # ordinary formatting: the first version flagged a wrapped `show` clause as a
+    # directive after declarations.
+    in_directive = False
     for idx, line in enumerate(lines, 1):
-        if idx < first_decl:
+        stripped = line.strip()
+        if DIRECTIVE.match(stripped):
+            in_directive = not stripped.endswith(';')
+            if idx >= first_decl:
+                problems.append((path, idx, 'directive after declaration',
+                                 'line %d - first declaration is at line %d'
+                                 % (idx, first_decl)))
             continue
-        if DIRECTIVE.match(line.strip()):
-            problems.append((path, idx, 'directive after declaration',
-                             'line %d - first declaration is at line %d'
-                             % (idx, first_decl)))
+        if in_directive:
+            if stripped.endswith(';'):
+                in_directive = False
+            continue
+        if idx >= first_decl and stripped and not stripped.startswith('//'):
+            continue
 
     libs = [i for i, l in enumerate(lines, 1) if l.strip() == 'library;'
             or l.strip().startswith('library ')]
