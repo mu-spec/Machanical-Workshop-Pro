@@ -166,7 +166,7 @@ class _WorkspaceHero extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
+                const Positioned(
                   left: AppSpacing.lg,
                   bottom: AppSpacing.md,
                   child: Text(
@@ -293,15 +293,15 @@ class _OfflineNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        const Icon(
+        Icon(
           Icons.verified_user_outlined,
           size: 16,
           color: AppColors.ink500,
         ),
-        const SizedBox(width: AppSpacing.sm),
+        SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(
             'No account required - Offline-first',

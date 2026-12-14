@@ -93,9 +93,7 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
     super.didChangeDependencies();
     // Only needed in Settings mode, where the live value arrives from the stream
     // after the first frame. Guarded so it cannot overwrite a user's tap.
-    if (_selected == null) {
-      _selected = ref.read(unitSystemProvider);
-    }
+    _selected ??= ref.read(unitSystemProvider);
   }
 
   Future<void> _select(UnitSystem system) async {
@@ -158,7 +156,7 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
       children: <Widget>[
         const EquivalentLengthDiagram(),
         const SizedBox(height: AppSpacing.xl),
-        Text(
+        const Text(
           'DEFAULT MEASUREMENT SYSTEM',
           style: AppTypography.fieldSectionLabel,
         ),
@@ -173,7 +171,7 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
           const SizedBox(height: AppSpacing.md),
         ],
         const SizedBox(height: AppSpacing.sm),
-        _Info(),
+        const _Info(),
         if (_failure != null) ...<Widget>[
           const SizedBox(height: AppSpacing.md),
           Semantics(
@@ -246,9 +244,9 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.xs),
-                    Expanded(
+                    const Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 10),
+                        padding: EdgeInsets.only(top: 10),
                         child: Text('Units', style: AppTypography.pageTitle),
                       ),
                     ),
@@ -280,15 +278,15 @@ class _Info extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const Icon(
+        Icon(
           Icons.info_outline_rounded,
           size: 18,
           color: AppColors.ink500,
         ),
-        const SizedBox(width: AppSpacing.smm),
+        SizedBox(width: AppSpacing.smm),
         Expanded(
           child: Text(
             'You can change this anytime in Settings. Measurements always show '

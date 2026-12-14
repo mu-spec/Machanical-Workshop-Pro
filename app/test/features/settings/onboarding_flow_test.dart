@@ -9,7 +9,12 @@ library;
 
 import 'dart:async';
 
+// Flutter 3.50 deprecates the SDK-bundled Material library; migrating is a
+// project-wide change awaiting owner approval (TD-001). Scoped ignore, as every
+// other widget test in this project does.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/providers/app_providers.dart';
@@ -97,10 +102,9 @@ Widget _harness({
 void main() {
   group('Welcome', () {
     testWidgets('shows the approved copy and both exits', (tester) async {
-      await tester.pumpWidget(_harness(
-        repo: _FakeSettingsRepo(),
-        onFinished: () {},
-      ));
+      await tester.pumpWidget(
+        _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Your workshop, in your pocket.'), findsOneWidget);
@@ -128,7 +132,8 @@ void main() {
       expect(find.text('Choose your units'), findsOneWidget);
       expect(find.bySemanticsLabel('Step 2 of 2'), findsOneWidget);
       expect(repo.calls, isEmpty,
-          reason: 'moving between steps is navigation, not persistence');
+          reason: 'moving between steps is navigation, not persistence',
+      );
     });
 
     testWidgets('has no back affordance on the first step', (tester) async {
@@ -158,7 +163,8 @@ void main() {
       expect(finished, isTrue);
       expect(repo.calls, <String>['completeOnboarding'],
           reason: 'Skip records completion only; it must not write a unit '
-              'system over an existing choice');
+              'system over an existing choice',
+      );
     });
 
     testWidgets('does not write a unit system over an Imperial preference',
@@ -189,7 +195,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(finished, isFalse,
-          reason: 'completion was not recorded, so the flow must not end');
+          reason: 'completion was not recorded, so the flow must not end',
+      );
       expect(
         find.textContaining('could not be saved'),
         findsOneWidget,
@@ -201,14 +208,14 @@ void main() {
   });
 
   group('Units step', () {
-    Future<_FakeSettingsRepo> openUnits(WidgetTester tester,
-        {UnitSystem initial = UnitSystem.metric}) async {
+    Future<_FakeSettingsRepo> openUnits(
+      WidgetTester tester, {
+      UnitSystem initial = UnitSystem.metric,
+    }) async {
       final _FakeSettingsRepo repo = _FakeSettingsRepo(initial: initial);
-      await tester.pumpWidget(_harness(
-        repo: repo,
-        onFinished: () {},
-        initial: initial,
-      ));
+      await tester.pumpWidget(
+        _harness(repo: repo, onFinished: () {}, initial: initial),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
@@ -268,7 +275,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.calls, isEmpty,
-          reason: 'the pending selection is not persisted mid-flow');
+          reason: 'the pending selection is not persisted mid-flow',
+      );
     });
 
     testWidgets('Continue stores the chosen system and completion together',
@@ -288,7 +296,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.calls, <String>['completeOnboardingWithUnit:imperial'],
-          reason: 'one write, so onboarding and units cannot disagree');
+          reason: 'one write, so onboarding and units cannot disagree',
+      );
       expect(finished, isTrue);
     });
 
@@ -323,7 +332,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(finished, isFalse,
-          reason: 'completion must not be recorded when the save failed');
+          reason: 'completion must not be recorded when the save failed',
+      );
       expect(find.textContaining('could not be saved'), findsOneWidget);
       // Still on the Units step so the user can retry.
       expect(find.text('Choose your units'), findsOneWidget);
@@ -351,16 +361,16 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(_harness(
-        repo: _FakeSettingsRepo(),
-        onFinished: () {},
-      ));
+      await tester.pumpWidget(
+        _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
+      );
       await tester.pumpAndSettle();
 
       for (final String label in <String>['Get started', 'Skip']) {
         final Rect rect = tester.getRect(find.bySemanticsLabel(label));
         expect(rect.height, greaterThanOrEqualTo(48),
-            reason: '$label must meet the 48dp floor');
+            reason: '$label must meet the 48dp floor',
+        );
       }
     });
 
@@ -370,10 +380,9 @@ void main() {
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
 
-        await tester.pumpWidget(_harness(
-          repo: _FakeSettingsRepo(),
-          onFinished: () {},
-        ));
+        await tester.pumpWidget(
+          _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 

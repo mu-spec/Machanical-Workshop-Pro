@@ -18,7 +18,9 @@ library;
 
 import 'dart:io';
 
-import 'package:drift/drift.dart' hide isNull;
+// `isNotNull` exists in both drift's query builder and the matcher library;
+// the matcher is the one these assertions mean.
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/data/database/app_database.dart';
@@ -92,8 +94,11 @@ Future<List<_Seeded>> _seedVersionOneDatabase(String path) async {
   // Prove the fixture really is version 1 before the upgrade is exercised.
   final List<QueryRow> version =
       await v1.customSelect('PRAGMA user_version').get();
-  expect(version.single.read<int>('user_version'), 1,
-      reason: 'fixture must be a real schema-1 database');
+  expect(
+    version.single.read<int>('user_version'),
+    1,
+    reason: 'fixture must be a real schema-1 database',
+  );
 
   await v1.close();
   return seeded;
@@ -156,7 +161,8 @@ void main() {
       final List<QueryRow> rows =
           await db.customSelect('SELECT * FROM projects ORDER BY id').get();
       expect(rows.length, seeded.length,
-          reason: 'a migration must not add or remove project rows');
+          reason: 'a migration must not add or remove project rows',
+      );
 
       for (final _Seeded expected in seeded) {
         final QueryRow row =
@@ -164,12 +170,16 @@ void main() {
         expect(row.read<String>('name'), expected.name);
         // Drift stores DateTime as epoch milliseconds; the value compared here is
         // rounded to the millisecond, which is the storage precision.
-        expect(row.read<DateTime>('created_at').millisecondsSinceEpoch,
-            expected.createdAt.millisecondsSinceEpoch,
-            reason: 'createdAt must survive byte for byte');
-        expect(row.read<DateTime>('updated_at').millisecondsSinceEpoch,
-            expected.updatedAt.millisecondsSinceEpoch,
-            reason: 'updatedAt must survive byte for byte');
+        expect(
+          row.read<DateTime>('created_at').millisecondsSinceEpoch,
+          expected.createdAt.millisecondsSinceEpoch,
+          reason: 'createdAt must survive byte for byte',
+        );
+        expect(
+          row.read<DateTime>('updated_at').millisecondsSinceEpoch,
+          expected.updatedAt.millisecondsSinceEpoch,
+          reason: 'updatedAt must survive byte for byte',
+        );
         expect(row.read<DateTime?>('deleted_at'), isNull);
       }
     });
@@ -188,7 +198,8 @@ void main() {
       expect(rows, hasLength(1));
       expect(rows.single.read<String>('name'), 'Old hopper job');
       expect(rows.single.read<DateTime?>('deleted_at'), isNotNull,
-          reason: 'a soft-deleted record is still the user\'s record');
+          reason: 'a soft-deleted record is still the user\'s record',
+      );
     });
 
     test('does not seed a settings row during the migration', () async {
@@ -199,10 +210,13 @@ void main() {
 
       final List<QueryRow> rows =
           await db.customSelect('SELECT * FROM app_settings').get();
-      expect(rows, isEmpty,
-          reason: 'a migration that wrote a default row could overwrite a '
-              'preference on a later upgrade; the first row must be the '
-              'user\'s own choice');
+      expect(
+        rows,
+        isEmpty,
+        reason: 'a migration that wrote a default row could overwrite a '
+            'preference on a later upgrade; the first row must be the '
+            "user's own choice",
+      );
     });
 
     test('the migrated database answers real queries', () async {
@@ -231,9 +245,12 @@ void main() {
       // Force the migration, then read through the typed query.
       await db.customSelect('PRAGMA user_version').get();
       final AppSettingsRow? row = await db.watchSettingsRow().first;
-      expect(row, isNull,
-          reason: 'no row means "nothing chosen yet", which the repository '
-              'maps to the documented defaults');
+      expect(
+        row,
+        isNull,
+        reason: 'no row means "nothing chosen yet", which the repository '
+            'maps to the documented defaults',
+      );
     });
 
     test('migrating twice is safe (idempotent upgrade)', () async {

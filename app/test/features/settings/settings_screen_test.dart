@@ -4,7 +4,12 @@ library;
 
 import 'dart:async';
 
+// Flutter 3.50 deprecates the SDK-bundled Material library; migrating is a
+// project-wide change awaiting owner approval (TD-001). Scoped ignore, as every
+// other widget test in this project does.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/providers/app_providers.dart';
@@ -164,7 +169,8 @@ void main() {
         );
         final Rect rect = tester.getRect(row.first);
         expect(rect.height, greaterThanOrEqualTo(48),
-            reason: '$title row must meet the 48dp floor');
+            reason: '$title row must meet the 48dp floor',
+        );
       }
     });
 
@@ -225,12 +231,16 @@ void main() {
         (tester) async {
       final _FakeSettingsRepo repo = _FakeSettingsRepo();
       await tester.pumpWidget(
-        _harness(repo, child: const UnitsScreen(mode: UnitsScreenMode.settings)),
+        _harness(
+          repo,
+          child: const UnitsScreen(mode: UnitsScreenMode.settings),
+        ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Choose your units'), findsNothing,
-          reason: 'the Settings context has its own title');
+          reason: 'the Settings context has its own title',
+      );
       expect(
         find.text('You can change this anytime in Settings. Measurements '
             'always show their units.'),
@@ -265,8 +275,10 @@ void main() {
     testWidgets('shows no Continue action in the Settings context',
         (tester) async {
       await tester.pumpWidget(
-        _harness(_FakeSettingsRepo(),
-            child: const UnitsScreen(mode: UnitsScreenMode.settings)),
+        _harness(
+          _FakeSettingsRepo(),
+          child: const UnitsScreen(mode: UnitsScreenMode.settings),
+        ),
       );
       await tester.pumpAndSettle();
 

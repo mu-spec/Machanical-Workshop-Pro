@@ -121,10 +121,10 @@ class _Header extends StatelessWidget {
       child: Stack(
         children: <Widget>[
           // Painted first, so it is behind everything.
-          Positioned(
+          const Positioned(
             right: -34,
             top: -30,
-            child: const SettingsHeaderGear(),
+            child: SettingsHeaderGear(),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -155,9 +155,9 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Expanded(
+                const Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 10),
+                    padding: EdgeInsets.only(top: 10),
                     child: Text('Settings', style: AppTypography.pageTitle),
                   ),
                 ),

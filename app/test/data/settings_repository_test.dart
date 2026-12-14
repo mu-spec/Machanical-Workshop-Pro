@@ -40,8 +40,11 @@ void main() {
       final DriftSettingsRepository repo = DriftSettingsRepository(db);
 
       final AppSettingsSnapshot snapshot = await repo.watch().first;
-      expect(snapshot.unitSystem, UnitSystem.metric,
-          reason: 'metric is the documented default');
+      expect(
+        snapshot.unitSystem,
+        UnitSystem.metric,
+        reason: 'metric is the documented default',
+      );
       expect(snapshot.onboardingCompleted, isFalse);
     });
 
@@ -50,8 +53,11 @@ void main() {
       addTearDown(db.close);
 
       await DriftSettingsRepository(db).watch().first;
-      expect(await db.watchSettingsRow().first, isNull,
-          reason: 'a read must never write');
+      expect(
+        await db.watchSettingsRow().first,
+        isNull,
+        reason: 'a read must never write',
+      );
     });
   });
 
@@ -77,8 +83,10 @@ void main() {
 
       final AppDatabase second = _open(path);
       addTearDown(second.close);
-      expect((await DriftSettingsRepository(second).watch().first).unitSystem,
-          UnitSystem.metric);
+      expect(
+        (await DriftSettingsRepository(second).watch().first).unitSystem,
+        UnitSystem.metric,
+      );
     });
 
     test('several launches do not overwrite a saved preference', () async {
@@ -91,8 +99,11 @@ void main() {
       for (int launch = 0; launch < 5; launch++) {
         final AppDatabase db = _open(path);
         final SettingsRepository repo = DriftSettingsRepository(db);
-        expect((await repo.watch().first).unitSystem, UnitSystem.imperial,
-            reason: 'launch ${launch + 1} must not reset the preference');
+        expect(
+          (await repo.watch().first).unitSystem,
+          UnitSystem.imperial,
+          reason: 'launch ${launch + 1} must not reset the preference',
+        );
         await db.close();
       }
     });
@@ -104,8 +115,11 @@ void main() {
 
       final AppDatabase second = _open(path);
       addTearDown(second.close);
-      expect((await DriftSettingsRepository(second).watch().first)
-          .onboardingCompleted, isTrue);
+      expect(
+        (await DriftSettingsRepository(second).watch().first)
+            .onboardingCompleted,
+        isTrue,
+      );
     });
   });
 
@@ -136,8 +150,11 @@ void main() {
       await repo.completeOnboardingWithUnit(UnitSystem.imperial);
       final AppSettingsSnapshot snapshot = await repo.watch().first;
       expect(snapshot.unitSystem, UnitSystem.imperial);
-      expect(snapshot.onboardingCompleted, isTrue,
-          reason: 'one statement, so the two can never disagree');
+      expect(
+        snapshot.onboardingCompleted,
+        isTrue,
+        reason: 'one statement, so the two can never disagree',
+      );
     });
 
     test('completing with a unit after completion updates the unit', () async {
@@ -163,8 +180,11 @@ void main() {
       await repo.setUnitSystem(UnitSystem.imperial);
       final AppSettingsSnapshot snapshot = await repo.watch().first;
       expect(snapshot.unitSystem, UnitSystem.imperial);
-      expect(snapshot.onboardingCompleted, isTrue,
-          reason: 'changing units in Settings must not re-trigger onboarding');
+      expect(
+        snapshot.onboardingCompleted,
+        isTrue,
+        reason: 'changing units in Settings must not re-trigger onboarding',
+      );
     });
 
     test('exactly one settings row is ever created', () async {
@@ -201,8 +221,11 @@ void main() {
       expect(seen.first.unitSystem, UnitSystem.metric);
       expect(seen.last.unitSystem, UnitSystem.imperial);
       expect(seen.last.onboardingCompleted, isTrue);
-      expect(seen.length, greaterThan(1),
-          reason: 'two screens watch this; it must not be a one-shot value');
+      expect(
+        seen.length,
+        greaterThan(1),
+        reason: 'two screens watch this; it must not be a one-shot value',
+      );
     });
   });
 

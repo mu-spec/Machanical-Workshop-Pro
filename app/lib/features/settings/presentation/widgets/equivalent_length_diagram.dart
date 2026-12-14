@@ -106,7 +106,7 @@ class _EquivalentLengthPainter extends CustomPainter {
 
     // The measured span. Inset from the card edges so the dimension arrows have
     // room and the drawing reads as a dimensioned object, not a border.
-    final double left = AppSpacing.xl;
+    const double left = AppSpacing.xl;
     final double right = size.width - AppSpacing.xl;
 
     // ── the physical length, drawn once ──────────────────────────────────────
