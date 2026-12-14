@@ -1,0 +1,160 @@
+/// The Library foundation: four approved categories, each honest about what is
+/// not there yet, and no fabricated records or counts anywhere.
+library;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mwp_workshop/core/theme/app_theme.dart';
+import 'package:mwp_workshop/features/library/presentation/library_screen.dart';
+
+Future<GoRouter> _boot(
+  WidgetTester tester, {
+  String initialLocation = '/library',
+}) async {
+  final GoRouter router = GoRouter(
+    initialLocation: initialLocation,
+    routes: <RouteBase>[
+      GoRoute(
+        path: '/library',
+        builder: (BuildContext context, GoRouterState state) =>
+            const LibraryScreen(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: ':id',
+            name: 'libraryCategory',
+            builder: (BuildContext context, GoRouterState state) =>
+                LibraryCategoryScreen(
+              categoryId: state.pathParameters['id'] ?? '',
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        routerConfig: router,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return router;
+}
+
+void main() {
+  group('categories', () {
+    testWidgets('shows the four approved categories, in order', (tester) async {
+      await _boot(tester);
+      final List<String> titles = <String>[
+        'Mechanical parts',
+        'Materials',
+        '3D models',
+        'Saved references',
+      ];
+      double lastY = -1;
+      for (final String t in titles) {
+        expect(find.text(t), findsOneWidget, reason: t);
+        final double y = tester.getTopLeft(find.text(t)).dy;
+        expect(y, greaterThan(lastY), reason: '$t should be below the previous');
+        lastY = y;
+      }
+    });
+
+    testWidgets('each category states its honest availability', (tester) async {
+      await _boot(tester);
+      expect(find.text('Parts catalogue arrives in Phase 02.'), findsOneWidget);
+      expect(find.text('Material data arrives in Phase 03.'), findsOneWidget);
+      expect(find.text('Validated models arrive in Phase 08.'), findsOneWidget);
+      expect(
+        find.text('Nothing saved yet. Bookmarks arrive with the catalogue.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nothing on the Library claims to hold real data', (tester) async {
+      await _boot(tester);
+      // No invented counts, no bearing designations, no material grades.
+      expect(find.textContaining('6204'), findsNothing);
+      expect(find.textContaining('S275'), findsNothing);
+      expect(find.textContaining('items'), findsNothing);
+      expect(
+        find.textContaining(
+          'The Library holds reference material once validated catalogue',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('each category reuses existing artwork', (tester) async {
+      await _boot(tester);
+      final Iterable<Image> images =
+          tester.widgetList<Image>(find.byType(Image));
+      expect(images.length, 4);
+      for (final Image image in images) {
+        expect(image.image, isA<AssetImage>());
+      }
+    });
+  });
+
+  group('category destinations', () {
+    testWidgets('tapping a category opens its destination', (tester) async {
+      await _boot(tester);
+      await tester.tap(find.text('Mechanical parts'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryCategoryScreen), findsOneWidget);
+      expect(find.text('Not available yet'), findsOneWidget);
+      expect(find.textContaining('Phase 02'), findsOneWidget);
+    });
+
+    testWidgets('an unknown category id shows a plain not-found state',
+        (tester) async {
+      await _boot(tester, initialLocation: '/library/not-a-category');
+      expect(find.text('Nothing here'), findsOneWidget);
+      expect(find.text('Not available yet'), findsNothing);
+    });
+
+    testWidgets('Back returns to the Library', (tester) async {
+      await _boot(tester);
+      await tester.tap(find.text('Materials'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryCategoryScreen), findsNothing);
+      expect(find.text('Mechanical parts'), findsOneWidget);
+    });
+  });
+
+  group('accessibility and layout', () {
+    testWidgets('each row is one labelled control with its availability',
+        (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await _boot(tester);
+      expect(
+        find.bySemanticsLabel(
+          'Mechanical parts. Bearings, fasteners, seals and more. '
+          'Parts catalogue arrives in Phase 02.',
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('survives 320dp at 200% text without overflow', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await _boot(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

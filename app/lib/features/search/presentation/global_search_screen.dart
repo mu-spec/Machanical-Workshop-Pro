@@ -214,26 +214,29 @@ class _SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Search parts, tools or projects',
-      textField: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
-        decoration: BoxDecoration(
-          color: AppColors.surface100,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: <Widget>[
-            const SizedBox(width: AppSpacing.md),
-            const Icon(
-              Icons.search_rounded,
-              size: 20,
-              color: AppColors.ink500,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
+    // The label goes on the TextField itself, not on a wrapper around the whole
+    // pill: a wrapper merged the clear button into the field's own semantics
+    // node, so a screen reader could not reach "Clear search" at all.
+    return Container(
+      constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
+      decoration: BoxDecoration(
+        color: AppColors.surface100,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          const SizedBox(width: AppSpacing.md),
+          const Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: AppColors.ink500,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Semantics(
+              label: 'Search parts, tools or projects',
+              textField: true,
               child: TextField(
                 controller: controller,
                 onChanged: onChanged,
@@ -247,28 +250,28 @@ class _SearchField extends StatelessWidget {
                 ),
               ),
             ),
-            if (controller.text.isNotEmpty)
-              Semantics(
-                button: true,
-                label: 'Clear search',
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: onClear,
-                  borderRadius: BorderRadius.circular(AppRadius.thumbWell),
-                  child: const SizedBox(
-                    width: AppSpacing.minTouchTarget,
-                    height: AppSpacing.minTouchTarget,
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                      color: AppColors.ink500,
-                    ),
+          ),
+          if (controller.text.isNotEmpty)
+            Semantics(
+              button: true,
+              label: 'Clear search',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: onClear,
+                borderRadius: BorderRadius.circular(AppRadius.thumbWell),
+                child: const SizedBox(
+                  width: AppSpacing.minTouchTarget,
+                  height: AppSpacing.minTouchTarget,
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: AppColors.ink500,
                   ),
                 ),
               ),
-            const SizedBox(width: AppSpacing.xs),
-          ],
-        ),
+            ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
       ),
     );
   }
@@ -389,7 +392,11 @@ class _Results extends StatelessWidget {
       );
     }
 
-    if (emptyQuery) {
+    // Choosing a category with an empty box is a browse, not an empty search:
+    // the reference lists the group's items in that state, and showing a "type
+    // something" hint while Projects is selected would look like the filter did
+    // nothing.
+    if (emptyQuery && category == null) {
       return const _StateCard(
         icon: Icons.search_rounded,
         title: 'Search your workshop',
@@ -431,6 +438,7 @@ class _Results extends StatelessWidget {
 
     addSection('Projects', results.projects);
     addSection('Tools', results.tools);
+    addSection('Destinations', results.destinations);
     // Parts always empty here — addSection skips an empty list, so a "Parts"
     // heading never appears above nothing.
 
@@ -453,6 +461,7 @@ class _ResultRow extends StatelessWidget {
       SearchCategory.projects => Icons.folder_outlined,
       SearchCategory.parts => Icons.inventory_2_outlined,
       SearchCategory.tools => Icons.build_outlined,
+      SearchCategory.destinations => Icons.explore_outlined,
     };
 
     return Semantics(

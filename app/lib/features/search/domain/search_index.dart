@@ -19,11 +19,19 @@
 /// re-architecting when the first real catalogue lands.
 library;
 
-/// Which group a result belongs to. Matches the reference's four filter segments.
+/// Which group a result belongs to.
+///
+/// The filter row has four segments — All, Tools, Parts, Projects — while the
+/// results themselves have one more bucket than the filters name: app
+/// destinations. "Settings" is a reachable place, not a tool and not a project,
+/// and filing it under Tools would make the Tools segment lie about what is in
+/// it. Destinations therefore appear under **All** only, under their own heading.
+/// Tools means the six tool modules and nothing else.
 enum SearchCategory {
   tools,
   parts,
   projects,
+  destinations,
 }
 
 /// A single searchable item.
@@ -125,10 +133,10 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
   ),
 
   // ── Destinations ─────────────────────────────────────────────────────────
-  // Filtered to Tools by category: they are reachable places, not project
-  // records, and filing them under Projects would misrepresent them.
+  // Reachable places. Shown under "All" under their own heading; not part of
+  // the Tools segment, because a screen is not a tool.
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Home',
     subtitle: 'Dashboard and recent projects',
     keywords: <String>['home', 'dashboard', 'start'],
@@ -136,7 +144,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'home',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Tools',
     subtitle: 'All workshop tools',
     keywords: <String>['tools', 'utilities'],
@@ -144,7 +152,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'tools',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Projects',
     subtitle: 'All saved projects',
     keywords: <String>['projects', 'jobs', 'records'],
@@ -152,7 +160,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'projects',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Library',
     subtitle: 'Reference material and saved references',
     keywords: <String>['library', 'reference', 'references'],
@@ -160,7 +168,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'library',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Settings',
     subtitle: 'Units, data and storage, about',
     keywords: <String>['settings', 'preferences', 'options'],
@@ -168,7 +176,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'settings',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Units',
     subtitle: 'Measurement system preference',
     keywords: <String>['units', 'metric', 'imperial', 'measurement'],
@@ -176,7 +184,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'settingsUnits',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Data & Storage',
     subtitle: 'Back up and restore your projects',
     keywords: <String>['data', 'storage', 'backup', 'restore', 'export'],
@@ -184,7 +192,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'settingsData',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'Export & Reports',
     subtitle: 'File export preferences',
     keywords: <String>['export', 'reports', 'pdf', 'csv'],
@@ -192,7 +200,7 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     routeName: 'settingsExport',
   ),
   SearchEntry(
-    category: SearchCategory.tools,
+    category: SearchCategory.destinations,
     title: 'About',
     subtitle: 'App information and licences',
     keywords: <String>['about', 'version', 'licence', 'license', 'legal'],
@@ -224,9 +232,13 @@ class SearchResults {
     required this.tools,
     required this.parts,
     required this.projects,
+    required this.destinations,
   });
 
   final List<SearchEntry> tools;
+
+  /// Screens and settings destinations. Shown under All, never under Tools.
+  final List<SearchEntry> destinations;
 
   /// Always empty today. Present so the UI and the tests have a real shape to
   /// render an honest explanation against rather than a special case.
@@ -234,7 +246,8 @@ class SearchResults {
 
   final List<SearchEntry> projects;
 
-  int get total => tools.length + parts.length + projects.length;
+  int get total =>
+      tools.length + parts.length + projects.length + destinations.length;
 
   bool get isEmpty => total == 0;
 }
@@ -285,6 +298,9 @@ SearchResults runSearch(
         .toList(),
     projects: matched
         .where((SearchEntry e) => e.category == SearchCategory.projects)
+        .toList(),
+    destinations: matched
+        .where((SearchEntry e) => e.category == SearchCategory.destinations)
         .toList(),
   );
 }
