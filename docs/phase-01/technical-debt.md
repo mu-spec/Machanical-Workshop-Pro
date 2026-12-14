@@ -244,3 +244,25 @@ millisecond equality would be asserting precision the schema never had.
 **If a future feature needs sub-second ordering** (undo history, sync conflict
 resolution), switching to `storeDateTimeAsText` is a schema change requiring its own
 migration, not a silent option flip: existing integer values would need converting.
+
+---
+
+## TD-011 — An unreadable settings row leaves onboarding unoffered
+
+**Status:** Open, accepted as safe.
+**Raised:** Batch 4 correction, 14 December 2026.
+
+The first-launch gate treats "settings could not be read" as "no opinion" — the
+same as "not yet known" — so the app stays on Home. That is safe: nothing shows a
+first-run welcome to a returning user, and nothing crashes. But if the settings row
+is genuinely corrupt or unreadable for good, onboarding is never offered and the
+gate never acts.
+
+Not made a blocker: the database is app-private, the row is written only by this
+app through a single validated path, and the realistic failure (a read that simply
+has not landed yet) resolves itself. Recorded so the behaviour is a decision rather
+than an accident. If a future batch adds health-checking of the database, this is
+where to revisit it.
+
+Covered by a test in `app/test/features/onboarding/first_launch_gate_test.dart`
+("an unreadable settings row does not trap the user").
