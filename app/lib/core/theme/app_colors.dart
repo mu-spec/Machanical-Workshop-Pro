@@ -96,4 +96,31 @@ abstract final class AppColors {
   static const Color danger = Color(0xFFB42318);
   static const Color dangerBg = Color(0xFFFFF0EF);
   static const Color dangerLine = Color(0xFFEFC8C5);
+
+  // ── Batch 4: Settings and onboarding ──────────────────────────────────────
+  //
+  // Values read from the approved references, not invented. Where the reference
+  // and an existing token agree the existing token is used instead; these are
+  // only the surfaces the references need and the app did not yet have.
+
+  /// Settings row icon tile: the pale blue square behind a blue outline glyph.
+  /// `13-settings.webp`, sampled from the Appearance and Units tiles.
+  static const Color settingsTileBg = Color(0xFFE8F1FC);
+  static const Color settingsTileIcon = Color(0xFF0B5FB0);
+
+  /// The selected state of a measurement option card: pale blue fill with a
+  /// brand-blue border, per `Welcome_Units_V2.png` screen 02.
+  static const Color optionSelectedBg = Color(0xFFF2F7FE);
+  static const Color optionSelectedBorder = Color(0xFF0057B8);
+
+  /// Hairline around an unselected option card.
+  static const Color optionBorder = Color(0xFFDCE4EE);
+
+  /// The step indicator's filled and unfilled bars on the welcome flow.
+  static const Color stepActive = Color(0xFF0057B8);
+  static const Color stepInactive = Color(0xFFD3DEEB);
+
+  /// Ghosted mechanical decoration. Rendered at low opacity behind the header
+  /// only, and never over text.
+  static const Color headerGhost = Color(0x1A0B3B6F);
 }

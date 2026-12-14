@@ -30,6 +30,18 @@ abstract final class AppRoutes {
   static const String tools = '/tools';
   static const String library = '/library';
   static const String settings = '/settings';
+
+  /// Settings destinations. Each is a pushed route on top of the shell, so the
+  /// system back gesture returns to Settings.
+  static const String settingsUnits = '/settings/units';
+  static const String settingsData = '/settings/data';
+  static const String settingsExport = '/settings/export';
+  static const String settingsAbout = '/settings/about';
+
+  /// The optional two-screen welcome. A top-level route outside the shell: it is
+  /// not a tab, has no bottom navigation, and cannot be returned to once
+  /// completed.
+  static const String onboarding = '/welcome';
   static const String notifications = '/notifications';
 
   /// Task-card destinations. They are real routes with an honest placeholder

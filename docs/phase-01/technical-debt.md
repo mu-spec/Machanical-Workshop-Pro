@@ -142,3 +142,51 @@ requesting the formatter's own output, so formatting should clear any that remai
 without changing behaviour.
 
 **Unblocks when:** the raw `flutter analyze` output is supplied.
+
+---
+
+## TD-007 — Unit conversion and canonical quantities
+
+**Status:** Open, mandatory prerequisite for the first engineering measurement.
+**Raised:** Batch 4, under decision D4.
+
+Batch 4 implements a **persistent unit-system preference** only. `UnitSystem`
+records metric or imperial; nothing consumes it dimensionally, because nothing
+dimensional exists — a project in this phase has a name and two timestamps.
+
+`architecture.md` §5.3 requires that measurements are never stored as bare doubles
+in the entered unit, that canonical SI values are preserved alongside the entered
+value and its unit, and that `1 in = 25.4 mm` exactly is defined once in
+`core/units`. **None of that is built.** It was deliberately deferred rather than
+built empty: a conversion layer with no caller is unexercised code, and unexercised
+code is what produced the three defects Batch 3's first real compile caught.
+
+The preference is honest about its own limits: it does not claim to convert
+anything. The batch report and the Units screen's own copy state this.
+
+**Before any engineering module stores or displays a measurement, it must deliver:**
+distinct quantity types for length, mass, force, pressure, torque and temperature;
+canonical storage in SI; the entered value and unit retained separately; display
+rounding separate from storage, with explicit half-up rules and a configurable
+decimal count; and round-trip tests that a stored value survives metric/imperial
+display changes without drift.
+
+---
+
+## TD-008 — Onboarding artwork is composed, not supplied
+
+**Status:** Open, visual approval pending.
+**Raised:** Batch 4, under decision D2.
+
+The approved welcome reference shows one photographic plate: a bearing, a conical
+reducer and a blue motor composited on a blueprint gradient. No such asset exists in
+any manifest. Batch 4 composes the three existing approved renders over the approved
+gradient and grid, fitting each by its measured alpha bounds so their subjects stay
+proportionate.
+
+This is an authorised composition of existing artwork. It is **not** the reference's
+composite plate, and it is reported as an adaptation. Two related gaps are also
+painted rather than supplied, under D3: the Units ruler illustration and the Settings
+ghosted gear. Both are schematic painters in the app's token language.
+
+Final visual approval of all three remains the owner's, on a device.

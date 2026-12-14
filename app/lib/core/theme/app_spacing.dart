@@ -50,6 +50,31 @@ abstract final class AppSpacing {
 
   /// Minimum interactive target required by the owner (R1).
   static const double minTouchTarget = 48;
+
+  // ── Batch 4 ───────────────────────────────────────────────────────────────
+
+  /// The measurement illustration card's minimum height, before text scales.
+  static const double unitIllustrationHeight = 132;
+
+  /// Settings row icon tile. The reference's rounded square; large enough to
+  /// read as an object, small enough not to dominate a 15sp row title.
+  static const double settingsIconTile = 40;
+  static const double settingsIconTileRadius = 11;
+
+  /// Onboarding primary action height. Not below the 48dp target floor.
+  static const double onboardingActionHeight = 52;
+
+  /// The hero card on the welcome screen, as a fraction of available width.
+  /// A ratio rather than a fixed height, so the composition keeps its
+  /// proportions at 320dp and at 412dp instead of cropping.
+  static const double welcomeHeroAspect = 0.62;
+
+  /// Measurement option card internals.
+  static const double optionCardRadius = 14;
+  static const double optionChipRadius = 7;
+  static const double optionChipPadH = 9;
+  static const double optionChipPadV = 3;
+
 }
 
 abstract final class AppRadius {
@@ -66,6 +91,17 @@ abstract final class AppSizes {
   /// Card height at the reference width. This is a *minimum* in the
   /// implementation: at large text scales the card grows instead of clipping.
   static const double cardHeight = 120;
+
+  // ── Batch 4: settings and onboarding ──────────────────────────────────────
+
+  /// Settings header: tall enough for the 48dp back target plus its padding, and
+  /// for the ghost decoration to be clipped to the header's own bounds.
+  static const double settingsHeaderHeight = 72;
+
+  /// The column reserved on the right of the Settings header for the ghosted
+  /// gear, so the title cannot run underneath it.
+  static const double settingsGhostReserve = 56;
+
   static const double cardHeightCompact = 104;
 
   /// Artwork **frame** heights (the box the 600x600 source is fitted into), not

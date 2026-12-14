@@ -1,0 +1,302 @@
+/// The measurement-system screen, in both of its contexts.
+///
+/// **One screen, two entry points**, per decision D6. Inside onboarding it is step
+/// 2 of 2 with a back chevron to Welcome and a "Continue" action that commits.
+/// Reached from Settings it is a pushed destination with a back chevron and no
+/// commit step — the choice is stored as soon as it is made, because there is
+/// nothing after it to wait for.
+///
+/// The two contexts differ only in chrome and commit behaviour; the list, the
+/// cards, the illustration and the persistence path are identical. That is the
+/// point: onboarding and Settings cannot disagree about what the options are or
+/// what is stored, because there is one implementation of each.
+///
+/// Reference: `Welcome_Units_V2.png` screen 02.
+library;
+
+// Flutter 3.50 deprecates the SDK-bundled Material library in favour of
+// package:material_ui. This import is intentionally left as-is: migrating is a
+// project-wide change requiring several new dependencies and a compatibility
+// bridge, which needs owner approval. Scoped ignore so any *other* deprecation
+// in this file is still reported.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../domain/unit_system.dart';
+import '../../onboarding/presentation/onboarding_scaffold.dart';
+import 'widgets/equivalent_length_diagram.dart';
+import 'widgets/unit_option_card.dart';
+
+/// How this instance of the screen is being used.
+enum UnitsScreenMode {
+  /// Inside the onboarding flow: a pending selection and a commit action.
+  onboarding,
+
+  /// Reached from Settings: every tap is stored immediately.
+  settings,
+}
+
+class UnitsScreen extends ConsumerStatefulWidget {
+  const UnitsScreen({
+    required this.mode,
+    this.initialSelection,
+    this.onContinue,
+    this.onBack,
+    super.key,
+  });
+
+  final UnitsScreenMode mode;
+
+  /// In onboarding, the selection to start from. Defaults to the stored value, so
+  /// a user who already has a preference does not appear to have lost it.
+  final UnitSystem? initialSelection;
+
+  /// In onboarding, invoked with the chosen system when Continue is pressed. The
+  /// screen does not navigate itself: the flow owns whether there is somewhere to
+  /// go, and it must be able to refuse to advance when the save failed.
+  final Future<void> Function(UnitSystem system)? onContinue;
+
+  /// In onboarding, invoked by the back chevron. Null in Settings, where the
+  /// surrounding destination provides its own back affordance.
+  final VoidCallback? onBack;
+
+  @override
+  ConsumerState<UnitsScreen> createState() => _UnitsScreenState();
+}
+
+class _UnitsScreenState extends ConsumerState<UnitsScreen> {
+  UnitSystem? _selected;
+
+  /// True while a commit is in flight, so the action cannot be pressed twice and
+  /// store two different values in a race.
+  bool _saving = false;
+
+  /// A save that failed, in words the user can act on. Null when nothing failed.
+  String? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    // The stored value is the starting point, so "Continue" preserves a
+    // preference the user never touched rather than resetting it to the default.
+    _selected = widget.initialSelection;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Only needed in Settings mode, where the live value arrives from the stream
+    // after the first frame. Guarded so it cannot overwrite a user's tap.
+    if (_selected == null) {
+      _selected = ref.read(unitSystemProvider);
+    }
+  }
+
+  Future<void> _select(UnitSystem system) async {
+    setState(() {
+      _selected = system;
+      _failure = null;
+    });
+
+    if (widget.mode == UnitsScreenMode.settings) {
+      // Settings has nothing to confirm after the choice, so it stores now.
+      await _store(system);
+    }
+  }
+
+  Future<void> _store(UnitSystem system) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(settingsRepositoryProvider).setUnitSystem(system);
+    } on Object {
+      // Honest failure: say the choice was not saved. Do not pretend it was, and
+      // do not roll the card back — the user can see what they picked and retry.
+      if (mounted) {
+        setState(() {
+          _failure = 'That choice could not be saved. Please try again.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _continue() async {
+    final UnitSystem system = _selected ?? UnitSystem.fallback;
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _failure = null;
+    });
+    try {
+      await widget.onContinue?.call(system);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _failure = 'Your units could not be saved, so setup has not finished. '
+              'Please try again.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool onboarding = widget.mode == UnitsScreenMode.onboarding;
+    final UnitSystem system = _selected ?? UnitSystem.fallback;
+
+    final Widget content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const EquivalentLengthDiagram(),
+        const SizedBox(height: AppSpacing.xl),
+        Text(
+          'DEFAULT MEASUREMENT SYSTEM',
+          style: AppTypography.fieldSectionLabel,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        // Metric first, matching the approved order and the documented default.
+        for (final UnitSystem option in UnitSystem.values) ...<Widget>[
+          UnitOptionCard(
+            system: option,
+            selected: option == system,
+            onTap: () => _select(option),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        _Info(),
+        if (_failure != null) ...<Widget>[
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _failure!,
+              style: AppTypography.fieldError,
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.xl),
+        if (onboarding)
+          OnboardingAction(
+            label: 'Continue',
+            busy: _saving,
+            onPressed: _continue,
+          ),
+        // Keeps the last control clear of the system gesture inset.
+        SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.sm),
+      ],
+    );
+
+    if (onboarding) {
+      return OnboardingScaffold(
+        stepIndex: 1,
+        totalSteps: 2,
+        onBack: widget.onBack,
+        title: 'Choose your units',
+        subtitle: 'Select the measurement system you prefer to work with.',
+        child: content,
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // Same back-chevron-and-title bar Settings itself uses, so the two
+            // screens read as one section.
+            SizedBox(
+              height: AppSizes.settingsHeaderHeight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.md,
+                  AppSpacing.gutter,
+                  AppSpacing.smm,
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Semantics(
+                      button: true,
+                      label: 'Back',
+                      excludeSemantics: true,
+                      child: InkWell(
+                        onTap: () => context.pop(),
+                        borderRadius: BorderRadius.circular(AppRadius.thumbWell),
+                        child: const SizedBox(
+                          width: AppSpacing.minTouchTarget,
+                          height: AppSpacing.minTouchTarget,
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 24,
+                            color: AppColors.navy900,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text('Units', style: AppTypography.pageTitle),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.xs,
+                  AppSpacing.gutter,
+                  AppSpacing.xxl,
+                ),
+                child: content,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The reference's reassurance line under the options.
+class _Info extends StatelessWidget {
+  const _Info();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Icon(
+          Icons.info_outline_rounded,
+          size: 18,
+          color: AppColors.ink500,
+        ),
+        const SizedBox(width: AppSpacing.smm),
+        Expanded(
+          child: Text(
+            'You can change this anytime in Settings. Measurements always show '
+            'their units.',
+            style: AppTypography.welcomeFootnote,
+          ),
+        ),
+      ],
+    );
+  }
+}

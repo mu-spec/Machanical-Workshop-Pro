@@ -22,17 +22,23 @@ library;
 // in this file is still reported.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/onboarding/presentation/onboarding_flow_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/project_form_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
 import '../../features/placeholder/presentation/not_available_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/settings/presentation/units_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/tools/domain/tool_module.dart';
 import '../../features/tools/presentation/tool_module_screen.dart';
 import '../../features/tools/presentation/tools_screen.dart';
+import '../providers/app_providers.dart';
+import '../../features/settings/domain/unit_system.dart';
 import 'app_routes.dart';
 
 /// Builds a router with its own state.
@@ -45,12 +51,58 @@ import 'app_routes.dart';
 /// The running app calls this once, in `MwpApp`. Tests construct their own.
 /// Batch 2 adds the Tools dashboard and its six module routes; nothing else
 /// about the route table changed.
-GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
+GoRouter createAppRouter({
+  String initialLocation = AppRoutes.home,
+  ProviderContainer? container,
+}) =>
     GoRouter(
   initialLocation: initialLocation,
+  // ── Batch 4: the first-launch gate ────────────────────────────────────────
+  //
+  // Onboarding is shown when, and only when, the stored preference says it has
+  // not been completed. Three deliberate properties:
+  //
+  //  * **It waits rather than guesses.** While the settings stream has not
+  //    emitted, `onboardingCompletedProvider` is null and the redirect returns
+  //    null — no navigation. Guessing `false` would flash the welcome screen at
+  //    a returning user on every cold start; guessing `true` would skip
+  //    onboarding entirely on a fresh install.
+  //  * **It only redirects away from Home.** A deep link, a restored stack or a
+  //    test starting at `/projects` is left alone, so the gate cannot hijack
+  //    ordinary navigation.
+  //  * **It never sends a user *to* onboarding once completed.** After completion
+  //    the condition is false and this redirect does nothing at all, so there is
+  //    no route from Home back into the flow.
+  redirect: (BuildContext context, GoRouterState state) {
+    if (container == null) return null;
+    final bool? completed =
+        container.read(onboardingCompletedProvider);
+    if (completed == null) return null;
+
+    final bool atHome = state.matchedLocation == AppRoutes.home;
+    final bool inOnboarding = state.matchedLocation == AppRoutes.onboarding;
+
+    if (!completed && atHome) return AppRoutes.onboarding;
+    if (completed && inOnboarding) return AppRoutes.home;
+    return null;
+  },
   // Batch 1 has no deep links from outside the app, so nothing else can
   // navigate here. Named routes are used explicitly rather than magic strings.
   routes: <RouteBase>[
+    // Outside the shell on purpose: onboarding is not a tab, has no bottom
+    // navigation, and must not be reachable from Home once completed.
+    GoRoute(
+      path: AppRoutes.onboarding,
+      name: 'onboarding',
+      builder: (BuildContext context, GoRouterState state) {
+        final UnitSystem? stored = container?.read(appSettingsProvider).valueOrNull
+            ?.unitSystem;
+        return OnboardingFlowScreen(
+          initialUnitSystem: stored,
+          onFinished: () => context.go(AppRoutes.home),
+        );
+      },
+    ),
     ShellRoute(
       builder: (BuildContext context, GoRouterState state, Widget child) =>
           AppShell(child: child),
@@ -137,11 +189,56 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) =>
       path: AppRoutes.settings,
       name: 'settings',
       builder: (BuildContext context, GoRouterState state) =>
-          const NotAvailableScreen(
-        title: 'Settings',
-        body: 'Settings, units and theme arrive in a later batch.',
-        icon: Icons.settings_outlined,
-      ),
+          const SettingsScreen(),
+      routes: <RouteBase>[
+        // Units is real and working. The other three are the established honest
+        // placeholder: they are kept because the approved reference shows them,
+        // and they state plainly that nothing is behind them yet. No row in
+        // Settings pretends to work.
+        GoRoute(
+          path: 'units',
+          name: 'settingsUnits',
+          builder: (BuildContext context, GoRouterState state) =>
+              const UnitsScreen(mode: UnitsScreenMode.settings),
+        ),
+        GoRoute(
+          path: 'data',
+          name: 'settingsData',
+          builder: (BuildContext context, GoRouterState state) =>
+              const NotAvailableScreen(
+            title: 'Data & Storage',
+            body: 'Backup and restore are not built yet. Your projects are '
+                'stored on this device and are not sent anywhere. When backup '
+                'arrives it will be a real file you can verify, not a '
+                'scheduled job that claims to have run.',
+            icon: Icons.inventory_2_outlined,
+          ),
+        ),
+        GoRoute(
+          path: 'export',
+          name: 'settingsExport',
+          builder: (BuildContext context, GoRouterState state) =>
+              const NotAvailableScreen(
+            title: 'Export & Reports',
+            body: 'There is nothing to export yet. PDF reports, drawings and cut '
+                'plans need the engineering modules that produce them, and none '
+                'of those exist in this batch.',
+            icon: Icons.picture_as_pdf_outlined,
+          ),
+        ),
+        GoRoute(
+          path: 'about',
+          name: 'settingsAbout',
+          builder: (BuildContext context, GoRouterState state) =>
+              const NotAvailableScreen(
+            title: 'About',
+            body: 'Version information and third-party licences are not shown '
+                'yet. This screen deliberately does not invent a version number '
+                'or a licence list.',
+            icon: Icons.info_outline_rounded,
+          ),
+        ),
+      ],
     ),
     GoRoute(
       path: AppRoutes.notifications,

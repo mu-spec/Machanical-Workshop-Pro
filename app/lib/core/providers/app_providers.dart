@@ -10,8 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/repositories/project_repository.dart';
+import '../../data/repositories/settings_repository.dart';
 import '../../features/home/domain/project.dart';
 import '../../features/projects/application/project_actions.dart';
+import '../../features/settings/domain/unit_system.dart';
 
 /// The database handle. `keepAlive` because opening a SQLite connection is
 /// expensive and there is exactly one per isolate.
@@ -119,3 +121,51 @@ final AutoDisposeStreamProviderFamily<Project?, String> projectByIdProvider =
 /// typed) - clearing is an explicit action on the field or the no-matches state.
 final StateProvider<bool> projectSearchOpenProvider =
     StateProvider<bool>((Ref ref) => false, name: 'projectSearchOpen');
+
+// ── Batch 4: settings and onboarding ────────────────────────────────────────
+//
+// One repository, watched by two screens. Onboarding's Units step and the
+// Settings "Units" destination read and write the same row, so they cannot
+// disagree — there is no second copy of the preference anywhere in the app.
+
+/// The persistence boundary for preferences.
+final Provider<SettingsRepository> settingsRepositoryProvider =
+    Provider<SettingsRepository>(
+  (Ref ref) => DriftSettingsRepository(ref.watch(appDatabaseProvider)),
+  name: 'settingsRepository',
+);
+
+/// Live stored preferences.
+///
+/// `keepAlive` (the default) on purpose: the router's first-launch redirect reads
+/// this, and a value that disposed between reads would make the app flicker
+/// between "show onboarding" and "show Home" on a cold start.
+final StreamProvider<AppSettingsSnapshot> appSettingsProvider =
+    StreamProvider<AppSettingsSnapshot>(
+  (Ref ref) => ref.watch(settingsRepositoryProvider).watch(),
+  name: 'appSettings',
+);
+
+/// The selected measurement system, with the documented default while the first
+/// read is still in flight.
+///
+/// Deliberately not `AsyncValue`: every consumer wants a value to draw, and the
+/// default is a real answer, not a placeholder. Errors fall back to the same
+/// default rather than blocking the UI — a preference that cannot be read must not
+/// stop a workshop from opening its projects.
+final Provider<UnitSystem> unitSystemProvider = Provider<UnitSystem>(
+  (Ref ref) =>
+      ref.watch(appSettingsProvider).valueOrNull?.unitSystem ??
+      UnitSystem.fallback,
+  name: 'unitSystem',
+);
+
+/// Whether onboarding has been completed or skipped.
+///
+/// Returns null while unknown, which the router treats as "wait" rather than
+/// guessing — guessing false would show onboarding to a returning user on every
+/// cold start for one frame.
+final Provider<bool?> onboardingCompletedProvider = Provider<bool?>(
+  (Ref ref) => ref.watch(appSettingsProvider).valueOrNull?.onboardingCompleted,
+  name: 'onboardingCompleted',
+);

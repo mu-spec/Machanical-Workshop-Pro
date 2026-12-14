@@ -15,22 +15,29 @@ library;
 // in this file is still reported.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
-class MwpApp extends StatefulWidget {
+class MwpApp extends ConsumerStatefulWidget {
   const MwpApp({super.key});
 
   @override
-  State<MwpApp> createState() => _MwpAppState();
+  ConsumerState<MwpApp> createState() => _MwpAppState();
 }
 
-class _MwpAppState extends State<MwpApp> {
+class _MwpAppState extends ConsumerState<MwpApp> {
   /// Created once. Building it inside `build` would reset navigation state on
   /// every rebuild.
-  late final GoRouter _router = createAppRouter();
+  ///
+  /// The container is handed over so the router's first-launch gate can read the
+  /// stored preference. Read in `initState` via `ref.read` deliberately: the
+  /// router must not be rebuilt when the preference changes, only consulted.
+  late final GoRouter _router = createAppRouter(
+    container: ProviderScope.containerOf(context, listen: false),
+  );
 
   @override
   void dispose() {

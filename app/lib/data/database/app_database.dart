@@ -13,11 +13,12 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../features/projects/domain/project_name.dart' show ProjectDateBands;
+import '../../features/settings/domain/unit_system.dart' show UnitSystem;
 import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: <Type>[Projects])
+@DriftDatabase(tables: <Type>[Projects, AppSettings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -30,23 +31,115 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
+          // Fresh installation: both tables, current shape. No migration runs.
           await m.createAll();
         },
         onUpgrade: (Migrator m, int from, int to) async {
-          // Batch 1 is schema 1 — there is nothing to migrate from yet.
-          // Later batches add explicit `from == n` steps here; no destructive
-          // fallbacks.
+          // Ordered, additive, one step per version. There is no `drop` or
+          // `deleteTable` anywhere in this file, and there must never be: a
+          // workshop's projects are the user's own records.
+          if (from < 2) {
+            // 1 -> 2 adds `app_settings` and touches nothing else. The Projects
+            // table is not recreated, its rows are not copied, and no column of
+            // it is altered — `createTable` emits a single
+            // `CREATE TABLE IF NOT EXISTS`, which is why existing projects
+            // survive byte for byte.
+            //
+            // No row is seeded here on purpose. An existing install keeps its
+            // data and simply has no settings row yet, which the repository reads
+            // as "defaults, never written". Seeding would mean a version bump
+            // silently overwrote a preference on a later migration; not seeding
+            // makes the first write the user's own choice.
+            await m.createTable(appSettings);
+          }
         },
         beforeOpen: (OpeningDetails details) async {
           // Enforce foreign keys for future tables that reference projects.
           await customStatement('PRAGMA foreign_keys = ON');
         },
       );
+
+  // ── Batch 4: settings ─────────────────────────────────────────────────────
+
+  /// The stored preferences, or null when the user has never changed anything.
+  ///
+  /// Null is meaningful and is not the same as "defaults": it means nothing has
+  /// ever been written, which is what lets [ensureSettingsRow] avoid clobbering a
+  /// preference that a migration or a previous version might otherwise have
+  /// replaced with a default.
+  Stream<AppSettingsRow?> watchSettingsRow() {
+    return (select(appSettings)
+          ..where(($AppSettingsTable t) => t.id.equals(kAppSettingsRowId)))
+        .watchSingleOrNull();
+  }
+
+  /// Creates the settings row on first use, leaving an existing one untouched.
+  ///
+  /// `insertOnConflictUpdate` is deliberately NOT used: it would rewrite
+  /// `unit_system` and `onboarding_completed` from whatever the caller passed.
+  /// `INSERT OR IGNORE` writes only when the row is absent, so calling this on
+  /// every launch is safe and repeated launches cannot reset a saved preference.
+  Future<void> ensureSettingsRow({
+    required String unitSystem,
+    required DateTime now,
+  }) async {
+    await customStatement(
+      'INSERT OR IGNORE INTO app_settings '
+      '(id, unit_system, onboarding_completed, created_at, updated_at) '
+      'VALUES (?, ?, 0, ?, ?)',
+      <Object?>[kAppSettingsRowId, unitSystem, now, now],
+    );
+  }
+
+  /// Updates the stored unit system, creating the row if it is missing.
+  ///
+  /// A single upsert rather than read-then-write: two screens can save at once
+  /// (onboarding and Settings both reach this), and a read-modify-write pair would
+  /// let the later write resurrect a stale value.
+  Future<void> setUnitSystem(String unitSystem, DateTime now) async {
+    await customStatement(
+      'INSERT INTO app_settings '
+      '(id, unit_system, onboarding_completed, created_at, updated_at) '
+      'VALUES (?, ?, 0, ?, ?) '
+      'ON CONFLICT(id) DO UPDATE SET unit_system = ?, updated_at = ?',
+      <Object?>[kAppSettingsRowId, unitSystem, now, now, unitSystem, now],
+    );
+  }
+
+  /// Marks onboarding complete, creating the row if it is missing and preserving
+  /// any unit system already stored.
+  Future<void> setOnboardingCompleted(DateTime now) async {
+    await customStatement(
+      'INSERT INTO app_settings '
+      '(id, unit_system, onboarding_completed, created_at, updated_at) '
+      'VALUES (?, ?, 1, ?, ?) '
+      'ON CONFLICT(id) DO UPDATE SET onboarding_completed = 1, updated_at = ?',
+      <Object?>[kAppSettingsRowId, UnitSystem.fallback.storageValue, now, now, now],
+    );
+  }
+
+  /// Writes both preferences in one statement, atomically.
+  ///
+  /// This is the path onboarding uses: it must not be possible to record "onboarded"
+  /// while losing the unit the user just chose, or vice versa.
+  Future<void> completeOnboarding({
+    required String unitSystem,
+    required DateTime now,
+  }) async {
+    await customStatement(
+      'INSERT INTO app_settings '
+      '(id, unit_system, onboarding_completed, created_at, updated_at) '
+      'VALUES (?, ?, 1, ?, ?) '
+      'ON CONFLICT(id) DO UPDATE SET unit_system = ?, '
+      'onboarding_completed = 1, updated_at = ?',
+      <Object?>[kAppSettingsRowId, unitSystem, now, now, unitSystem, now],
+    );
+  }
 
   /// Live (non-deleted) projects, newest first. Used by Recent Projects.
   ///

@@ -362,6 +362,113 @@ abstract final class AppTypography {
     color: AppColors.navy900,
   );
 
+  // ── Batch 4: onboarding ───────────────────────────────────────────────────
+  //
+  // The welcome headline is the largest type in the app and the only two-line
+  // display style. Scaled from the reference (which shows ~30sp at 390dp) but
+  // clamped by the same 200% ceiling as the rest of the app, and allowed to wrap
+  // rather than ellipsise: it is a fixed approved sentence, and cutting it in
+  // half at 320dp reads as a bug.
+
+  /// "Your workshop, in your pocket." — the welcome headline.
+  static const TextStyle welcomeHeadline = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 30,
+    height: 1.12,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.9,
+    color: AppColors.navy900,
+  );
+
+  /// "One place to identify, design, fabricate and maintain."
+  static const TextStyle welcomeSubhead = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 14.5,
+    height: 1.4,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.1,
+    color: AppColors.ink500,
+  );
+
+  /// A benefit row's title. Same weight as [cardHeading] but a point larger,
+  /// matching the reference's three benefit lines.
+  static const TextStyle benefitTitle = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 15,
+    height: 1.25,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.2,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle benefitBody = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 12.5,
+    height: 1.3,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.05,
+    color: AppColors.ink500,
+  );
+
+  /// The "MECHANICAL WORKSPACE" overlay on the hero card. Tracked caps, white.
+  static const TextStyle heroOverlayLabel = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 11,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.05,
+    color: AppColors.white,
+  );
+
+  /// The footer reassurance line: "No account required - Offline-first".
+  static const TextStyle welcomeFootnote = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 12.5,
+    height: 1.3,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.05,
+    color: AppColors.ink500,
+  );
+
+  /// The measurement option card's title and subtitle.
+  static const TextStyle optionTitle = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 16,
+    height: 1.25,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.25,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle optionBody = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 13,
+    height: 1.3,
+    fontWeight: FontWeight.w500,
+    letterSpacing: -0.05,
+    color: AppColors.ink500,
+  );
+
+  /// The `mm` / `kg` / `N` chips inside an option card.
+  static const TextStyle unitChip = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 12.5,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.1,
+    color: AppColors.ink600,
+  );
+
+  /// The tracked-caps section label: "DEFAULT MEASUREMENT SYSTEM".
+  static const TextStyle fieldSectionLabel = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontSize: 11.5,
+    height: 1.2,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.85,
+    color: AppColors.ink500,
+  );
+
   static const TextStyle toolsSectionTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 17,
