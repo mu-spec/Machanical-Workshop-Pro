@@ -42,10 +42,21 @@ class EquivalentLengthDiagram extends StatelessWidget {
       // The whole meaning, in one sentence, with the numbers the diagram shows.
       label: '25.4 millimetres equals 1 inch, shown as one equivalent length.',
       excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(
-          minHeight: AppSpacing.unitIllustrationHeight,
-        ),
+      // Inside a scroll view there is no bounded height to paint into, so the
+      // drawing states its own height instead of asking for the parent's. The
+      // box grows with the text scale for the same reason the painter lays its
+      // labels out from real text: at 200% the drawing must get taller, not
+      // overlap or clip.
+      child: SizedBox(
+        height: AppSpacing.unitIllustrationHeight +
+            MediaQuery.textScalerOf(context).scale(1) * AppSpacing.md,
+        child: _card(context),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context) {
+    return Container(
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(AppRadius.card),
@@ -73,7 +84,6 @@ class EquivalentLengthDiagram extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

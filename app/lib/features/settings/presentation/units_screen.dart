@@ -80,21 +80,17 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
   /// A save that failed, in words the user can act on. Null when nothing failed.
   String? _failure;
 
-  @override
-  void initState() {
-    super.initState();
-    // The stored value is the starting point, so "Continue" preserves a
-    // preference the user never touched rather than resetting it to the default.
-    _selected = widget.initialSelection;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Only needed in Settings mode, where the live value arrives from the stream
-    // after the first frame. Guarded so it cannot overwrite a user's tap.
-    _selected ??= ref.read(unitSystemProvider);
-  }
+  /// What is shown as selected.
+  ///
+  /// A tap wins, then an explicitly supplied starting value (onboarding), then the
+  /// live stored preference. The stored preference is *watched*, not read once:
+  /// an earlier version seeded this field from `ref.read` during the first frame,
+  /// which is before the database stream has emitted, so opening Settings → Units
+  /// with Imperial stored showed Metric as selected and then never corrected
+  /// itself. Showing the wrong stored value is a misrepresentation, not a cosmetic
+  /// bug, so the value is derived on every build instead of cached.
+  UnitSystem _current() =>
+      _selected ?? widget.initialSelection ?? ref.watch(unitSystemProvider);
 
   Future<void> _select(UnitSystem system) async {
     setState(() {
@@ -126,14 +122,27 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
   }
 
   Future<void> _continue() async {
-    final UnitSystem system = _selected ?? UnitSystem.fallback;
+    // `read` rather than `watch`: this runs from a callback, outside build.
+    final UnitSystem system = _selected ??
+        widget.initialSelection ??
+        ref.read(unitSystemProvider);
     if (_saving) return;
     setState(() {
       _saving = true;
       _failure = null;
     });
     try {
-      await widget.onContinue?.call(system);
+      // `await widget.onContinue?.call(...)` is not enough on its own: a null
+      // call short-circuits past the await, so the failure branch below would
+      // never run for a misconfigured screen and the save error would vanish.
+      // The action is the only commit path in onboarding, so it must exist.
+      final Future<void> Function(UnitSystem)? commit = widget.onContinue;
+      if (commit == null) {
+        throw StateError(
+          'UnitsScreen in onboarding mode requires an onContinue callback',
+        );
+      }
+      await commit(system);
     } on Object {
       if (mounted) {
         setState(() {
@@ -149,7 +158,7 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
   @override
   Widget build(BuildContext context) {
     final bool onboarding = widget.mode == UnitsScreenMode.onboarding;
-    final UnitSystem system = _selected ?? UnitSystem.fallback;
+    final UnitSystem system = _current();
 
     final Widget content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -45,6 +45,12 @@ dev_dependencies:
 
   flutter_lints: ^5.0.0
 
+  # Used by test/data/settings_migration_test.dart to write a genuine schema-1
+  # database file with bare sqlite3, before the app's database class ever opens
+  # it. Already in the lockfile as a transitive dependency of drift; declaring it
+  # is what makes the import legitimate rather than incidental.
+  sqlite3: ^2.4.0
+
 flutter:
   uses-material-design: true
 

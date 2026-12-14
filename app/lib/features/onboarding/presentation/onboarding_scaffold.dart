@@ -133,7 +133,11 @@ class _Header extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.xs),
           ] else
-            const _BrandLockup(),
+            // Flexible, not fixed: the lockup is the only element in this row that
+            // is content the user does not need to act on, so when 200% text makes
+            // the row too wide it is the one that gives way. Skip stays whole —
+            // clipping the escape hatch is how a user gets stuck on screen one.
+            const Flexible(child: _BrandLockup()),
           const Spacer(),
           if (onSkip != null)
             Semantics(
@@ -185,27 +189,29 @@ class _BrandLockup extends StatelessWidget {
           semanticsLabel: 'Mechanical Workshop Pro',
         ),
         const SizedBox(width: AppSpacing.smm),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              'Mechanical',
-              style: AppTypography.eyebrow.copyWith(
-                color: AppColors.navy900,
-                letterSpacing: -0.1,
-                fontSize: 13,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'Mechanical',
+                style: AppTypography.eyebrow.copyWith(
+                  color: AppColors.navy900,
+                  letterSpacing: -0.1,
+                  fontSize: 13,
+                ),
               ),
-            ),
-            Text(
-              'Workshop Pro',
-              style: AppTypography.eyebrow.copyWith(
-                color: AppColors.navy900,
-                letterSpacing: -0.1,
-                fontSize: 13,
+              Text(
+                'Workshop Pro',
+                style: AppTypography.eyebrow.copyWith(
+                  color: AppColors.navy900,
+                  letterSpacing: -0.1,
+                  fontSize: 13,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -314,10 +320,16 @@ class OnboardingAction extends StatelessWidget {
                       )
                     : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        // The label may wrap onto a second line at 200% text; the
+                        // button grows with it instead of clipping the words or
+                        // pushing the arrow off the edge.
+                        mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text(
-                            label,
-                            style: AppTypography.actionLabel,
+                          Flexible(
+                            child: Text(
+                              label,
+                              style: AppTypography.actionLabel,
+                            ),
                           ),
                           const SizedBox(width: AppSpacing.smm),
                           const Icon(

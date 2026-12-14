@@ -60,10 +60,21 @@ class AppSettings extends Table {
   /// produce these values; the column stays a string so the database has no
   /// opinion about Dart types.
   ///
-  /// Length is constrained rather than free text: the two legal values are 6 and
-  /// 8 characters, so anything else is rejected by SQLite at the boundary rather
-  /// than surfacing later as an unrecognised unit system.
-  TextColumn get unitSystem => text().withLength(min: 6, max: 8)();
+  /// The allowed values are enforced by a real SQL `CHECK`, not by Dart-side
+  /// validation alone. `withLength(min:, max:)` looks like it does this and does
+  /// not: drift's generated DDL for a length constraint is just `TEXT NOT NULL`,
+  /// and the length rule is applied by `validateIntegrity` inside the query
+  /// builder. A raw statement — a migration, a corrupt file, a future caller —
+  /// would sail straight past it. Since this column is what the UI reads back and
+  /// trusts, the two legal literals are named in the schema itself.
+  ///
+  /// The literal list duplicates [UnitSystem]'s storage values on purpose: the
+  /// schema is versioned and forward-only, so it must not change shape when a
+  /// third system is added later. Adding one is a migration, and the `CHECK` is
+  /// supposed to make that visible.
+  TextColumn get unitSystem => text().customConstraint(
+        "NOT NULL CHECK (unit_system IN ('metric', 'imperial'))",
+      )();
 
   /// Whether the optional two-screen welcome has been completed or skipped.
   /// Defaults to false, which is also what an absent row means.

@@ -80,19 +80,31 @@ class AppDatabase extends _$AppDatabase {
 
   /// Creates the settings row on first use, leaving an existing one untouched.
   ///
-  /// `insertOnConflictUpdate` is deliberately NOT used: it would rewrite
+  /// `insertOnConflictUpdate` is deliberately NOT used here: it would rewrite
   /// `unit_system` and `onboarding_completed` from whatever the caller passed.
-  /// `INSERT OR IGNORE` writes only when the row is absent, so calling this on
-  /// every launch is safe and repeated launches cannot reset a saved preference.
+  /// `InsertMode.insertOrIgnore` writes only when the row is absent, so calling
+  /// this on every launch is safe and repeated launches cannot reset a saved
+  /// preference.
+  ///
+  /// These writes use the typed query builder rather than `customStatement`.
+  /// That is not a style preference: `customStatement` passes its arguments
+  /// straight to sqlite3, which rejects a `DateTime` — drift only converts values
+  /// to storage types inside the DSL. Passing a DateTime to raw SQL threw at
+  /// runtime while compiling perfectly, which is exactly the class of bug the new
+  /// repository tests caught on their first real execution.
   Future<void> ensureSettingsRow({
     required String unitSystem,
     required DateTime now,
   }) async {
-    await customStatement(
-      'INSERT OR IGNORE INTO app_settings '
-      '(id, unit_system, onboarding_completed, created_at, updated_at) '
-      'VALUES (?, ?, 0, ?, ?)',
-      <Object?>[kAppSettingsRowId, unitSystem, now, now],
+    await into(appSettings).insert(
+      AppSettingsCompanion.insert(
+        id: kAppSettingsRowId,
+        unitSystem: unitSystem,
+        createdAt: now,
+        updatedAt: now,
+        onboardingCompleted: const Value<bool>(false),
+      ),
+      mode: InsertMode.insertOrIgnore,
     );
   }
 
@@ -102,24 +114,43 @@ class AppDatabase extends _$AppDatabase {
   /// (onboarding and Settings both reach this), and a read-modify-write pair would
   /// let the later write resurrect a stale value.
   Future<void> setUnitSystem(String unitSystem, DateTime now) async {
-    await customStatement(
-      'INSERT INTO app_settings '
-      '(id, unit_system, onboarding_completed, created_at, updated_at) '
-      'VALUES (?, ?, 0, ?, ?) '
-      'ON CONFLICT(id) DO UPDATE SET unit_system = ?, updated_at = ?',
-      <Object?>[kAppSettingsRowId, unitSystem, now, now, unitSystem, now],
+    await into(appSettings).insert(
+      AppSettingsCompanion.insert(
+        id: kAppSettingsRowId,
+        unitSystem: unitSystem,
+        createdAt: now,
+        updatedAt: now,
+        onboardingCompleted: const Value<bool>(false),
+      ),
+      onConflict: DoUpdate(
+        ($AppSettingsTable old) => AppSettingsCompanion(
+          unitSystem: Value<String>(unitSystem),
+          updatedAt: Value<DateTime>(now),
+        ),
+      ),
     );
   }
 
   /// Marks onboarding complete, creating the row if it is missing and preserving
   /// any unit system already stored.
+  ///
+  /// The conflict clause touches `onboarding_completed` and `updated_at` only, so
+  /// an Imperial preference set before onboarding is still Imperial afterwards.
   Future<void> setOnboardingCompleted(DateTime now) async {
-    await customStatement(
-      'INSERT INTO app_settings '
-      '(id, unit_system, onboarding_completed, created_at, updated_at) '
-      'VALUES (?, ?, 1, ?, ?) '
-      'ON CONFLICT(id) DO UPDATE SET onboarding_completed = 1, updated_at = ?',
-      <Object?>[kAppSettingsRowId, UnitSystem.fallback.storageValue, now, now, now],
+    await into(appSettings).insert(
+      AppSettingsCompanion.insert(
+        id: kAppSettingsRowId,
+        unitSystem: UnitSystem.fallback.storageValue,
+        createdAt: now,
+        updatedAt: now,
+        onboardingCompleted: const Value<bool>(true),
+      ),
+      onConflict: DoUpdate(
+        ($AppSettingsTable old) => AppSettingsCompanion(
+          onboardingCompleted: const Value<bool>(true),
+          updatedAt: Value<DateTime>(now),
+        ),
+      ),
     );
   }
 
@@ -131,13 +162,21 @@ class AppDatabase extends _$AppDatabase {
     required String unitSystem,
     required DateTime now,
   }) async {
-    await customStatement(
-      'INSERT INTO app_settings '
-      '(id, unit_system, onboarding_completed, created_at, updated_at) '
-      'VALUES (?, ?, 1, ?, ?) '
-      'ON CONFLICT(id) DO UPDATE SET unit_system = ?, '
-      'onboarding_completed = 1, updated_at = ?',
-      <Object?>[kAppSettingsRowId, unitSystem, now, now, unitSystem, now],
+    await into(appSettings).insert(
+      AppSettingsCompanion.insert(
+        id: kAppSettingsRowId,
+        unitSystem: unitSystem,
+        createdAt: now,
+        updatedAt: now,
+        onboardingCompleted: const Value<bool>(true),
+      ),
+      onConflict: DoUpdate(
+        ($AppSettingsTable old) => AppSettingsCompanion(
+          unitSystem: Value<String>(unitSystem),
+          onboardingCompleted: const Value<bool>(true),
+          updatedAt: Value<DateTime>(now),
+        ),
+      ),
     );
   }
 
