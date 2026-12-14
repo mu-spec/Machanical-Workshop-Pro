@@ -154,6 +154,17 @@ abstract final class AppSizes {
   /// columns disagreeing about height.
   static const double toolArtworkMaxScale = 1.10;
 
+  /// Card border width. [ToolTile] paints its outline with
+  /// `Border.all(color: AppColors.border)`, whose default width is 1.0.
+  ///
+  /// This is a *size*, not a styling nicety, because `Container` folds a
+  /// decoration's border into padding (widgets/container.dart:
+  /// `padding.add(decoration.padding)`), so a bordered card is 2dp taller than
+  /// its content and padding alone. It is named here because any height
+  /// arithmetic that omits it is short by exactly that amount - which is what
+  /// made the compaction test expect 200.41dp for a 203dp card.
+  static const double toolTileBorderWidth = 1.0;
+
   /// Compact-width artwork frame (320dp). Refined from 78 to 68 in proportion
   /// with [toolArtwork], so the compact layout is the same design at a smaller
   /// width rather than a second design.

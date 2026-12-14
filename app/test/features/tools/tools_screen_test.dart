@@ -439,6 +439,9 @@ void main() {
       expect(AppSizes.toolArtwork, 80);
       expect(AppSizes.toolArtworkCompact, 68);
       expect(AppSizes.toolTileHeight, 158);
+      // A border contributes 2dp to the card's height, so its width is pinned
+      // like any other dimensional token.
+      expect(AppSizes.toolTileBorderWidth, 1.0);
       expect(
         AppSizes.toolTileHeight,
         lessThan(166.6),
@@ -464,8 +467,8 @@ void main() {
       // proved it. In `flutter test` Flutter substitutes a fixed-advance test
       // font: every glyph is exactly 1em wide, so at 390dp a 152dp text column
       // holds only ~10 characters. EVERY title wraps to two lines and EVERY
-      // descriptor to three, which makes the card 200dp - against the 166.6dp a
-      // real Manrope render produces with one title line and two descriptor
+      // descriptor to three, which makes the card 202.4dp - against the 166.6dp
+      // a real Manrope render produces with one title line and two descriptor
       // lines.
       //
       // So the previous assertion was comparing a test-font rendering against a
@@ -516,18 +519,40 @@ void main() {
       final int descLines = descriptorProbe.computeLineMetrics().length;
       descriptorProbe.dispose();
 
+      // ── The card's full height contract ───────────────────────────────────
+      //
+      // A Container's height is NOT padding + child. `Container` folds the
+      // decoration's border into its own padding (widgets/container.dart:
+      // `padding.add(decoration.padding)`, and BoxDecoration.padding returns
+      // Border.dimensions), so a card bordered with Border.all() at the default
+      // width of 1.0 is 2dp taller than its content and padding alone.
+      //
+      // That 2dp was missing from this calculation, which is why it expected
+      // 200.41dp for a card that actually measures 203dp: the shortfall was
+      // 2.0dp of border plus 0.59dp of rounding on the fractional line heights.
+      //
+      // So the model now states the whole contract explicitly, rather than
+      // raising the tolerance to cover a term I had forgotten.
+      //
+      //   height = border*2 + paddingV*2 + artwork slot + artGap
+      //            + title region + nameGap + descriptor lines
+      //
+      // The border is on BOTH sides of the before/after comparison, so it does
+      // not flatter the refinement.
       double cardHeight({
         required double art,
         required double padV,
         required double artGap,
         required double nameGap,
+        double borderWidth = AppSizes.toolTileBorderWidth,
       }) {
         final double titleRegion = plan.regionHeight;
         final double descriptor = descLine * descLines;
         // The optical multiplier is the same on both sides of the comparison,
         // so it cannot flatter the refinement.
         final double artSlot = art * AppSizes.toolArtworkMaxScale;
-        return padV * 2 +
+        return borderWidth * 2 +
+            padV * 2 +
             artSlot +
             artGap +
             titleRegion +
@@ -553,7 +578,8 @@ void main() {
       // it is a like-for-like figure. It differs from the 10.8% on device only
       // because the test font makes the shared title region taller on both
       // sides of the comparison, which slightly dilutes the fixed-element
-      // saving: 9.2% here against 10.8% with real Manrope metrics.
+      // saving: 9.1% here against 10.8% with real Manrope metrics. The border
+      // appears on both sides, so it changes neither figure.
       //
       // The band is therefore 8-16%, not 10-15%: tight enough to catch a
       // revert of any one token, loose enough to be true under both fonts.
@@ -573,6 +599,16 @@ void main() {
       // decorative.
       final double measured = tester.getBottomLeft(_tile('materials')).dy -
           tester.getTopLeft(_tile('materials')).dy;
+      // Why a 1.5dp tolerance is not a hiding place:
+      //
+      // every token above is pinned to an exact value, so a 1dp edit to padV,
+      // artGap, nameGap, artwork or border fails on those assertions before it
+      // ever reaches this comparison. What the tolerance absorbs is only the
+      // fractional text height - 12.5 x 1.34 is not a whole number of logical
+      // pixels, and the rounding differs by well under a pixel between the model
+      // and the laid-out widget. It cannot absorb a layout term, because any
+      // term large enough to matter is either a token (pinned) or 2dp of border
+      // (now modelled explicitly).
       expect(
         measured,
         closeTo(
