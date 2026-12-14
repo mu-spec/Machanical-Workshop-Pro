@@ -17,6 +17,8 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/providers/app_providers.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
+import 'package:mwp_workshop/data/database/app_database.dart'
+    show ProjectFilter, ProjectSort;
 import 'package:mwp_workshop/data/repositories/project_repository.dart';
 import 'package:mwp_workshop/features/home/domain/project.dart';
 import 'package:mwp_workshop/features/home/presentation/home_screen.dart';
@@ -44,6 +46,23 @@ class _FakeRepo implements ProjectRepository {
 
   @override
   Future<void> softDelete(String id) async {}
+
+  // Batch 3 added these two to ProjectRepository. This fake must implement the
+  // whole interface, so they are satisfied here rather than by making the fake
+  // abstract. They are honest stand-ins derived from the same list, because the
+  // layout tests exercise Home's arrangement and not the dashboard.
+  @override
+  Stream<Project?> watchById(String id) => Stream<Project?>.value(
+        _projects.where((Project p) => p.id == id).firstOrNull,
+      );
+
+  @override
+  Stream<List<Project>> watchList({
+    ProjectSort sort = ProjectSort.modifiedDesc,
+    ProjectFilter filter = ProjectFilter.all,
+    String search = '',
+  }) =>
+      Stream<List<Project>>.value(_projects);
 }
 
 Widget _harness({

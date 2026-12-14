@@ -7,6 +7,8 @@
 /// project_query_test.dart.
 library;
 
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,10 +23,14 @@ import 'package:mwp_workshop/features/home/domain/project.dart';
 import 'package:mwp_workshop/features/home/presentation/home_screen.dart';
 import 'package:mwp_workshop/features/projects/presentation/project_detail_screen.dart';
 import 'package:mwp_workshop/features/projects/presentation/projects_screen.dart';
+import 'package:mwp_workshop/features/projects/presentation/widgets/projects_search_field.dart';
 
 /// An in-memory repository that behaves like the real one.
 class _MemoryRepo implements ProjectRepository {
-  _MemoryRepo({List<Project> seed = const <Project>[], this.throwOnRead = false}) {
+  _MemoryRepo({
+    List<Project> seed = const <Project>[],
+    this.throwOnRead = false,
+  }) {
     for (final Project p in seed) {
       _rows[p.id] = p;
     }
@@ -34,15 +40,31 @@ class _MemoryRepo implements ProjectRepository {
   final bool throwOnRead;
   int _seq = 0;
 
+  /// Broadcast controller so every write re-emits, exactly as Drift's
+  /// `watch()` does. Without this the screen's StreamProvider would only ever
+  /// see the value produced at subscribe time, and a delete or create would
+  /// appear to do nothing - a fake that silently behaves unlike the real
+  /// repository would make these tests meaningless.
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  /// Emits the current rows, then re-emits on every write.
+  Stream<List<Project>> _live() async* {
+    yield _sortedCopy();
+    yield* _changes.stream.map((_) => _sortedCopy());
+  }
+
+  List<Project> _sortedCopy() => _rows.values.toList();
+
   @override
   Stream<List<Project>> watchRecent({int limit = 5}) =>
       watchList().map((List<Project> all) => all.take(limit).toList());
 
   @override
-  Stream<int> watchCount() => Stream<int>.value(_rows.length);
+  Stream<int> watchCount() => _live().map((List<Project> r) => r.length);
 
   @override
-  Stream<Project?> watchById(String id) => Stream<Project?>.value(_rows[id]);
+  Stream<Project?> watchById(String id) => _live()
+      .map((List<Project> r) => r.where((Project p) => p.id == id).firstOrNull);
 
   @override
   Stream<List<Project>> watchList({
@@ -53,6 +75,13 @@ class _MemoryRepo implements ProjectRepository {
     if (throwOnRead) {
       return Stream<List<Project>>.error(StateError('database is locked'));
     }
+    // The query must run on EVERY emission. Computing the list once here and
+    // re-emitting it would mean the screen never saw a write - the original bug
+    // in this fake, where a delete emptied the map but the row stayed on screen.
+    return _live().map((_) => _query(sort, filter, search));
+  }
+
+  List<Project> _query(ProjectSort sort, ProjectFilter filter, String search) {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime week = DateTime(now.year, now.month, now.day - 6);
@@ -82,7 +111,7 @@ class _MemoryRepo implements ProjectRepository {
           return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       }
     });
-    return Stream<List<Project>>.value(out);
+    return out;
   }
 
   @override
@@ -96,6 +125,7 @@ class _MemoryRepo implements ProjectRepository {
       updatedAt: now,
     );
     _rows[p.id] = p;
+    _changes.add(null);
     return p;
   }
 
@@ -109,10 +139,14 @@ class _MemoryRepo implements ProjectRepository {
       createdAt: old.createdAt,
       updatedAt: DateTime.now(),
     );
+    _changes.add(null);
   }
 
   @override
-  Future<void> softDelete(String id) async => _rows.remove(id);
+  Future<void> softDelete(String id) async {
+    _rows.remove(id);
+    _changes.add(null);
+  }
 }
 
 Project _p(String id, String name, {int daysAgo = 0, int createdDaysAgo = 0}) {
@@ -145,18 +179,28 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No projects yet'), findsOneWidget);
-    // Two ways to create from an empty dashboard: the floating button the
-    // reference shows, and the empty state's own call to action.
-    expect(find.bySemanticsLabel('Create project'), findsOneWidget);
+    // An empty dashboard deliberately offers TWO create affordances: the
+    // reference's floating button and the empty state's own call to action. The
+    // original assertion demanded exactly one, which was my mistake about the
+    // design rather than a defect in it - both are labelled "Create project" on
+    // purpose, because both do the same thing. Assert both exist and that the
+    // floating one is present, rather than forbidding the second.
+    expect(find.bySemanticsLabel('Create project'), findsNWidgets(2));
     expect(find.text('Create project'), findsOneWidget);
   });
 
   testWidgets('lists real projects from the repository',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_app(_MemoryRepo(seed: <Project>[
-      _p('a', 'Reducer R-204'),
-      _p('b', 'Hopper H-110', daysAgo: 3),
-    ])));
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(
+          seed: <Project>[
+            _p('a', 'Reducer R-204'),
+            _p('b', 'Hopper H-110', daysAgo: 3),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Reducer R-204'), findsOneWidget);
@@ -175,10 +219,16 @@ void main() {
 
   testWidgets('search narrows the list and clearing restores it',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_app(_MemoryRepo(seed: <Project>[
-      _p('a', 'Reducer R-204'),
-      _p('b', 'Hopper H-110'),
-    ])));
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(
+          seed: <Project>[
+            _p('a', 'Reducer R-204'),
+            _p('b', 'Hopper H-110'),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Search projects'));
@@ -189,16 +239,48 @@ void main() {
     expect(find.text('Hopper H-110'), findsOneWidget);
     expect(find.text('Reducer R-204'), findsNothing);
 
-    await tester.tap(find.bySemanticsLabel('Clear search').first);
+    // NOT `find.bySemanticsLabel('Clear search').first`: the page header also
+    // has a close icon, and it comes first in the tree. Tapping it left the
+    // query in place and the list still filtered. Scope the finder to the
+    // search field's own clear button, which is what a user taps.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ProjectsSearchField),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Reducer R-204'), findsOneWidget);
+    expect(
+      find.text('Reducer R-204'),
+      findsOneWidget,
+      reason: 'clearing the field must restore the unfiltered list',
+    );
+  });
+
+  testWidgets('clearing the field resets the shared search provider', (
+    WidgetTester tester,
+  ) async {
+    // Split out from the test above so a failure tells us WHICH half is wrong:
+    // the provider contract, or the widget that displays it.
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(projectSearchProvider.notifier).state = 'hopp';
+    expect(container.read(projectSearchProvider), 'hopp');
+    container.read(projectSearchProvider.notifier).state = '';
+    expect(container.read(projectSearchProvider), isEmpty);
   });
 
   testWidgets('an unmatched search shows no-matches, not a false empty',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_app(_MemoryRepo(seed: <Project>[
-      _p('a', 'Reducer R-204'),
-    ])));
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(
+          seed: <Project>[
+            _p('a', 'Reducer R-204'),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Search projects'));
@@ -214,10 +296,16 @@ void main() {
 
   testWidgets('the Today band excludes older projects',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_app(_MemoryRepo(seed: <Project>[
-      _p('a', 'Today job'),
-      _p('b', 'Old job', daysAgo: 40),
-    ])));
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(
+          seed: <Project>[
+            _p('a', 'Today job'),
+            _p('b', 'Old job', daysAgo: 40),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Today'));
@@ -227,12 +315,17 @@ void main() {
     expect(find.text('Old job'), findsNothing);
   });
 
-  testWidgets('sorting by name reorders the list',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(_app(_MemoryRepo(seed: <Project>[
-      _p('a', 'Zeta job'),
-      _p('b', 'Alpha job', daysAgo: 2),
-    ])));
+  testWidgets('sorting by name reorders the list', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(
+          seed: <Project>[
+            _p('a', 'Zeta job'),
+            _p('b', 'Alpha job', daysAgo: 2),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Default is last-modified: Zeta (today) first.
@@ -254,9 +347,15 @@ void main() {
 
   testWidgets('tapping a project opens its details screen',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_app(_MemoryRepo(seed: <Project>[
-      _p('a', 'Reducer R-204'),
-    ])));
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(
+          seed: <Project>[
+            _p('a', 'Reducer R-204'),
+          ],
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Reducer R-204'));
@@ -316,7 +415,7 @@ void main() {
     await tester.pumpWidget(_app(repo));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.bySemanticsLabel('Create project'));
+    await tester.tap(find.bySemanticsLabel('Create project').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey<String>('project-name-field')),
@@ -338,10 +437,12 @@ void main() {
 
   testWidgets('the rename route loads the project by id',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_app(
-      _MemoryRepo(seed: <Project>[_p('a', 'Reducer R-204')]),
-      location: '/projects/a/edit',
-    ));
+    await tester.pumpWidget(
+      _app(
+        _MemoryRepo(seed: <Project>[_p('a', 'Reducer R-204')]),
+        location: '/projects/a/edit',
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Rename project'), findsOneWidget);

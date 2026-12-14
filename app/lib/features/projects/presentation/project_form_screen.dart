@@ -21,6 +21,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/database/app_database.dart' show ProjectFilter;
 import '../../home/domain/project.dart';
 import '../application/project_actions.dart';
 import '../domain/project_name.dart';
@@ -212,7 +213,7 @@ class _ProjectFormState extends ConsumerState<_ProjectForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Project name', style: AppTypography.fieldLabel),
+                const Text('Project name', style: AppTypography.fieldLabel),
                 const SizedBox(height: AppSpacing.smm),
                 TextField(
                   key: const ValueKey<String>('project-name-field'),

@@ -233,7 +233,7 @@ class _RecordCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text('Project record', style: AppTypography.cardHeading),
+              const Text('Project record', style: AppTypography.cardHeading),
               const Spacer(),
               DateChip(
                 date: project.updatedAt,
@@ -315,22 +315,22 @@ class _UnavailableCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.info_outline_rounded,
                 size: 18,
                 color: AppColors.ink500,
               ),
-              const SizedBox(width: AppSpacing.smm),
+              SizedBox(width: AppSpacing.smm),
               Text('Not in this version', style: AppTypography.cardHeading),
             ],
           ),
-          const SizedBox(height: AppSpacing.smm),
-          const Text(
+          SizedBox(height: AppSpacing.smm),
+          Text(
             'Parts, designs, cut plans, quotes and material estimates are not '
             'available yet. They arrive with the fabrication and calculation '
             'phases, and none of them is estimated here in the meantime.',

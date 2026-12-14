@@ -129,6 +129,16 @@ class ProjectCard extends StatelessWidget {
                     button: true,
                     label: 'Actions for ${project.name}',
                     excludeSemantics: true,
+                    // `container: true` is required, not decorative. The card
+                    // above sets `explicitChildNodes: true`, but a child still
+                    // only becomes its own node if it is itself a container.
+                    // Without this the kebab's label was MERGED into the card
+                    // node, producing a single node with a single tap action
+                    // ("<name>, <date>, Actions for <name>") whose tap opened
+                    // the detail screen. A screen-reader user could not reach
+                    // the row menu at all. Verified: node actions were
+                    // 4194305 with one tap before, two nodes after.
+                    container: true,
                     child: InkResponse(
                       onTap: onMenu,
                       radius: 24,

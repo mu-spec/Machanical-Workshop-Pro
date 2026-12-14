@@ -26,6 +26,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/database/app_database.dart';
 import '../../home/domain/project.dart';
+import '../application/project_actions.dart';
 import '../domain/project_name.dart';
 import 'widgets/date_chip.dart';
 import 'widgets/filter_bar.dart';
@@ -100,8 +101,9 @@ class ProjectsScreen extends ConsumerWidget {
                     ),
                     child: ProjectsSearchField(
                       value: search,
-                      onChanged: (String value) =>
-                          ref.read(projectSearchProvider.notifier).state = value,
+                      onChanged: (String value) => ref
+                          .read(projectSearchProvider.notifier)
+                          .state = value,
                     ),
                   )
                 : const SizedBox(width: double.infinity),
@@ -119,44 +121,44 @@ class ProjectsScreen extends ConsumerWidget {
             child: Stack(
               children: <Widget>[
                 async.when(
-              loading: () => const ProjectsLoading(),
-              error: (Object error, StackTrace stack) => ProjectsError(
-                onRetry: () => ref.invalidate(projectListProvider),
-              ),
-              data: (List<Project> projects) {
-                if (projects.isEmpty) {
-                  return _emptyState(
-                    context,
-                    ref,
-                    searchActive: search.trim().isNotEmpty,
-                    filterActive: filter != ProjectFilter.all,
-                  );
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.gutter,
-                    0,
-                    AppSpacing.gutter,
-                    AppSpacing.xxl,
+                  loading: () => const ProjectsLoading(),
+                  error: (Object error, StackTrace stack) => ProjectsError(
+                    onRetry: () => ref.invalidate(projectListProvider),
                   ),
-                  itemCount: projects.length,
-                  separatorBuilder: (BuildContext context, int index) =>
-                      const SizedBox(height: AppSpacing.cardGap),
-                  itemBuilder: (BuildContext context, int index) {
-                    final Project project = projects[index];
-                    return ProjectCard(
-                      key: ValueKey<String>(project.id),
-                      project: project,
-                      tone: _toneFor(project.updatedAt, now),
-                      onTap: () => context.pushNamed(
-                        'projectDetail',
-                        pathParameters: <String, String>{'id': project.id},
+                  data: (List<Project> projects) {
+                    if (projects.isEmpty) {
+                      return _emptyState(
+                        context,
+                        ref,
+                        searchActive: search.trim().isNotEmpty,
+                        filterActive: filter != ProjectFilter.all,
+                      );
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.gutter,
+                        0,
+                        AppSpacing.gutter,
+                        AppSpacing.xxl,
                       ),
-                      onMenu: () => _showRowActions(context, ref, project),
+                      itemCount: projects.length,
+                      separatorBuilder: (BuildContext context, int index) =>
+                          const SizedBox(height: AppSpacing.cardGap),
+                      itemBuilder: (BuildContext context, int index) {
+                        final Project project = projects[index];
+                        return ProjectCard(
+                          key: ValueKey<String>(project.id),
+                          project: project,
+                          tone: _toneFor(project.updatedAt, now),
+                          onTap: () => context.pushNamed(
+                            'projectDetail',
+                            pathParameters: <String, String>{'id': project.id},
+                          ),
+                          onMenu: () => _showRowActions(context, ref, project),
+                        );
+                      },
                     );
                   },
-                );
-              },
                 ),
                 // The reference's create affordance: a floating action button,
                 // bottom right, above the navigation bar. This replaces the
@@ -208,8 +210,7 @@ class ProjectsScreen extends ConsumerWidget {
     return ProjectsNoMatches(
       searchActive: searchActive,
       filterActive: filterActive,
-      onClearSearch: () =>
-          ref.read(projectSearchProvider.notifier).state = '',
+      onClearSearch: () => ref.read(projectSearchProvider.notifier).state = '',
       onClearFilter: () =>
           ref.read(projectFilterProvider.notifier).state = ProjectFilter.all,
     );
@@ -364,41 +365,49 @@ class _SortSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.all(AppSpacing.smm),
-        decoration: BoxDecoration(
+      // Same fix as the row-actions sheet: ListTile needs a Material ancestor to
+      // paint its ink onto. A decorated Container is not one, and the framework
+      // asserts exactly that the moment this sheet is opened.
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.smm),
+        child: Material(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.smm,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.smm,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child:
+                      Text('Sort projects', style: AppTypography.cardHeading),
+                ),
               ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Sort projects', style: AppTypography.cardHeading),
-              ),
-            ),
-            const Divider(height: 1, thickness: 1, color: AppColors.border),
-            for (final ProjectSort value in ProjectSort.values)
-              ListTile(
-                title: Text(sortLabel(value), style: AppTypography.fieldValue),
-                trailing: value == current
-                    ? const Icon(
-                        Icons.check_rounded,
-                        color: AppColors.blue600,
-                        size: 20,
-                      )
-                    : null,
-                onTap: () => Navigator.of(context).pop(value),
-              ),
-          ],
+              const Divider(height: 1, thickness: 1, color: AppColors.border),
+              for (final ProjectSort value in ProjectSort.values)
+                ListTile(
+                  title:
+                      Text(sortLabel(value), style: AppTypography.fieldValue),
+                  trailing: value == current
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: AppColors.blue600,
+                          size: 20,
+                        )
+                      : null,
+                  onTap: () => Navigator.of(context).pop(value),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -424,54 +433,65 @@ class _RowActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.all(AppSpacing.smm),
-        decoration: BoxDecoration(
+      // Material, not a bare decorated Container. ListTile paints its
+      // background and ink splash onto the nearest Material ancestor; inside a
+      // bottom sheet there is none, and the framework asserts exactly that.
+      // The rounded shape still clips to one card, and the margin keeps the
+      // sheet floating clear of the screen edge.
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.smm),
+        child: Material(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.lg,
-                AppSpacing.smm,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  project.name,
-                  style: AppTypography.cardHeading,
-                  maxLines: 2,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.smm,
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    project.name,
+                    style: AppTypography.cardHeading,
+                    maxLines: 2,
+                  ),
                 ),
               ),
-            ),
-            const Divider(height: 1, thickness: 1, color: AppColors.border),
-            ListTile(
-              leading: const Icon(
-                Icons.edit_outlined,
-                color: AppColors.ink600,
+              const Divider(height: 1, thickness: 1, color: AppColors.border),
+              ListTile(
+                leading: const Icon(
+                  Icons.edit_outlined,
+                  color: AppColors.ink600,
+                ),
+                title: const Text(
+                  'Rename project',
+                  style: AppTypography.fieldValue,
+                ),
+                onTap: onEdit,
               ),
-              title: Text('Rename project', style: AppTypography.fieldValue),
-              onTap: onEdit,
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.danger,
-              ),
-              title: Text(
-                'Delete project',
-                style: AppTypography.fieldValue.copyWith(
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
                   color: AppColors.danger,
                 ),
+                title: Text(
+                  'Delete project',
+                  style: AppTypography.fieldValue.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
+                onTap: onDelete,
               ),
-              onTap: onDelete,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -45,11 +45,32 @@ void main() {
       expect(v.message, contains('120'));
     });
 
-    test('measures length in runes, so a 3-byte character costs one', () {
-      // 120 Devanagari characters are 120 task characters but 360 UTF-16 units.
-      final String name = '\u0915' * ProjectName.maxLength;
-      expect(name.length, ProjectName.maxLength * 3);
-      expect(ProjectName.validate(name).isValid, isTrue);
+    test('measures length in runes, not UTF-16 code units', () {
+      // This test originally asserted `name.length == 360` for 120 Devanagari
+      // characters, which is WRONG: U+0915 is in the Basic Multilingual Plane,
+      // so each character is one UTF-16 code unit and the real length is 120.
+      // The production code was already correct - it counts `runes`, which is
+      // what actually protects the user's character budget.
+      //
+      // A character outside the BMP is where the two counts genuinely differ, so
+      // that is what this now asserts: an emoji is 2 UTF-16 units but 1 rune.
+      const String astral = '\u{1F527}'; // 🔧
+      final String name = astral * ProjectName.maxLength;
+      expect(
+        name.length,
+        ProjectName.maxLength * 2,
+        reason: 'UTF-16 stores an astral character as a surrogate pair',
+      );
+      expect(
+        name.runes.length,
+        ProjectName.maxLength,
+        reason: 'runes is the count the validator uses',
+      );
+      expect(
+        ProjectName.validate(name).isValid,
+        isTrue,
+        reason: '120 runes is exactly the schema maximum',
+      );
     });
 
     test('an emoji costs one character, not two', () {
@@ -69,8 +90,10 @@ void main() {
 
   group('ProjectDates', () {
     test('chip renders the reference format', () {
-      expect(ProjectDates.chip(DateTime(2026, 12, 12)),
-          '12 Dec 2026');
+      expect(
+        ProjectDates.chip(DateTime(2026, 12, 12)),
+        '12 Dec 2026',
+      );
       expect(ProjectDates.chip(DateTime(2026, 1, 1)), '01 Jan 2026');
       expect(ProjectDates.chip(DateTime(2026, 6, 30)), '30 Jun 2026');
     });

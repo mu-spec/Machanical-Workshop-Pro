@@ -4,6 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mwp_workshop/data/database/app_database.dart'
+    show ProjectFilter, ProjectSort;
 import 'package:mwp_workshop/data/repositories/project_repository.dart';
 import 'package:mwp_workshop/features/home/domain/project.dart';
 import 'package:mwp_workshop/features/projects/application/project_actions.dart';
@@ -96,8 +98,8 @@ void main() {
 
     test('rejects an over-long name without touching the database', () async {
       final _RecordingRepo repo = _RecordingRepo();
-      final ProjectWriteResult r = await ProjectActions(repo)
-          .create('A' * (ProjectName.maxLength + 1));
+      final ProjectWriteResult r =
+          await ProjectActions(repo).create('A' * (ProjectName.maxLength + 1));
 
       expect(r, isA<ProjectRejected>());
       expect(
@@ -110,7 +112,8 @@ void main() {
     test('a database failure becomes a failed result, never an exception',
         () async {
       final _RecordingRepo repo = _RecordingRepo(failOn: 'create');
-      final ProjectWriteResult r = await ProjectActions(repo).create('Anything');
+      final ProjectWriteResult r =
+          await ProjectActions(repo).create('Anything');
 
       expect(r, isA<ProjectWriteFailed>());
       expect((r as ProjectWriteFailed).cause, isA<StateError>());
@@ -148,7 +151,8 @@ void main() {
 
     test('blank is a rejection, not a silent keep', () async {
       final _RecordingRepo repo = _RecordingRepo();
-      final ProjectWriteResult r = await ProjectActions(repo).rename(_project(), '  ');
+      final ProjectWriteResult r =
+          await ProjectActions(repo).rename(_project(), '  ');
 
       expect(r, isA<ProjectRejected>());
       expect(repo.calls, isEmpty);
@@ -166,7 +170,8 @@ void main() {
   group('delete', () {
     test('soft-deletes the project', () async {
       final _RecordingRepo repo = _RecordingRepo();
-      final ProjectWriteResult r = await ProjectActions(repo).delete(_project());
+      final ProjectWriteResult r =
+          await ProjectActions(repo).delete(_project());
 
       expect(r, isA<ProjectSaved>());
       expect(repo.calls, <String>['delete']);
@@ -174,7 +179,8 @@ void main() {
 
     test('a database failure becomes a failed result', () async {
       final _RecordingRepo repo = _RecordingRepo(failOn: 'delete');
-      final ProjectWriteResult r = await ProjectActions(repo).delete(_project());
+      final ProjectWriteResult r =
+          await ProjectActions(repo).delete(_project());
 
       expect(r, isA<ProjectWriteFailed>());
     });

@@ -71,7 +71,7 @@ class AppDatabase extends _$AppDatabase {
   /// honestly. Throwing would turn a normal race into a crash.
   Stream<ProjectRow?> watchProjectById(String id) {
     return (select(projects)
-          ..where((ProjectsTable t) => t.id.equals(id) & t.deletedAt.isNull()))
+          ..where(($ProjectsTable t) => t.id.equals(id) & t.deletedAt.isNull()))
         .watchSingleOrNull();
   }
 
@@ -97,40 +97,42 @@ class AppDatabase extends _$AppDatabase {
     final DateTime startOfToday = ProjectDateBands.startOfToday(now);
     final DateTime startOfWeek = ProjectDateBands.startOfWeek(now);
 
-    return (select(projects)..where((ProjectsTable t) {
-          Expression<bool> live = t.deletedAt.isNull();
+    return (select(projects)
+          ..where(($ProjectsTable t) {
+            Expression<bool> live = t.deletedAt.isNull();
 
-          // Mutually exclusive date bands, in the user's local timezone: the
-          // boundaries are built from local date components, so a job saved at
-          // 23:50 yesterday is "Older" at 00:10 today whatever the UTC offset.
-          switch (filter) {
-            case ProjectFilter.all:
-              break;
-            case ProjectFilter.today:
-              live = live & t.updatedAt.isBiggerOrEqualValue(startOfToday);
-            case ProjectFilter.thisWeek:
+            // Mutually exclusive date bands, in the user's local timezone: the
+            // boundaries are built from local date components, so a job saved at
+            // 23:50 yesterday is "Older" at 00:10 today whatever the UTC offset.
+            switch (filter) {
+              case ProjectFilter.all:
+                break;
+              case ProjectFilter.today:
+                live = live & t.updatedAt.isBiggerOrEqualValue(startOfToday);
+              case ProjectFilter.thisWeek:
+                live = live &
+                    t.updatedAt.isBiggerOrEqualValue(startOfWeek) &
+                    t.updatedAt.isSmallerThanValue(startOfToday);
+              case ProjectFilter.older:
+                live = live & t.updatedAt.isSmallerThanValue(startOfWeek);
+            }
+
+            final String term = search.trim();
+            if (term.isNotEmpty) {
+              // Case-insensitive substring match on the name only. `LIKE` in
+              // SQLite is case-insensitive for ASCII by default, which covers the
+              // project names this app accepts; the ESCAPE clause keeps a literal
+              // % or _ in a name from turning into a wildcard.
               live = live &
-                  t.updatedAt.isBiggerOrEqualValue(startOfWeek) &
-                  t.updatedAt.isSmallerThanValue(startOfToday);
-            case ProjectFilter.older:
-              live = live & t.updatedAt.isSmallerThanValue(startOfWeek);
-          }
-
-          final String term = search.trim();
-          if (term.isNotEmpty) {
-            // Case-insensitive substring match on the name only. `LIKE` in
-            // SQLite is case-insensitive for ASCII by default, which covers the
-            // project names this app accepts; the ESCAPE clause keeps a literal
-            // % or _ in a name from turning into a wildcard.
-            live = live &
-                // A single backslash as the LIKE escape character, named so
-                // the intent is clear rather than a lone r'\\' in an argument.
-                t.name.like('%${_escapeLike(term)}%', escapeChar: _likeEscape);
-          }
-          return live;
-        })
-          ..orderBy(<OrderClauseGenerator<ProjectsTable>>[
-            (ProjectsTable t) {
+                  // A single backslash as the LIKE escape character, named so
+                  // the intent is clear rather than a lone r'\\' in an argument.
+                  t.name
+                      .like('%${_escapeLike(term)}%', escapeChar: _likeEscape);
+            }
+            return live;
+          })
+          ..orderBy(<OrderClauseGenerator<$ProjectsTable>>[
+            ($ProjectsTable t) {
               switch (sort) {
                 case ProjectSort.modifiedDesc:
                   return OrderingTerm(
@@ -156,7 +158,7 @@ class AppDatabase extends _$AppDatabase {
             // A stable tiebreak, so two projects saved in the same second never
             // swap places between rebuilds. Without it a list can visibly
             // reorder on an unrelated rebuild, which reads as a bug.
-            (ProjectsTable t) => OrderingTerm(
+            ($ProjectsTable t) => OrderingTerm(
                   expression: t.createdAt,
                   mode: OrderingMode.desc,
                 ),
@@ -180,10 +182,8 @@ const String _likeEscape = '\\';
 
 /// Escapes the SQL `LIKE` wildcards so a project literally named "50% jig"
 /// matches only itself.
-String _escapeLike(String value) => value
-    .replaceAll(r'\', r'\\')
-    .replaceAll('%', r'\%')
-    .replaceAll('_', r'\_');
+String _escapeLike(String value) =>
+    value.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
 
 /// Sort orders offered by the Projects dashboard.
 ///
