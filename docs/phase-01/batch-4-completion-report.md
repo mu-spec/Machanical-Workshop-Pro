@@ -2,9 +2,9 @@
 
 **Scope:** Onboarding (Welcome + Units) and Settings
 **Status:** Implemented, verified in CI, **awaiting your review**. Batch 5 has not started.
-**Verified commit:** `af26c3cc9d28e2d8fd6f53f797ae7bbf9ce6a568` (the commit this report ships in)
-**Actions run:** [#49248940262](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49248940262) — **success**
-Previous green run, on the code-only commit: [#49244829063](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49244829063)
+**Verified commit:** `f0967f16932ef211b37ce8ec769fe7e31cfd99ec` — `main`, the commit this report ships in
+**Actions run:** [#49249202690](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49249202690) — **success**, `No issues found!`, `+268`
+Earlier green runs on the same code: [#49248940262](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49248940262), [#49244829063](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49244829063)
 **Flutter 3.50.3 / Dart 3.14.3** (the same toolchain Batch 3 was verified on)
 
 ---
@@ -219,7 +219,7 @@ targets; and no overflow at 320/360/390/412 dp at 100% **and** 200% text.
 
 ## 9. CI — and what it took
 
-Final: **[#49248940262](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49248940262) — success** on `af26c3c`, the commit this report ships in.
+Final: **[#49249202690](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49249202690) — success** on `f0967f1`, the commit this report ships in.
 `No issues found!`, `+268`. Diff check clean. The preceding run
 ([#49244829063](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49244829063)) was
 equally green on the code-only commit `00d9b22` and wrote 141 codegen outputs; the later run only
