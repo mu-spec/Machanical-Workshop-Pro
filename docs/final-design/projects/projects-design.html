@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projects — Phase 01 Batch 3 design presentation</title>
+<style>
+ :root{
+  --blue:#0057B8; --blue2:#3C8FE0; --navy:#0A1930; --ink:#25344D; --muted:#5F6E85;
+  --line:#DCE4EE; --canvas:#EFF3F9; --surface:#F9FAFD; --surface100:#F4F8FD;
+  --borderStrong:#BFCAD8; --danger:#B42318; --dangerBg:#FFF0EF; --dangerLine:#EFC8C5;
+  --warn:#8A5320; --warnBg:#FBEEDF; --success:#1B7A45; --successBg:#DDF3E4;
+  --info:#0B4F9E; --infoBg:#E4EEFC;
+ }
+ *{box-sizing:border-box}
+ body{margin:0;padding:34px 22px 70px;background:var(--canvas);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+ .wrap{max-width:1180px;margin:0 auto}
+ .kicker{font-size:11.5px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--blue);margin-bottom:9px}
+ h1{font-size:27px;font-weight:800;letter-spacing:-.6px;color:var(--navy);margin:0 0 8px}
+ .rev{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:5px 13px;font-size:11.5px;font-weight:800;color:var(--blue);margin:0 0 22px}
+ p.lead{font-size:14.5px;line-height:1.62;color:var(--muted);margin:0 0 10px;max-width:82ch}
+ h2{font-size:11.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--blue);margin:44px 0 16px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+ h3{font-size:13px;font-weight:800;color:var(--navy);margin:0 0 6px}
+ .row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+ .col{flex:1;min-width:250px}
+ .cap{font-size:12px;font-weight:700;color:var(--navy);margin:12px 0 5px}
+ .note{font-size:11.5px;line-height:1.55;color:var(--muted);max-width:340px}
+ .note b{color:var(--navy);font-weight:800}
+
+ /* ── phone frame ── */
+ .phone{width:390px;flex:none;background:var(--white);border:1px solid var(--line);
+  border-radius:30px;overflow:hidden;
+  box-shadow:0 2px 4px rgba(10,25,48,.05),0 26px 54px -34px rgba(10,25,48,.5)}
+ .statusbar{height:30px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;font-size:11px;font-weight:800;color:var(--navy);background:var(--canvas)}
+ .statusbar .icons{letter-spacing:1px;font-size:9px;opacity:.55}
+ .screen{background:var(--canvas);min-height:600px;display:flex;flex-direction:column}
+
+ /* app bar */
+ .appbar{display:flex;align-items:center;gap:10px;padding:4px 18px 0;min-height:52px}
+ .appbar .back{display:grid;place-items:center;width:34px;height:34px;flex:none;
+  color:var(--navy);font-size:19px;font-weight:700;margin-left:-6px}
+ .appbar h2.apptitle{font-size:21.5px;font-weight:800;letter-spacing:-.5px;color:var(--navy);
+  margin:0;flex:1;min-width:0;overflow-wrap:anywhere;text-transform:none;border:0;padding:0}
+ .appbar .overflow{display:grid;place-items:center;width:34px;height:34px;flex:none;
+  color:var(--navy);font-size:17px;letter-spacing:1px}
+ .subline{font-size:12.5px;font-weight:500;line-height:1.5;color:var(--muted);
+  padding:2px 18px 12px;margin:0}
+
+ /* segmented */
+ .seg{display:flex;gap:4px;background:#E3EAF3;border-radius:12px;padding:4px;margin:0 18px 14px}
+ .seg span{flex:1;min-height:36px;display:grid;place-items:center;border-radius:9px;
+  font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+ .seg span.on{background:var(--blue);color:#fff}
+
+ /* search pill */
+ .search{display:flex;align-items:center;gap:9px;margin:0 18px 12px;padding:0 14px;
+  min-height:44px;background:#fff;border:1px solid var(--line);border-radius:999px;
+  box-shadow:0 2px 6px rgba(10,25,48,.05)}
+ .search svg{width:17px;height:17px;color:var(--muted);flex:none}
+ .search span{font-size:13.5px;color:var(--muted);font-weight:500}
+
+ /* project card */
+ .pcard{display:flex;align-items:center;gap:0;margin:0 18px 10px;background:#fff;
+  border:1px solid var(--line);border-radius:16px;padding:12px 6px 12px 12px;
+  box-shadow:0 1px 2px rgba(10,25,48,.04),0 10px 24px -22px rgba(10,25,48,.45)}
+ .pcard .art{width:76px;height:76px;flex:none;display:grid;place-items:center}
+ .pcard .art img{width:100%;height:100%;object-fit:contain;display:block}
+ .pcard .copy{flex:1;min-width:0;padding-left:12px}
+ .pcard strong{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.24px;
+  color:var(--navy);line-height:1.25;overflow-wrap:anywhere}
+ .pcard .date{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-top:6px}
+ .pcard .menu{flex:none;width:34px;text-align:center;color:var(--muted);font-size:16px;
+  letter-spacing:1px;align-self:flex-start;padding-top:2px}
+
+ /* status chip — only meaningful states we can actually store */
+ .chip{display:inline-block;border-radius:8px;padding:4px 9px;font-size:10.5px;font-weight:800;
+  line-height:1.25;margin-top:6px}
+ .chip.new{background:var(--infoBg);color:var(--info)}
+ .chip.recent{background:var(--successBg);color:var(--success)}
+ .chip.stale{background:var(--warnBg);color:var(--warn)}
+
+ /* FAB */
+ .fab{position:relative;display:grid;place-items:center;width:56px;height:56px;
+  border-radius:50%;margin:6px 18px 14px auto;color:#fff;font-size:26px;font-weight:400;
+  background:linear-gradient(160deg,#0B6FCE,#04548F);
+  box-shadow:0 6px 16px -6px rgba(4,84,143,.55)}
+
+ /* summary strip */
+ .summary{margin:0 18px 12px;font-size:12px;font-weight:700;color:var(--muted)}
+
+ /* empty / loading / error */
+ .state{margin:24px 18px;padding:26px 18px;text-align:center;background:#fff;
+  border:1px solid var(--line);border-radius:18px}
+ .state .glyph{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+  margin:0 auto 14px;background:var(--surface100);outline:1px dashed var(--borderStrong);
+  outline-offset:5px;color:var(--blue);font-size:26px}
+ .state h3{font-size:16px;font-weight:800;margin:0 0 6px}
+ .state p{font-size:12.5px;font-weight:500;line-height:1.55;color:var(--muted);margin:0 0 16px}
+ .btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;
+  border-radius:13px;font-size:14px;font-weight:800;width:100%}
+ .btn.primary{background:linear-gradient(160deg,#0B6FCE,#04548F);color:#fff}
+ .btn.secondary{background:#fff;border:1px solid var(--borderStrong);color:var(--blue)}
+ .btn.danger{background:#fff;border:1px solid var(--dangerLine);color:var(--danger)}
+ .state .btn{width:auto;min-width:170px;margin:0 auto;padding:0 18px}
+
+ /* skeleton */
+ .sk{background:var(--surface100);border-radius:8px}
+ .skcard{display:flex;gap:12px;align-items:center;margin:0 18px 10px;padding:12px 6px 12px 12px;
+  background:#fff;border:1px solid var(--line);border-radius:16px}
+ .skthumb{width:76px;height:76px;border-radius:10px}
+ .skline{height:11px;border-radius:6px}
+ .skline.short{width:62%}
+
+ /* detail */
+ .hero{margin:0 18px 14px;height:185px;border-radius:18px;display:flex;
+  align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at center,#fff,#DFE9F6);border:1px solid #D9E4F1;
+  overflow:hidden}
+ .hero img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;
+  display:block}
+ .metacard{margin:0 18px 12px;background:#fff;border:1px solid var(--line);border-radius:18px;
+  padding:2px 14px}
+ .vrow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;
+  padding:13px 0;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:600;
+  color:var(--muted)}
+ .vrow:last-child{border:0}
+ .vrow strong{color:var(--navy);font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+ .infonote{margin:0 18px 12px;padding:12px;border-radius:12px;background:var(--surface100);
+  border:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--muted)}
+ .infonote b{color:var(--navy);font-weight:800}
+ .actions{margin:0 18px;display:flex;flex-direction:column;gap:10px}
+
+ /* form */
+ .formrow{margin:0 18px 14px}
+ .label{display:block;font-size:13px;font-weight:800;color:var(--navy);margin:0 0 6px}
+ .label .req{color:var(--danger);font-weight:800}
+ .field{min-height:48px;display:flex;align-items:center;padding:0 13px;background:#fff;
+  border:1px solid var(--borderStrong);border-radius:12px;font-size:15px;font-weight:600;
+  color:var(--navy)}
+ .field.focus{border:1.6px solid var(--blue);box-shadow:0 0 0 3px rgba(0,87,184,.12)}
+ .field.placeholder{color:#8A9AAE;font-weight:500}
+ .field.error{border:1.6px solid var(--danger);box-shadow:0 0 0 3px rgba(180,35,24,.1)}
+ .helper{font-size:11.5px;font-weight:600;color:var(--muted);margin:6px 0 0}
+ .helper.err{color:var(--danger)}
+ .counter{font-size:11.5px;font-weight:700;color:var(--muted);text-align:right;margin:5px 0 0;
+  font-variant-numeric:tabular-nums}
+
+ /* menu sheet */
+ .sheet{background:#fff;border-radius:24px 24px 0 0;padding:8px 0 0;margin-top:auto;
+  box-shadow:0 -12px 40px -20px rgba(10,25,48,.4)}
+ .handle{width:38px;height:4px;border-radius:2px;background:#C9D5E3;margin:4px auto 12px}
+ .sheet h3{font-size:16px;font-weight:800;padding:0 18px 10px;margin:0}
+ .sheetitem{display:flex;align-items:center;gap:11px;min-height:50px;padding:0 18px;
+  font-size:14.5px;font-weight:700;color:var(--navy)}
+ .sheetitem.danger{color:var(--danger)}
+ .sheetitem .dot{width:20px;text-align:center;font-size:15px;flex:none}
+ .cancelbar{display:grid;place-items:center;min-height:50px;margin:8px 0 0;
+  border-top:1px solid var(--line);font-size:14px;font-weight:800;color:var(--blue)}
+ .scrim{position:absolute;inset:0;background:rgba(10,25,48,.34)}
+ .phone.rel{position:relative}
+
+ /* dialog */
+ .dim{position:absolute;inset:0;background:rgba(10,25,48,.42);display:grid;place-items:center;
+  padding:0 22px}
+ .dialog{width:100%;background:#fff;border-radius:20px;padding:20px 18px 16px}
+ .dialog h3{font-size:17px;font-weight:800;margin:0 0 7px}
+ .dialog p{font-size:12.5px;font-weight:500;line-height:1.55;color:var(--muted);margin:0 0 14px}
+ .dialog .name{font-weight:800;color:var(--navy)}
+ .dialog .btns{display:flex;gap:10px}
+ .dialog .btns .btn{min-height:46px;font-size:13.5px}
+
+ /* spec table */
+ table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;font-size:12.5px}
+ th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+ th{background:var(--surface100);font-size:11px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--muted)}
+ tr:last-child td{border-bottom:0}
+ td b{color:var(--navy);font-weight:800}
+ code{background:var(--surface100);border-radius:5px;padding:1px 5px;font-size:11.5px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--navy)}
+ .yes{color:var(--success);font-weight:800}
+ .no{color:var(--danger);font-weight:800}
+</style></head>
+<body><div class="wrap">
+
+<div class="kicker">Phase 01 · Batch 3</div>
+<h1>Projects — dashboard, details and the full lifecycle</h1>
+<div class="rev">Design presentation · for approval · no production code written</div>
+
+<p class="lead">Eight screens covering the complete project lifecycle against the schema we
+already have — <code>id</code>, <code>name</code>, <code>createdAt</code>, <code>updatedAt</code>,
+<code>deletedAt</code>. Design authority is <code>references/09-projects.webp</code> and
+<code>06-project-detail.webp</code>, composed from <code>Design_System.md</code> and the
+<code>C007 Segmented</code>, <code>C008 StatusChip</code>, <code>C011 ProjectCard</code>,
+<code>C020 EmptyState</code> and <code>C021 LoadingSkeleton</code> component contracts.</p>
+
+<h2>1 · The one conflict I need you to rule on</h2>
+
+<p class="lead">The approved references are the authority. Two things in them cannot be built
+from the fields you have approved. I have not silently dropped them and I have not faked them.</p>
+
+<table>
+<tr><th style="width:22%">Approved reference shows</th><th style="width:24%">Why it cannot exist yet</th><th>What this presentation does instead</th></tr>
+<tr>
+  <td><b>Status chips</b><br><span style="color:var(--muted)">In Progress · Completed · Draft</span></td>
+  <td>They imply a <code>status</code> column. You ruled out status for Phase 06, and adding a
+      column means a migration plus local <code>build_runner</code>.</td>
+  <td>Keeps the <b>exact chip geometry</b> (C008) but fills it from real timestamp data —
+      see screen 1. Nothing is stored, nothing is invented.</td>
+</tr>
+<tr>
+  <td><b>All / Active / Draft / Completed</b><br><span style="color:var(--muted)">segmented filter</span></td>
+  <td>Filters over a status field that does not exist. Three of the four segments would do
+      nothing — dead controls.</td>
+  <td><b>Same component (C007), same geometry.</b> Segments become a real time filter —
+      see screen 1. Every segment works on real data.</td>
+</tr>
+<tr>
+  <td><b>Parts 2 · Designs 1 · Cut Plan Ready · Quote</b><br>
+      <span style="color:var(--muted)">artefact rows</span></td>
+  <td>Those are Phase 02–06 engines. Rendering them now would be a placeholder technical
+      result, which you have explicitly forbidden.</td>
+  <td>Detail screen carries <b>project record facts only</b>, plus one honest
+      "not available yet" statement — see screen 2.</td>
+</tr>
+<tr>
+  <td><b>Material Estimate 18.4 kg / 4.6 m²</b></td>
+  <td>A fabricated engineering output. Nothing computes it.</td>
+  <td><b>Not rendered at all.</b> No placeholder, no em dash pretending to be a value.</td>
+</tr>
+<tr>
+  <td><b>Per-machine thumbnails</b><br><span style="color:var(--muted)">reducer / hopper / elbow</span></td>
+  <td>We hold no per-project image reference, and picking one from the project name would be
+      a guess.</td>
+  <td>Real artwork we <b>do</b> hold, per screen 2 — a reducer for a reducer, not a generic
+      folder while better art exists.</td>
+</tr>
+</table>
+
+<h2>2 · Screen 1 — Projects dashboard</h2>
+
+<div class="row">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar">
+     <span class="back">‹</span>
+     <h2 class="apptitle">Projects</h2>
+   </div>
+   <p class="subline">Manage your workshop jobs</p>
+
+   <div class="seg">
+     <span class="on">All</span><span>Today</span><span>7 days</span><span>Older</span>
+   </div>
+
+   <div class="search">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+       stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+     <span>Search projects</span>
+   </div>
+
+   <div class="pcard">
+     <div class="art"><img src="../asset-completion/native-crops/offset-reducer.png" alt=""></div>
+     <div class="copy">
+       <strong>Reducer R-204</strong>
+       <span class="chip recent">Edited today</span>
+       <span class="date">12 Dec 2026</span>
+     </div>
+     <div class="menu">⋮</div>
+   </div>
+
+   <div class="pcard">
+     <div class="art"><img src="../asset-completion/native-crops/hopper.png" alt=""></div>
+     <div class="copy">
+       <strong>Hopper H-110</strong>
+       <span class="chip new">Created 2 days ago</span>
+       <span class="date">10 Dec 2026</span>
+     </div>
+     <div class="menu">⋮</div>
+   </div>
+
+   <div class="pcard">
+     <div class="art"><img src="../asset-completion/native-crops/segmented-elbow.png" alt=""></div>
+     <div class="copy">
+       <strong>Duct Elbow E-90</strong>
+       <span class="chip stale">Edited 4 days ago</span>
+       <span class="date">08 Dec 2026</span>
+     </div>
+     <div class="menu">⋮</div>
+   </div>
+
+   <div class="fab">+</div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Layout notes</div>
+  <div class="note">
+    <p><b>App bar.</b> Back chevron, title 21.5/800 navy, overflow ⋮ on the right — exactly the
+    approved reference. The title is a real screen title, not a second navigation bar.</p>
+    <p><b>Segmented filter.</b> C007 geometry: <code>surface100</code> pill container, 4dp inset,
+    active segment solid <code>blue600</code> with white 12/700. Active thumb animates 180ms.</p>
+    <p><b>Search.</b> Pill, <code>AppRadius.pill</code>, 999 radius, 44dp — matches the Home
+    search bar's language so the two screens read as one app.</p>
+    <p><b>Project card.</b> C011 — 76dp artwork, title 14.5/800, chip, then date 12.5/600.
+    Card radius 16, white, the same two-layer shadow the Tools tiles use, so the shadow depth
+    is identical across the app.</p>
+    <p><b>FAB.</b> 56dp, 160° blue gradient, bottom-right. Sits above the nav bar, never
+    overlapping the last card because the list has 14dp bottom padding.</p>
+  </div>
+ </div>
+</div>
+
+<h3 style="margin-top:22px">The chips and segments — read this carefully</h3>
+
+<table>
+<tr><th style="width:26%">Element</th><th style="width:30%">Derived from</th><th>Rule</th></tr>
+<tr><td><b>Edited today</b> <span class="chip recent">success</span></td>
+    <td><code>updatedAt</code> is today <b>and</b> later than <code>createdAt</code></td>
+    <td>Distinguishes "you worked on this" from "you just made it".</td></tr>
+<tr><td><b>Created today / 2 days ago</b> <span class="chip new">info</span></td>
+    <td><code>updatedAt == createdAt</code></td>
+    <td>Nothing has been edited since creation, so "created" is the truthful label.</td></tr>
+<tr><td><b>Edited 4 days ago</b> <span class="chip stale">warning</span></td>
+    <td><code>updatedAt</code> older than 3 days</td>
+    <td>Quietly flags a job that has gone cold. Pure time arithmetic.</td></tr>
+<tr><td><b>All · Today · 7 days · Older</b></td>
+    <td><code>updatedAt</code></td>
+    <td>Four segments, four real result sets. No segment is decorative.</td></tr>
+</table>
+
+<p class="note" style="max-width:82ch;margin-top:10px">All three chip variants are computed at
+render time from two timestamps. Nothing is stored, so <b>no migration, no new column, no
+Phase 06 field</b>. If you would rather the chips read differently — for example no chip at all,
+or the chip showing only the date — that is a one-line change, and it is your call, not mine.</p>
+
+<h2>3 · Screen 2 — Project details</h2>
+
+<div class="row">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar">
+     <span class="back">‹</span>
+     <h2 class="apptitle">Reducer R-204</h2>
+     <span class="overflow">⋮</span>
+   </div>
+
+   <div class="hero">
+     <img src="../asset-completion/native-crops/offset-reducer.png" alt="Reducer artwork">
+   </div>
+
+   <div class="metacard">
+     <div class="vrow"><span>Created</span><strong>12 Dec 2026, 09:14</strong></div>
+     <div class="vrow"><span>Last edited</span><strong>12 Dec 2026, 16:02</strong></div>
+     <div class="vrow"><span>Project ID</span><strong>a3f1…9c2e</strong></div>
+   </div>
+
+   <div class="infonote">
+     <b>Parts, designs, cut plans and quotes are not available yet.</b>
+     They arrive with the tools that produce them, so this screen shows only what this
+     project actually contains: its name and its timestamps.
+   </div>
+
+   <div class="actions">
+     <div class="btn primary">✎ &nbsp;Rename project</div>
+     <div class="btn danger">🗑 &nbsp;Delete project</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Layout notes</div>
+  <div class="note">
+    <p><b>Hero.</b> 185dp, radial white-to-<code>#DFE9F6</code> well, 18dp radius, the approved
+    reference's exact geometry. Artwork inside is <code>BoxFit.contain</code>, never cropped.</p>
+    <p><b>Fact rows.</b> The approved reference's <code>.vrow</code> treatment — label left
+    <code>ink500</code>, value right navy 800 with tabular numerals so the two timestamps'
+    digits line up. Times are included because "accurate creation and modification timestamps"
+    is a stated requirement and a bare date hides the difference.</p>
+    <p><b>Project ID.</b> Truncated, monospace-feel, from the real UUID. Useful for support and
+    for a future export; not decoration.</p>
+    <p><b>The honest note.</b> One card, in the app's own voice, stating what is missing and
+    why. This replaces the reference's five artefact rows and the material estimate without
+    pretending either exists.</p>
+    <p><b>Actions.</b> Rename (primary) and Delete (secondary/danger). The reference's
+    "Create Quote" button is Phase 06 and is <b>absent</b>, not disabled — a disabled button
+    still advertises a capability that is not there.</p>
+  </div>
+ </div>
+</div>
+
+<h3 style="margin-top:22px">About the artwork — and why not a generic folder</h3>
+
+<p class="note" style="max-width:82ch">The repository holds ten photographic machine renders in
+<code>docs/final-design/asset-completion/native-crops/</code> that no screen uses yet. Using them
+here means a reducer project shows a reducer, exactly as the approved reference does, without a
+single new asset being generated.</p>
+
+<table>
+<tr><th style="width:34%">Project name contains</th><th style="width:26%">Artwork</th><th>Falls back to</th></tr>
+<tr><td>reducer</td><td><code>offset-reducer.png</code></td><td rowspan="7">A neutral folder glyph in the
+ existing <code>thumbWell</code> — the same treatment Home already uses for a project with no
+ known artwork. Never a random machine.</td></tr>
+<tr><td>hopper</td><td><code>hopper.png</code></td></tr>
+<tr><td>elbow</td><td><code>segmented-elbow.png</code></td></tr>
+<tr><td>flange</td><td><code>drilled-flange.png</code></td></tr>
+<tr><td>branch / tee</td><td><code>t-branch.png</code></td></tr>
+<tr><td>cylinder / tube</td><td><code>cylinder.png</code></td></tr>
+<tr><td>transition / square-to-round</td><td><code>square-to-round.png</code></td></tr>
+</table>
+
+<p class="note" style="max-width:82ch;margin-top:10px">If you would prefer no keyword matching at
+all — every project showing the folder glyph until real attachments exist — say so and I will
+drop it. I am proposing it because it is real artwork we already own, not because it is
+convenient.</p>
+
+<h2>4 · Screen 3 — Create project</h2>
+
+<div class="row">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">✕</span><h2 class="apptitle">New project</h2></div>
+   <p class="subline">Name it so you recognise it later.</p>
+
+   <div class="formrow">
+     <label class="label">Project name <span class="req">*</span></label>
+     <div class="field focus">Reducer R-204<span style="margin-left:auto;color:var(--blue)">|</span></div>
+     <p class="counter">13 / 120</p>
+   </div>
+
+   <div class="infonote">
+     Only a name is required. Parts, cut plans and quotes come from the tools that create
+     them, so asking for them now would collect data nothing can use.
+   </div>
+
+   <div class="actions" style="margin-top:auto;padding-bottom:18px">
+     <div class="btn primary">Create project</div>
+     <div class="btn secondary">Cancel</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Validation rules</div>
+  <table>
+   <tr><th style="width:34%">Rule</th><th>Behaviour</th></tr>
+   <tr><td>Required</td><td>Trimmed value must be non-empty. Create stays disabled until valid — never a validation error on first paint.</td></tr>
+   <tr><td>Whitespace only</td><td>Rejected. <code>"   "</code> is not a name.</td></tr>
+   <tr><td>Length</td><td>1–120 characters, matching the existing column constraint <code>withLength(min:1,max:120)</code>. Counter appears at 90+ so the limit is never a surprise.</td></tr>
+   <tr><td>Duplicates</td><td><b>Allowed</b> — two jobs can legitimately share a name. The list disambiguates by date, so blocking duplicates would be inventing a rule.</td></tr>
+   <tr><td>Error display</td><td>Inline under the field, <code>danger</code> colour plus a non-colour cue (the field border), so it is not colour-only.</td></tr>
+  </table>
+
+  <div class="cap">Why a screen, not the existing dialog</div>
+  <div class="note">
+    <p>Home's create-project dialog stays exactly as approved and is still used from Home. This
+    screen is the Projects dashboard's own entry point, so the full-width form can show the
+    counter, the helper text and inline validation at 200% text — none of which fit a dialog
+    comfortably at 320dp.</p>
+    <p><b>No duplicate logic:</b> both call the same <code>ProjectRepository.create()</code>.
+    One implementation, two presentations.</p>
+  </div>
+ </div>
+</div>
+
+<h2>5 · Screen 4 — Edit project, and the invalid state</h2>
+
+<div class="row">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">✕</span><h2 class="apptitle">Rename project</h2></div>
+   <p class="subline">The name is the only thing to change — nothing else is stored.</p>
+
+   <div class="formrow">
+     <label class="label">Project name <span class="req">*</span></label>
+     <div class="field placeholder"> </div>
+     <p class="helper err">Enter a name.</p>
+   </div>
+
+   <div class="metacard" style="margin-top:4px">
+     <div class="vrow"><span>Created</span><strong>12 Dec 2026, 09:14</strong></div>
+     <div class="vrow"><span>Last edited</span><strong>12 Dec 2026, 16:02</strong></div>
+   </div>
+
+   <div class="actions" style="margin-top:auto;padding-bottom:18px">
+     <div class="btn primary" style="opacity:.45">Save changes</div>
+     <div class="btn secondary">Cancel</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Timestamps on edit — the important part</div>
+  <div class="note">
+    <p>Saving writes <code>updatedAt = now</code> and <b>never touches</b> <code>createdAt</code>.
+    The repository already does exactly this.</p>
+    <p>If the name is unchanged, <b>no write happens</b> — editing a project without changing
+    anything must not claim it was modified a second later.</p>
+    <p>The dates are shown read-only on this screen so the user can see what Save will affect.</p>
+  </div>
+
+  <div class="cap">Invalid state</div>
+  <div class="note">
+    <p>Shown here as it actually appears: the field border turns <code>danger</code>, the helper
+    becomes red text, and Save is visibly disabled. Both cues together — never colour alone.</p>
+    <p>The error appears <b>only after</b> the user empties a valid name, or on attempting to
+    save. It never greets the user on arrival.</p>
+  </div>
+ </div>
+</div>
+
+<h2>6 · Screen 5 — Project actions (⋮)</h2>
+
+<div class="row">
+ <div class="phone rel">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen" style="position:relative">
+   <div class="appbar"><span class="back">‹</span><h2 class="apptitle">Projects</h2></div>
+   <p class="subline">Manage your workshop jobs</p>
+   <div class="seg"><span class="on">All</span><span>Today</span><span>7 days</span><span>Older</span></div>
+   <div class="search">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+      stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+     <span>Search projects</span>
+   </div>
+   <div class="pcard">
+     <div class="art"><img src="../asset-completion/native-crops/offset-reducer.png" alt=""></div>
+     <div class="copy"><strong>Reducer R-204</strong>
+       <span class="chip recent">Edited today</span><span class="date">12 Dec 2026</span></div>
+     <div class="menu">⋮</div>
+   </div>
+   <div class="pcard" style="opacity:.55">
+     <div class="art"><img src="../asset-completion/native-crops/hopper.png" alt=""></div>
+     <div class="copy"><strong>Hopper H-110</strong>
+       <span class="chip new">Created 2 days ago</span><span class="date">10 Dec 2026</span></div>
+     <div class="menu">⋮</div>
+   </div>
+   <div class="sheet">
+     <div class="handle"></div>
+     <h3>Reducer R-204</h3>
+     <div class="sheetitem"><span class="dot">›</span>Open project</div>
+     <div class="sheetitem"><span class="dot">✎</span>Rename</div>
+     <div class="sheetitem danger"><span class="dot">🗑</span>Delete</div>
+     <div class="cancelbar">Cancel</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Why a sheet</div>
+  <div class="note">
+    <p>C022 SheetScaffold: 24dp top corners, drag handle, 50dp rows, ≤60% height, scrollable.
+    The sheet names the project in its heading so it is never ambiguous which row the action
+    applies to.</p>
+    <p>Every row is a real action. There is no "Duplicate", "Archive" or "Share" — none of those
+    exist yet, and an item that does nothing is a dead control.</p>
+    <p>Scrim is 34% navy, so the underlying list stays legible while clearly inert.</p>
+  </div>
+  <div class="cap">Deletion is not here</div>
+  <div class="note">
+    <p>Tapping Delete opens the confirmation on the next screen. The sheet never deletes
+    anything itself.</p>
+  </div>
+ </div>
+</div>
+
+<h2>7 · Screen 6 — Deletion confirmation</h2>
+
+<div class="row">
+ <div class="phone rel">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen" style="position:relative">
+   <div class="appbar">
+     <span class="back">‹</span>
+     <h2 class="apptitle">Reducer R-204</h2>
+     <span class="overflow">⋮</span>
+   </div>
+   <div class="hero">
+     <img src="../asset-completion/native-crops/offset-reducer.png" alt="">
+   </div>
+   <div class="metacard">
+     <div class="vrow"><span>Created</span><strong>12 Dec 2026, 09:14</strong></div>
+     <div class="vrow"><span>Last edited</span><strong>12 Dec 2026, 16:02</strong></div>
+   </div>
+   <div class="dim">
+     <div class="dialog">
+       <h3>Delete this project?</h3>
+       <p><span class="name">Reducer R-204</span> will be removed from your projects and from
+       Recent Projects on Home. This cannot be undone.</p>
+       <div class="btns">
+         <div class="btn secondary">Cancel</div>
+         <div class="btn danger">Delete</div>
+       </div>
+     </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Confirmation contract</div>
+  <table>
+   <tr><th style="width:32%">Requirement</th><th>Implementation</th></tr>
+   <tr><td>Explicit</td><td>A dedicated dialog. Never a swipe-to-delete, never a snackbar with an undo timeout as the only guard.</td></tr>
+   <tr><td>Names the item</td><td>The project name appears in the body, so the wrong row can never be deleted by muscle memory.</td></tr>
+   <tr><td>States the consequence</td><td>Says it also disappears from Home's Recent Projects — the real, visible effect.</td></tr>
+   <tr><td>States irreversibility</td><td>"This cannot be undone." True: deletion sets <code>deletedAt</code>, and there is no restore UI in this batch.</td></tr>
+   <tr><td>Safe default</td><td>Cancel is the left, secondary button — <b>not</b> styled as primary. Delete is outlined danger, not a filled red slab.</td></tr>
+   <tr><td>Reversible while open</td><td>Cancel, the scrim, and the system back gesture all dismiss without deleting.</td></tr>
+  </table>
+
+  <div class="cap">Soft delete, stated honestly</div>
+  <div class="note">
+    <p>We set <code>deletedAt</code> rather than issuing <code>DELETE</code>. The row survives,
+    so a future archive or restore feature has something real to work with, and Home's query
+    already filters on <code>deletedAt IS NULL</code>.</p>
+    <p>The dialog says "cannot be undone" because <b>there is no undo in this batch</b> — not
+    because the data is gone. That is the truthful wording for the feature as shipped.</p>
+  </div>
+ </div>
+</div>
+
+<h2>8 · Screen 7 — Empty, loading and error states</h2>
+
+<div class="row">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">‹</span><h2 class="apptitle">Projects</h2></div>
+   <p class="subline">Manage your workshop jobs</p>
+   <div class="state">
+     <div class="glyph">📁</div>
+     <h3>No projects yet</h3>
+     <p>Create one to keep its parts, designs and quotes together as they become available.</p>
+     <div class="btn primary" style="min-width:190px">Create first project</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">‹</span><h2 class="apptitle">Projects</h2></div>
+   <p class="subline">Manage your workshop jobs</p>
+   <div class="summary" style="opacity:.5">Loading…</div>
+   <div class="skcard">
+     <div class="sk skthumb"></div>
+     <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+       <div class="sk skline" style="width:58%"></div>
+       <div class="sk skline short" style="height:16px;width:44%"></div>
+       <div class="sk skline" style="width:34%"></div>
+     </div>
+   </div>
+   <div class="skcard">
+     <div class="sk skthumb"></div>
+     <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+       <div class="sk skline" style="width:64%"></div>
+       <div class="sk skline short" style="height:16px;width:50%"></div>
+       <div class="sk skline" style="width:38%"></div>
+     </div>
+   </div>
+   <div class="skcard">
+     <div class="sk skthumb"></div>
+     <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+       <div class="sk skline" style="width:52%"></div>
+       <div class="sk skline short" style="height:16px;width:40%"></div>
+       <div class="sk skline" style="width:30%"></div>
+     </div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="row" style="margin-top:22px">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">‹</span><h2 class="apptitle">Projects</h2></div>
+   <p class="subline">Manage your workshop jobs</p>
+   <div class="state">
+     <div class="glyph" style="color:var(--danger);background:var(--dangerBg)">!</div>
+     <h3>Could not load projects</h3>
+     <p>The local database did not open. Your projects are still on this device.</p>
+     <div class="btn secondary" style="min-width:140px">Try again</div>
+   </div>
+  </div>
+ </div>
+ <div class="col">
+  <div class="cap">Three real states, no fourth</div>
+  <div class="note">
+    <p><b>Empty.</b> C020 EmptyState: ghosted glyph, 16/800 heading, one line of copy, exactly
+    one action. Wording is honest — it does not promise parts or quotes exist, it promises they
+    will be kept together <i>as they become available</i>.</p>
+    <p><b>Loading.</b> C021 skeleton blocks at the exact geometry of the card they replace —
+    76dp well, three lines in the real positions. No spinner on cards, 1200ms pulse, disabled
+    under reduced motion.</p>
+    <p><b>Error.</b> Names the actual failure and reassures on data safety, which is true:
+    the rows are on disk, an open failure removes nothing. Retry re-subscribes to the stream.</p>
+    <p>There is <b>no fourth "demo" state</b>. Mock projects exist in design mockups only and are
+    never compiled into the app.</p>
+  </div>
+ </div>
+</div>
+
+<h2>9 · Screen 8 — Search with results and no-results</h2>
+
+<div class="row">
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">‹</span><h2 class="apptitle">Projects</h2></div>
+   <p class="subline">Manage your workshop jobs</p>
+   <div class="search" style="border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,87,184,.12)">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+      stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+     <span style="color:var(--navy);font-weight:700">redu</span>
+     <span style="margin-left:auto;color:var(--muted)">✕</span>
+   </div>
+   <div class="summary">1 of 3 projects</div>
+   <div class="pcard">
+     <div class="art"><img src="../asset-completion/native-crops/offset-reducer.png" alt=""></div>
+     <div class="copy"><strong>Reducer R-204</strong>
+       <span class="chip recent">Edited today</span><span class="date">12 Dec 2026</span></div>
+     <div class="menu">⋮</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="phone">
+  <div class="statusbar"><span>9:41</span><span class="icons">▮▮▮ ⌁ ▰</span></div>
+  <div class="screen">
+   <div class="appbar"><span class="back">‹</span><h2 class="apptitle">Projects</h2></div>
+   <p class="subline">Manage your workshop jobs</p>
+   <div class="search" style="border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,87,184,.12)">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+      stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+     <span style="color:var(--navy);font-weight:700">zzz</span>
+     <span style="margin-left:auto;color:var(--muted)">✕</span>
+   </div>
+   <div class="state" style="margin-top:12px">
+     <div class="glyph">🔍</div>
+     <h3>No projects match "zzz"</h3>
+     <p>Check the spelling, or clear the search to see all 3 projects.</p>
+     <div class="btn secondary" style="min-width:150px">Clear search</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="col">
+  <div class="cap">Search contract</div>
+  <div class="note">
+    <p><b>Case-insensitive contains</b> on the name. Typing <code>redu</code> finds
+    "Reducer R-204"; it does not require the whole word.</p>
+    <p><b>Live count.</b> "1 of 3 projects" tells the user the filter is working and that the
+    other two still exist — the reassurance a bare single card does not give.</p>
+    <p><b>No-results</b> echoes the query back and offers the exit, rather than leaving a blank
+    page.</p>
+    <p><b>Clear</b> (✕) is always present once text is entered, and is a 48dp target.</p>
+    <p>Search and the segmented filter <b>compose</b>: pick "Today" and type "redu" and you get
+    today's matching reducers. Neither silently resets the other.</p>
+  </div>
+ </div>
+</div>
+
+<h2>10 · Sorting</h2>
+
+<p class="lead">The reference has no visible sort control, so one is earned by behaviour rather than
+by a new chrome element: the list is always ordered by <b>most recently edited</b>, matching Home's
+Recent Projects exactly. A sort menu is offered on the dashboard header because the schema can
+support two genuinely different orders.</p>
+
+<table>
+<tr><th style="width:26%">Sort</th><th style="width:26%">Field</th><th>Why it is real</th></tr>
+<tr><td><b>Recently edited</b> <span style="color:var(--muted)">(default)</span></td>
+    <td><code>updatedAt</code> desc</td>
+    <td>Identical to Home's Recent Projects, so the same job is first in both places.</td></tr>
+<tr><td><b>Recently created</b></td><td><code>createdAt</code> desc</td>
+    <td>Finds a job you made this morning but have not touched since.</td></tr>
+<tr><td><b>Name A–Z</b></td><td><code>name</code> asc, case-insensitive</td>
+    <td>The only way to find one job in a long list by memory of its name.</td></tr>
+</table>
+
+<p class="note" style="max-width:82ch;margin-top:10px">No sort by status, customer or due date —
+those fields do not exist. Offering them would be three dead options.</p>
+
+<h2>11 · Extraction of the approved design into tokens</h2>
+
+<table>
+<tr><th style="width:30%">Existing token</th><th style="width:26%">Value</th><th>Used for</th></tr>
+<tr><td><code>AppColors.blue600</code></td><td>#0057B8</td><td>Active segment, primary actions, links</td></tr>
+<tr><td><code>AppColors.navy900</code></td><td>#0A1930</td><td>Titles, project names, field values</td></tr>
+<tr><td><code>AppColors.ink500</code></td><td>#55677F</td><td>Subtitles, labels, helper text, dates</td></tr>
+<tr><td><code>AppColors.canvas</code></td><td>#EFF3F9</td><td>Screen background</td></tr>
+<tr><td><code>AppColors.border</code></td><td>#DCE4EE</td><td>Card and row separators</td></tr>
+<tr><td><code>AppColors.borderStrong</code></td><td>#BFCAD8</td><td>Field borders, secondary buttons</td></tr>
+<tr><td><code>AppColors.surface100</code></td><td>#F4F8FD</td><td>Segmented container, skeletons, thumbnail well</td></tr>
+<tr><td><code>AppRadius.card</code> / <code>action</code> / <code>search</code></td><td>18 / 13 / 14</td><td>Cards, buttons, fields</td></tr>
+<tr><td><code>AppSpacing.gutter</code> / <code>gutterCompact</code></td><td>18 / 14</td><td>Page margins, shared with Home and Tools</td></tr>
+</table>
+
+<p class="cap" style="margin-top:18px">New tokens this batch needs — all additions, no changes</p>
+<table>
+<tr><th style="width:30%">Proposed token</th><th style="width:26%">Value</th><th>Source</th></tr>
+<tr><td><code>AppColors.statusInfoBg / Fg</code></td><td>#E4EEFC / #0B4F9E</td><td>Master_Visual_Design <code>.chip</code></td></tr>
+<tr><td><code>AppColors.statusSuccessBg / Fg</code></td><td>#DDF3E4 / #1B7A45</td><td><code>.chip.ready</code></td></tr>
+<tr><td><code>AppColors.statusWarningBg / Fg</code></td><td>#FBEEDF / #8A5320</td><td><code>.chip.draft</code></td></tr>
+<tr><td><code>AppColors.danger / dangerBg / dangerLine</code></td><td>#B42318 / #FFF0EF / #EFC8C5</td><td><code>.danger</code>, <code>.notice.err</code></td></tr>
+<tr><td><code>AppTypography.pageTitle</code></td><td>21.5 / 800 / −0.5</td><td>Reference app-bar title</td></tr>
+<tr><td><code>AppTypography.fieldValue</code></td><td>15 / 600</td><td>Design_System input value</td></tr>
+<tr><td><code>AppTypography.fieldLabel</code></td><td>13 / 800</td><td>Design_System input label</td></tr>
+<tr><td><code>AppTypography.statusChip</code></td><td>10.5 / 800</td><td>C008 StatusChip</td></tr>
+<tr><td><code>AppSize.projectThumb</code></td><td>76</td><td>C011 ProjectCard</td></tr>
+</table>
+
+<h2>12 · What will be built, and what will not</h2>
+
+<div class="row">
+ <div class="col">
+  <div class="cap" style="color:var(--success)">Built — genuine, tested</div>
+  <div class="note">
+    <p>Create · read · rename · soft-delete<br>
+    Drift persistence, offline, survives restart<br>
+    Name search, case-insensitive<br>
+    Segmented time filter on <code>updatedAt</code><br>
+    Sorting: edited / created / name<br>
+    Validation with inline errors<br>
+    Confirmation before delete<br>
+    Accurate <code>createdAt</code> / <code>updatedAt</code><br>
+    Automatic Home synchronisation via the same stream<br>
+    Empty, loading, error and no-results states<br>
+    Back navigation and cold-start deep link<br>
+    320–412dp and 100–200% text</p>
+  </div>
+ </div>
+ <div class="col">
+  <div class="cap" style="color:var(--danger)">Not built — and not faked</div>
+  <div class="note">
+    <p>Project status (Phase 06)<br>
+    Customer, job number, due date, notes (Phase 06)<br>
+    Parts, designs, cut plans, quotes as live rows (Phases 02–06)<br>
+    Material estimate, weight, area (Phase 06)<br>
+    BOM, costs, diagnostics, exports (later phases)<br>
+    Archive / duplicate / share actions<br>
+    Hard delete and an undo restore<br>
+    Any pre-filled example project</p>
+    <p style="margin-top:10px">The detail screen states these are unavailable. It does not show
+    empty shells, em dashes standing in for values, or disabled buttons advertising them.</p>
+  </div>
+ </div>
+</div>
+
+<h2>13 · Decisions I need from you before code</h2>
+<table>
+<tr><th style="width:6%">#</th><th style="width:34%">Decision</th><th>Options</th></tr>
+<tr><td>1</td><td><b>Status chips</b> — keep the timestamp-derived chips, or no chip at all?</td>
+    <td>Keep as shown · no chip · chip showing only the date</td></tr>
+<tr><td>2</td><td><b>Segmented filter</b> — time-based segments, or a plain sort control?</td>
+    <td>All/Today/7 days/Older · All plus sort menu only · no filter</td></tr>
+<tr><td>3</td><td><b>Per-machine artwork</b> by name keyword, or folder glyph everywhere?</td>
+    <td>Keyword match · folder only</td></tr>
+<tr><td>4</td><td><b>Create entry point</b> — full screen, or the existing Home dialog reused?</td>
+    <td>Full screen · reuse dialog · both</td></tr>
+<tr><td>5</td><td><b>Recent Projects limit</b> now that Projects exists — keep 5, or show more?</td>
+    <td>Keep 5 · raise · show 3 with "View all"</td></tr>
+</table>
+
+<p class="note" style="max-width:82ch;margin-top:14px">Nothing above is written to the repository as
+code. On your approval I implement against this presentation, preserving Home and Tools
+untouched, adding no dependency, running no migration, and keeping the schema exactly
+<code>id, name, createdAt, updatedAt, deletedAt</code>.</p>
+
+</div></body></html>
