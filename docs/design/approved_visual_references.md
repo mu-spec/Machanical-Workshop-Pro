@@ -7,6 +7,41 @@
 > Concepts A, B and C are rejected and remain rejected. This document, and the reference image
 > it describes, supersede all previous visual direction.
 
+> ## ⚠️ PARTIALLY SUPERSEDED — 14 December 2026
+>
+> **This document is superseded where it conflicts with the Batch 4 reference audit**
+> ([/docs/phase-01/batch-4-reference-audit.md](../phase-01/batch-4-reference-audit.md), accepted).
+> Its historical content is preserved unaltered below; nothing in it has been deleted or rewritten.
+>
+> **Authority order, current:**
+>
+> 1. `docs/phase-01/batch-4-reference-audit.md` — decisions D1–D6, made against the owner's newer
+>    and more specific material. **This wins wherever the two disagree.**
+> 2. This document — still authoritative for the thirteen showcase screens it actually describes,
+>    except where §3.13 is corrected below.
+> 3. `Welcome_Units_V2.png` — the newer reference *for onboarding and units only*. It was not part
+>    of the 13-screen composite this document describes, which is why §4.2 lists both screens as
+>    "NOT covered"; that is now stale in one respect only: the screens exist in a newer reference
+>    and were implemented from it in Batch 4.
+>
+> **Known conflicts, stated explicitly:**
+>
+> | This document says | Current authority says |
+> |---|---|
+> | §3.13 Settings has **five** rows including **Appearance (Light · Dark · System)** | **Four** rows. Appearance is absent: Phase 01 is light-theme only and no dark reference was ever supplied, so a theme control would be an affordance that does nothing. See `settings_screen.dart` and its test asserting `find.text('Appearance')` is absent. |
+> | §3.13 Units row subtitle is `Metric (mm, kg)` | Subtitle is derived from the **stored** preference: `Metric (mm, kg)` / `Imperial (in, lb)`. |
+> | §4.2 Onboarding (Welcome/benefit, Units choice) is **not covered** by any reference | Covered by `Welcome_Units_V2.png`; implemented in Batch 4 from that reference, with the three authorised adaptations recorded in the audit (D1–D3) and again in the Batch 4 report. |
+> | §4.1 treats the composite as **exact** for Settings | Settings is exact for layout and type, **not** for row count — see the first row of this table. |
+>
+> **What did not change:** the palette, the type scale, the card and radius language, the icon-tile
+> treatment, the ghosted blueprint accent, and the thirteen screens' compositions. Batch 4 changed
+> no colour, no type token and no spacing scale.
+>
+> **Screens rendered in Batch 4:** `app/tool/preview/goldens/` (Welcome, Units in onboarding,
+> Settings, Units from Settings) and mirrored in `/previews/`. These are **renderings produced by the
+> widget tests, not owner approval**. Visual and physical-device sign-off remain outstanding and
+> belong to the owner.
+
 ---
 
 ## 1. What the reference establishes

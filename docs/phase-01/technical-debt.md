@@ -190,3 +190,57 @@ painted rather than supplied, under D3: the Units ruler illustration and the Set
 ghosted gear. Both are schematic painters in the app's token language.
 
 Final visual approval of all three remains the owner's, on a device.
+
+---
+
+## TD-009 — Batch 4 defects found only when the tests first executed
+
+**Status:** Resolved in Batch 4 (`d32c35f`). Recorded because the pattern matters.
+**Raised:** Batch 4, first real test run after CI went analyzer-clean.
+
+Five defects were committed to `main` in `5ac3587` and passed `flutter analyze` with
+zero issues. They were found the moment the new tests actually ran, and none of them
+could have been found any other way:
+
+1. **Every settings write threw at runtime.** `customStatement` passes arguments
+   straight to `sqlite3`, which rejects `DateTime`; drift only maps values inside the
+   typed query builder. Compiles cleanly, fails on first use. Now uses
+   `into(appSettings).insert` with a `DoUpdate` clause.
+2. **The `unit_system` constraint did not exist in the database.** `withLength(min:,
+   max:)` validates inside drift's query builder only; the emitted DDL was plain
+   `TEXT NOT NULL`. A raw statement could write any string. Now an explicit SQL
+   `CHECK (unit_system IN ('metric', 'imperial'))`.
+3. **Settings → Units showed the wrong stored value.** The first read happened before
+   the database stream emitted and `??=` then locked the wrong answer in. Now derived
+   per build with `ref.watch`.
+4. **A failed save could be swallowed.** `await widget.onContinue?.call(...)`
+   short-circuits past the await when the callback is null, so the failure path never
+   ran. Now a missing callback is a `StateError`.
+5. **Two 200% text overflows** in the onboarding header and primary action.
+
+**The lesson, for future batches:** an analyzer-clean push is not evidence that code
+runs. In Batch 4 the analyzer gate went green while the feature was entirely broken on
+first use. Where a batch touches persistence, the tests that exercise it must run
+before the batch is called implemented — which is also why the migration tests are
+written against a real SQLite file rather than a fake.
+
+---
+
+## TD-010 — Drift stores date columns at second precision
+
+**Status:** Known limitation, no action.
+**Raised:** Batch 4, discovered while writing the migration tests.
+
+Drift writes an integer date column as epoch **seconds** and reads it back with
+`DateTime.fromMillisecondsSinceEpoch(seconds * 1000)` (drift 2.31
+`SqlTypes.mapToSqlVariable` / `_readDateTime`). The default is therefore not
+`storeDateTimeAsText`, so any sub-second component of a `DateTime` is lost on write.
+
+Nothing in the app reads a timestamp back to compare it: `updated_at` orders Recent
+Projects and `app_settings.updated_at` is bookkeeping. The migration test compares at
+stored precision, which is exact rather than a widened tolerance — asserting
+millisecond equality would be asserting precision the schema never had.
+
+**If a future feature needs sub-second ordering** (undo history, sync conflict
+resolution), switching to `storeDateTimeAsText` is a schema change requiring its own
+migration, not a silent option flip: existing integer values would need converting.
