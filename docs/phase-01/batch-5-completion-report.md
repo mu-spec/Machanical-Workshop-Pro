@@ -99,7 +99,7 @@ All seven owner decisions were applied as written:
 | Change | Detail |
 |---|---|
 | `crypto: ^3.0.3` | Direct (was transitive). SHA-256 only. |
-| `file_picker: ^8.1.2` | Resolved **8.3.7**. Pulls `cross_file 0.3.5+5`, `flutter_plugin_android_lifecycle 2.0.35`, `win32 5.15.0`. SAF: `ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`. |
+| `file_picker: ^8.1.2` | Resolved **8.3.7**. Pulls `cross_file 0.3.5+5`, `flutter_plugin_android_lifecycle 2.0.35`, `win32 5.15.0`. SAF: `ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`. **Superseded:** 8.x hard-codes `compileSdk 34` and broke the owner's release build; CVE-2026-38093 then rejected every version through 10.3.10; now `file_picker: ^13.6.3` — see `batch-5-android-build-correction.md` §10. |
 | `pubspec.lock` | +34 / −1 |
 | App manifest | **Unchanged — zero `uses-permission`.** No `MANAGE_EXTERNAL_STORAGE`, no FileProvider. |
 | `file_picker` manifest | Only `<queries>`; **no permissions**. |

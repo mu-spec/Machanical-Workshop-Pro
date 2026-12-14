@@ -3,10 +3,10 @@
 /// Two different file locations, deliberately:
 ///
 /// * **Backup files the user keeps** (`exportBackup`, `importBackup`) go through
-///   the system document picker — Android's Storage Access Framework. The user
-///   chooses the destination or the source document; the app receives access to
-///   exactly that one document and nothing else. There is no storage permission
-///   in the manifest and none is requested.
+///   the system document picker — Android's Storage Access Framework, reached
+///   via `file_picker`. The user chooses the destination or the source document;
+///   the app receives access to exactly that one document and nothing else.
+///   There is no storage permission in the manifest and none is requested.
 /// * **The recovery snapshot** lives in app-private storage: the app's own
 ///   support directory, beside the database. It is the app's own recovery point,
 ///   not a file the user manages, so it never needs a picker and never needs a
@@ -15,19 +15,28 @@
 /// ## What is genuinely verified here
 ///
 /// - `exportBackup` writes with `file_picker`'s `saveFile`, which on Android
-///   drives `ACTION_CREATE_DOCUMENT` and returns once the write stream is closed.
-///   A null result means the user cancelled. Any thrown `PlatformException` — a
+///   drives `ACTION_CREATE_DOCUMENT` and returns once the write stream is
+///   closed. A null result means the user cancelled. Any thrown error — a
 ///   revoked grant, a provider that died, storage full — is mapped to
-///   [BackupFileFailure.unwritable]. A returned value is treated as "the provider
+///   [BackupFileFailure.unwritable]. A returned URI is treated as "the provider
 ///   confirmed the write": the platform gives no read-back handle on the chosen
-///   destination, so the honest guarantee is that the write call completed without
-///   error. (Restore then validates the file independently, which is the real
-///   check that it is usable.)
-/// - `importBackup` picks with `withData: true`, so the bytes come back through
-///   the picker rather than from a path — correct for `content://` URIs, which are
-///   not filesystem paths. The size limit is checked against the returned byte
-///   length before anything is parsed, and `file_picker`'s own type filter limits
-///   what can be chosen. A pick that returns null is a cancel.
+///   destination, so the honest guarantee is that the write call completed
+///   without error. (Restore then validates the file independently, which is
+///   the real check that it is usable.)
+///   The result is a document URI, not a filesystem path: only its last path
+///   segment is used — already percent-decoded — as a display name, and
+///   nothing ever opens it.
+/// - `importBackup` picks a single document with `FilePicker.pickFile` (null is
+///   a cancel) and reads it as a **bounded stream**: if the picker reported a
+///   size above [kBackupMaxBytes] nothing is opened at all, and while reading,
+///   no more than [kBackupMaxBytes] bytes are ever buffered — a provider that
+///   lies about its size, or a document that grows, aborts as
+///   [BackupFileFailure.tooLarge] mid-read, before any parsing. The extension
+///   filter (`FileType.custom`, `['mwp']`) is a hint only on Android:
+///   `MimeTypeMap` has no entry for `.mwp`, and the plugin falls back to `*/*`
+///   when an extension is unknown, so the chooser may offer any file.
+///   `BackupFormat.parse` is what actually decides whether a picked file is a
+///   backup — see [BackupRepository.pickAndValidateBackup].
 /// - The recovery snapshot is a real file in a real directory that the app owns;
 ///   it is written, read back and parsed to verify, and recovery reads it again.
 library;
@@ -65,31 +74,39 @@ class AndroidBackupFileGateway implements BackupFileGateway {
     required Uint8List bytes,
     required String suggestedName,
   }) async {
-    final String? result;
+    final Uri? saved;
     try {
-      // `bytes` is required on Android in file_picker 8.x: the save handler
-      // writes them to the chosen document's output stream.
-      result = await FilePicker.platform.saveFile(
+      // `bytes` is required on Android: the save handler writes them to the
+      // chosen document's output stream. The default `mimeType`
+      // (application/octet-stream) is what every document provider accepts for
+      // an extension like `.mwp` that the system does not know.
+      saved = await FilePicker.saveFile(
         dialogTitle: 'Save workshop backup',
         fileName: suggestedName,
-        type: FileType.custom,
-        allowedExtensions: <String>[kBackupExtension],
         bytes: bytes,
       );
     } on Object catch (e) {
       throw BackupFileException(BackupFileFailure.unwritable, e.toString());
     }
-    if (result == null || result.isEmpty) {
+    if (saved == null) {
       throw const BackupFileException(BackupFileFailure.cancelled);
     }
-    // The picker returns the chosen document's URI/path after the write completed;
-    // the bytes themselves are not re-readable through that handle. Name is enough
-    // for the confirmation line.
-    final String name = p.basename(Uri.tryParse(result)?.path ?? result);
+    // The result is a document URI, not a filesystem path. Its last path
+    // segment is already percent-decoded by the Dart `Uri` parser — a `#`, `%`
+    // or space in a user-chosen name survives intact — and for the common
+    // `document:` provider form it still carries the provider's prefix, so the
+    // display name is what follows the last `/`. It is never used as a path;
+    // nothing here opens it.
+    String name = _displayNameFromUri(saved);
     if (name.isEmpty) {
-      throw BackupFileException(
+      // The provider gave a URI we cannot read a name out of. The write itself
+      // succeeded, so fall back to the name we asked for rather than failing.
+      name = _cleanName(p.basename(suggestedName));
+    }
+    if (name.isEmpty) {
+      throw const BackupFileException(
         BackupFileFailure.unwritable,
-        'no file name returned for $result',
+        'the provider returned no file name for the saved document',
       );
     }
     return name;
@@ -97,66 +114,85 @@ class AndroidBackupFileGateway implements BackupFileGateway {
 
   @override
   Future<PickedBackupFile?> importBackup() async {
-    final FilePickerResult? result;
+    final PlatformFile? file;
     try {
-      result = await FilePicker.platform.pickFiles(
+      // Single selection. `pickFile` returns null when the user cancels. The
+      // extension filter is only a chooser hint — see the library comment.
+      file = await FilePicker.pickFile(
         dialogTitle: 'Choose a workshop backup',
         type: FileType.custom,
         allowedExtensions: <String>[kBackupExtension],
-        withData: true,
-        allowMultiple: false,
       );
     } on Object catch (e) {
       throw BackupFileException(BackupFileFailure.unreadable, e.toString());
     }
-    if (result == null || result.files.isEmpty) return null;
+    if (file == null) return null;
 
-    final PlatformFile file = result.files.single;
-    final int size = file.size;
-    if (size > kBackupMaxBytes) {
+    // Fail before opening anything at all when the picker already reported a
+    // size over the limit.
+    final int? reported = file.lengthSync();
+    if (reported != null && reported > kBackupMaxBytes) {
       throw BackupFileException(
         BackupFileFailure.tooLarge,
-        '$size bytes exceeds $kBackupMaxBytes',
+        '$reported bytes exceeds $kBackupMaxBytes',
       );
     }
 
-    Uint8List? bytes = file.bytes;
-    if (bytes == null) {
-      // Some providers ignore `withData`; a path-bearing result can still be read,
-      // but a bare content URI with no bytes and no readable path is a failure,
-      // not an empty file.
-      final String? path = file.path;
-      if (path != null && path.isNotEmpty) {
-        try {
-          final File f = File(path);
-          final int length = await f.length();
-          if (length > kBackupMaxBytes) {
-            throw BackupFileException(
-              BackupFileFailure.tooLarge,
-              '$length bytes exceeds $kBackupMaxBytes',
-            );
-          }
-          bytes = await f.readAsBytes();
-        } on BackupFileException {
-          rethrow;
-        } on Object catch (e) {
-          throw BackupFileException(BackupFileFailure.unreadable, e.toString());
-        }
+    final Uint8List bytes;
+    try {
+      bytes = await _readBounded(file);
+    } on BackupFileException {
+      rethrow;
+    } on Object catch (e) {
+      throw BackupFileException(BackupFileFailure.unreadable, e.toString());
+    }
+
+    String name = _cleanName(file.name);
+    if (name.isEmpty) {
+      name = 'backup.$kBackupExtension';
+    }
+    return PickedBackupFile(bytes: bytes, name: name);
+  }
+
+  /// Reads [file] as a stream, buffering at most [kBackupMaxBytes] bytes.
+  ///
+  /// The limit is enforced as the bytes arrive, not after: a document larger
+  /// than the limit — whether the picker reported it or not — aborts the read
+  /// as [BackupFileFailure.tooLarge] before [BackupFormat.parse] ever sees a
+  /// byte.
+  Future<Uint8List> _readBounded(PlatformFile file) async {
+    final BytesBuilder builder = BytesBuilder(copy: false);
+    int total = 0;
+    await for (final Uint8List chunk in file.readAsByteStream()) {
+      total += chunk.length;
+      if (total > kBackupMaxBytes) {
+        throw BackupFileException(
+          BackupFileFailure.tooLarge,
+          '$total bytes exceeds $kBackupMaxBytes while reading',
+        );
       }
+      builder.add(chunk);
     }
-    if (bytes == null) {
-      throw const BackupFileException(
-        BackupFileFailure.unreadable,
-        'the provider returned no data for this document',
-      );
-    }
-    if (bytes.length > kBackupMaxBytes) {
-      throw BackupFileException(
-        BackupFileFailure.tooLarge,
-        '${bytes.length} bytes exceeds $kBackupMaxBytes',
-      );
-    }
-    return PickedBackupFile(bytes: bytes, name: file.name);
+    return builder.takeBytes();
+  }
+
+  /// The display name carried by a saved-document [uri]: its last path segment
+  /// (already decoded), reduced to what follows the last separator.
+  static String _displayNameFromUri(Uri uri) {
+    if (uri.pathSegments.isEmpty) return '';
+    return _cleanName(uri.pathSegments.last);
+  }
+
+  /// A provider-supplied name made safe to *display*: control characters and
+  /// directory separators stripped, the `.` and `..` sentinels rejected. The
+  /// result is never used as a path — recovery-snapshot file names come from
+  /// this app's own constants, not from a picker.
+  static String _cleanName(String raw) {
+    final String noControls =
+        raw.replaceAll(RegExp(r'[\u0000-\u001f\u007f]'), '');
+    final String base = noControls.replaceAll(r'\', '/').split('/').last.trim();
+    if (base.isEmpty || base == '.' || base == '..') return '';
+    return base;
   }
 
   @override
@@ -218,7 +254,8 @@ class AndroidBackupFileGateway implements BackupFileGateway {
         if (entity is! File) continue;
         final String name = p.basename(entity.path);
         if (name == keepFilename) continue;
-        if (!name.endsWith('.$kBackupExtension') && !name.endsWith('.tmp')) continue;
+        if (!name.endsWith('.$kBackupExtension') && !name.endsWith('.tmp'))
+          continue;
         await entity.delete();
       }
     } on Object {

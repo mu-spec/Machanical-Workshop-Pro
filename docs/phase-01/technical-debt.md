@@ -266,3 +266,102 @@ where to revisit it.
 
 Covered by a test in `app/test/features/onboarding/first_launch_gate_test.dart`
 ("an unreadable settings row does not trap the user").
+
+---
+
+## TD-012 — The CupertinoIcons font warning at release build
+
+**Status:** Known, no action; nothing in the project references the font.
+**Raised:** 14 December 2026, from the owner's release APK build log.
+
+### What the build prints
+
+```
+Expected to find fonts for (MaterialIcons, packages/cupertino_icons/CupertinoIcons),
+but found (MaterialIcons). This usually means you are referring to font families in
+an IconData class but not including them in the assets section of your pubspec.yaml,
+are missing the package that would include them, or are missing
+"uses-material-design: true".
+```
+
+It is a `printStatus` notice from Flutter's own icon tree shaker
+(`flutter_tools/lib/src/build_system/targets/icon_tree_shaker.dart`), not an error.
+The build exits 0, `MaterialIcons` is still tree-shaken, and the font is
+intentionally not bundled.
+
+### Why it happens
+
+The app does not use `CupertinoIcons`. Verified: zero matches across `app/lib`,
+`app/test`, `app/tool`, `pubspec.yaml`, and the `lib/` directory of every one of the
+102 locked packages present in the pub cache; the app imports
+`package:flutter/material.dart` and never `package:flutter/cupertino.dart`.
+
+The reference the tree shaker sees comes from Flutter itself and from `go_router`
+(which imports `package:flutter/cupertino.dart` for its Cupertino page builder).
+Material's adaptive widgets and Flutter's Cupertino library carry
+`CupertinoIcons.*` constants, so those `IconData`s are in the kernel even though
+this app never renders them.
+
+### Why no change was made
+
+The fix Flutter's message suggests — add `cupertino_icons` — would add a new direct
+dependency and bundle a font (≈250 KB) for a family the app never draws. The
+documented alternative is to keep the default code-point fallback the tree shaker
+already applies to this family, which is what happens today.
+
+### When to revisit
+
+If a future batch renders an actual `CupertinoIcons` glyph on Android, or adopts an
+adaptive Cupertino widget that does, add `cupertino_icons` in that same batch.
+
+---
+
+## TD-013 — file_picker 10.3.10 is pinned for `android.builtInKotlin=false`
+
+**Status:** Superseded the same day — `file_picker` is now `^13.6.3`; see the closing note. Kept as the record of why 10.3.10 was rejected.
+**Raised:** 14 December 2026, with the compileSdk-36 correction
+(`docs/phase-01/batch-5-android-build-correction.md`).
+
+### The pin
+
+`file_picker` is `^10.3.10` because that is the newest non-retracted 10.3.x that
+compiles with `flutter.compileSdkVersion` (36). 10.3.11 is retracted. 11.0.0
+breaks the `FilePicker.platform` instance API, and 11.0.1+ applies the Kotlin Gradle
+Plugin only when AGP < 9 — which leaves its Kotlin sources uncompiled on this
+app's AGP 9 + `android.builtInKotlin=false` build (that regression is upstream
+issue #1973, and 10.3.10 is the downgrade target named there).
+
+### Why it is debt
+
+10.3.10's `android/build.gradle` applies `org.jetbrains.kotlin.android`
+**unconditionally**. That is what the current build needs, but it is the opposite of
+what built-in Kotlin needs: if `android.builtInKotlin=true` is ever set (the built-in Kotlin
+migration Flutter documents for AGP 9), the plugin's Kotlin plugin will collide with AGP's built-in Kotlin, as it does for every plugin that still applies
+KGP. Flutter's `detectApplyingKotlinGradlePlugin` already warns about exactly this
+class of plugin.
+
+### What unblocks it
+
+Move to a file_picker version that no longer applies KGP (11.0.1+ on AGP 9, with
+the static `FilePicker.pickFiles()`/`FilePicker.saveFile()` API that the gateway
+must be rewritten for), in the same batch that flips `android.builtInKotlin`.
+Not before: doing either half alone breaks the release build.
+
+### Carried risk
+
+`file_picker` 10.3.10 ships a consumer keep rule for the whole
+`org.apache.tika.**` package (Tika is used for MIME detection in `saveFile`). It
+makes the release APK keep those classes. That is the plugin's rule, not the
+app's; upstream's request to narrow it (#2195) is not in 10.3.10. The app adds only
+the one missing `-dontwarn javax.xml.stream.XMLStreamException` rule that 11.0.0
+carries (PR #1968).
+
+**Closing note — 14 December 2026:** CVE-2026-38093 makes every release through
+10.3.10 unacceptable, so the pin is gone: `file_picker` is `^13.6.3`. The AGP<9
+Kotlin gate above still exists in 11.x, but this app does not use 11.x;
+`android_file_picker` (what 13.6.3 resolves on Android) reads the
+`android.builtInKotlin` property itself and applies the Kotlin plugin when it is
+`false` — this build's configuration — so the "move both halves together"
+coupling below no longer applies, and the collision risk in "Why it is debt"
+left with Tika and the unconditional KGP. Full reasoning:
+`batch-5-android-build-correction.md` §10.

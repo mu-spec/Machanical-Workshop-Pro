@@ -42,12 +42,31 @@ dependencies:
   crypto: ^3.0.3
 
   # Android document access. The Storage Access Framework picker
-  # (ACTION_CREATE_DOCUMENT / ACTION_OPEN_DOCUMENT) is reached through this
+  # (ACTION_CREATE_DOCUMENT / ACTION_GET_CONTENT) is reached through this
   # package rather than a hand-written platform channel: a correct SAF
   # implementation has to deal with activity-result plumbing, URI permissions and
   # intent flags, and getting that wrong loses user files. Still no storage
   # permission is declared — SAF needs none.
-  file_picker: ^8.1.2
+  #
+  # Pinned to 13.6.3 on purpose (see
+  # docs/phase-01/batch-5-android-build-correction.md, section 10):
+  #  * CVE-2026-38093 — path traversal in the Android openFileStream() —
+  #    affects every release through 10.3.10 (the versions previously pinned
+  #    here); the fix first shipped in 11.0.2. A known-vulnerable version is not
+  #    retained.
+  #  * 11.0.1+ applies the Kotlin Gradle Plugin only when AGP < 9, which cannot
+  #    be shown to compile on this app's AGP 9 + android.builtInKotlin=false
+  #    build without changing it, and 11.0.2 still ships Apache Tika.
+  #  * 13.6.3 resolves to android_file_picker 2.4.x, whose Gradle script reads
+  #    the android.builtInKotlin property and applies the Kotlin plugin itself
+  #    when it is false — exactly this app's configuration, and the configuration
+  #    issue #2170 was confirmed fixed against (AGP 9, android.newDsl=false,
+  #    custom root Gradle). Its PickerPaths canonical-path check is the
+  #    CVE-2026-38093 fix; there is no Tika and therefore no R8 suppression of
+  #    our own. No build-system change, minSdk/targetSdk untouched.
+  #  * Dart >= 3.11 / Flutter >= 3.41 — satisfied by the toolchain in use
+  #    (Dart 3.14.3, Flutter 3.50.3).
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +83,11 @@ dev_dependencies:
   # it. Already in the lockfile as a transitive dependency of drift; declaring it
   # is what makes the import legitimate rather than incidental.
   sqlite3: ^2.4.0
+
+  # file_picker's PlatformFile exposes an XFile; the gateway tests implement a
+  # fake PlatformFile and need the type. Declared direct so the test import is
+  # legitimate rather than incidental; the same version file_picker resolves.
+  cross_file: ^0.3.5+4
 
 flutter:
   uses-material-design: true

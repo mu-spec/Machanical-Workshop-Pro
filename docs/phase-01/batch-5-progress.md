@@ -78,7 +78,7 @@ Size → UTF-8 → JSON → top-level object → format id → formatVersion →
 | Change | Detail |
 | --- | --- |
 | `crypto: ^3.0.3` | Direct (already transitive via drift). SHA-256 only. |
-| `file_picker: ^8.1.2` | Resolved 8.3.7; pulls `cross_file`, `flutter_plugin_android_lifecycle`, `win32`. SAF document access. |
+| `file_picker: ^8.1.2` | Resolved 8.3.7; pulls `cross_file`, `flutter_plugin_android_lifecycle`, `win32`. SAF document access. **Superseded** — 8.x pins `compileSdk 34` and failed the release build; CVE-2026-38093 then rejected versions through 10.3.10; now `file_picker: ^13.6.3`, see `batch-5-android-build-correction.md` §10. |
 | `pubspec.lock` | +34 / −1. |
 | Android config | **No changes.** `app/android/**` untouched. `MainActivity.kt` unchanged. |
 
