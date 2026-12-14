@@ -350,15 +350,18 @@ void main() {
       addTearDown(db.close);
       await db.customSelect('PRAGMA user_version').get();
 
-      Future<Object?> insert(String unitSystem, int completed) async {
+      Future<Object?> insertAs(String id, String unitSystem, int completed) async {
         await db.customStatement(
           'INSERT INTO app_settings '
           '(id, unit_system, onboarding_completed, created_at, updated_at) '
           'VALUES (?, ?, ?, 0, 0)',
-          <Object?>['app', unitSystem, completed],
+          <Object?>[id, unitSystem, completed],
         );
         return null;
       }
+
+      Future<Object?> insert(String unitSystem, int completed) =>
+          insertAs('app', unitSystem, completed);
 
       // A free-text unit system would let an unrecognised value reach the UI, and
       // a missing check would let a non-boolean "completed" through. Both are
@@ -377,13 +380,33 @@ void main() {
         reason: 'onboarding_completed is CHECKed to 0 or 1',
       );
 
-      // The primary key makes a second row impossible, which is what "single row"
-      // means in practice.
+      // A duplicate id is rejected by the primary key...
       await insert('metric', 0);
       await expectLater(
         insert('imperial', 0),
         throwsA(isA<Exception>()),
         reason: 'the primary key must reject a duplicate settings row',
+      );
+
+      // ...but a primary key alone does NOT make this a single-row table. It only
+      // makes the value 'app' unique, so a row with any other id would be
+      // accepted and the table would silently hold two settings records. Batch 4
+      // claimed otherwise in a comment; these two assertions are what make the
+      // claim true, via CHECK (id = 'app') in the emitted DDL.
+      for (final String other in <String>['another', 'APP', ' app', 'app2']) {
+        await expectLater(
+          insertAs(other, 'metric', 0),
+          throwsA(isA<Exception>()),
+          reason: "id '$other' must be rejected: only 'app' is a legal row id",
+        );
+      }
+
+      final List<QueryRow> rows =
+          await db.customSelect('SELECT id FROM app_settings').get();
+      expect(
+        rows.map((QueryRow r) => r.read<String>('id')).toList(),
+        <String>['app'],
+        reason: 'exactly one settings row can exist',
       );
     });
   });

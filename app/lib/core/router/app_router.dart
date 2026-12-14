@@ -51,12 +51,83 @@ import 'app_routes.dart';
 /// The running app calls this once, in `MwpApp`. Tests construct their own.
 /// Batch 2 adds the Tools dashboard and its six module routes; nothing else
 /// about the route table changed.
+/// Notifies the router when the condition the first-launch gate depends on
+/// changes.
+///
+/// **This exists because its absence was a real defect.** `redirect` is called
+/// when the router processes a location, so a redirect that depends on
+/// asynchronously-loaded state will not re-run when that state arrives unless
+/// something tells the router to re-evaluate. Without this, a fresh install whose
+/// settings read completes *after* the first route was processed stayed on Home
+/// instead of being sent to onboarding — the gate consulted `null`, returned
+/// "no opinion", and was never asked again. Proven by a test that fails without
+/// this listener.
+///
+/// It fires only when the two gate inputs actually change. Reloading on every
+/// settings emission would re-run the router on unrelated changes (a unit-system
+/// switch) and flicker the navigation stack for no reason.
+class _OnboardingGateListenable extends ChangeNotifier {
+  _OnboardingGateListenable(this._container) {
+    _completed = _container.read(onboardingCompletedProvider);
+    _container.listen<AsyncValue<AppSettingsSnapshot>>(
+      appSettingsProvider,
+      (
+        AsyncValue<AppSettingsSnapshot>? previous,
+        AsyncValue<AppSettingsSnapshot> next,
+      ) {
+        final bool? completed = next.valueOrNull?.onboardingCompleted;
+        if (completed == _completed) return;
+        _completed = completed;
+        notifyListeners();
+      },
+      fireImmediately: false,
+    );
+  }
+
+  final ProviderContainer _container;
+  bool? _completed;
+
+  /// The answer the router should act on.
+  ///
+  /// The redirect reads this rather than re-reading `onboardingCompletedProvider`
+  /// from the container. That re-read looked equivalent and was not: this
+  /// listener is called from inside Riverpod's own notification for
+  /// `appSettingsProvider`, and a dependent provider's recomputation is deferred
+  /// while that notification is in flight, so the redirect saw the stale `null`
+  /// and returned "no opinion" for a second time. Keeping the value here makes
+  /// the ordering irrelevant.
+  bool? get completed => _completed;
+}
+
 GoRouter createAppRouter({
   String initialLocation = AppRoutes.home,
   ProviderContainer? container,
+}) {
+  final _OnboardingGateListenable? gate =
+      container == null ? null : _OnboardingGateListenable(container);
+
+  return _buildRouter(
+    initialLocation: initialLocation,
+    container: container,
+    gate: gate,
+  );
+}
+
+GoRouter _buildRouter({
+  required String initialLocation,
+  required ProviderContainer? container,
+  required _OnboardingGateListenable? gate,
 }) =>
     GoRouter(
   initialLocation: initialLocation,
+
+  // ── Batch 4 correction: the gate is re-evaluated when the answer arrives ───
+  //
+  // `redirect` below reads the stored preference, which is streamed from SQLite.
+  // The router asks `redirect` when it processes a location, so unless something
+  // refreshes it the gate is consulted exactly once, before the first read has
+  // completed, and never again. See [_OnboardingGateListenable].
+  refreshListenable: gate,
   // ── Batch 4: the first-launch gate ────────────────────────────────────────
   //
   // Onboarding is shown when, and only when, the stored preference says it has
@@ -75,16 +146,29 @@ GoRouter createAppRouter({
   //    no route from Home back into the flow.
   redirect: (BuildContext context, GoRouterState state) {
     if (container == null) return null;
+    // Read through the gate when there is one: see [_OnboardingGateListenable.completed].
     final bool? completed =
-        container.read(onboardingCompletedProvider);
+        gate?.completed ?? container.read(onboardingCompletedProvider);
     if (completed == null) return null;
 
-    final bool atHome = state.matchedLocation == AppRoutes.home;
-    final bool inOnboarding = state.matchedLocation == AppRoutes.onboarding;
+    final String location = state.matchedLocation;
+    final bool inOnboarding =
+        location == AppRoutes.onboarding || location.startsWith('${AppRoutes.onboarding}/');
 
-    if (!completed && atHome) return AppRoutes.onboarding;
-    if (completed && inOnboarding) return AppRoutes.home;
-    return null;
+    if (!completed) {
+      // A cold-start deep link (a notification, a saved shortcut, an OS-restored
+      // route) must not skip the welcome flow. Before this, the gate only
+      // redirected away from `AppRoutes.home`, so a link straight to `/projects`
+      // on a fresh install reached real screens with onboarding unresolved.
+      //
+      // The flow itself is the one place that is always allowed, or the redirect
+      // would loop on its own destination.
+      return inOnboarding ? null : AppRoutes.onboarding;
+    }
+
+    // Completed: the flow is not reachable, but nothing else is affected. This is
+    // what keeps the gate from hijacking ordinary navigation.
+    return inOnboarding ? AppRoutes.home : null;
   },
   // Batch 1 has no deep links from outside the app, so nothing else can
   // navigate here. Named routes are used explicitly rather than magic strings.

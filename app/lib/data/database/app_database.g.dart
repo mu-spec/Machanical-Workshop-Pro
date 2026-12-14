@@ -329,7 +329,9 @@ class $AppSettingsTable extends AppSettings
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
       'id', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      $customConstraints: 'NOT NULL CHECK (id = \'app\')');
   static const VerificationMeta _unitSystemMeta =
       const VerificationMeta('unitSystem');
   @override
@@ -434,9 +436,23 @@ class $AppSettingsTable extends AppSettings
 }
 
 class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
-  /// Always [kAppSettingsRowId]. A primary key rather than a boolean constraint
-  /// because SQLite enforces it, and a `CHECK (id = 'app')` would be the only way
-  /// to express "exactly one row" otherwise.
+  /// Always [kAppSettingsRowId].
+  ///
+  /// **A primary key alone does not make this a single-row table.** It makes the
+  /// *value* `app` unique, so `INSERT ... VALUES ('another', ...)` is accepted and
+  /// a second, invisible settings row can exist. That was true in Batch 4 and the
+  /// comment here claimed otherwise.
+  ///
+  /// So the constraint is explicit: the column may only hold
+  /// [kAppSettingsRowId], which makes a row whose id is anything else impossible
+  /// rather than merely unusual. Together with the primary key that yields exactly
+  /// one possible row.
+  ///
+  /// Added in place — no schema migration. `app_settings` was created in schema 2
+  /// and no build carrying version 2 has ever been distributed, so this changes
+  /// the shape schema 2 has always had rather than altering a shipped table. The
+  /// migration test asserts the constraint exists in the *emitted DDL*, so a fresh
+  /// install and the v1 -> v2 path are both covered.
   final String id;
 
   /// `metric` or `imperial`, stored as entered, per the architecture doc's
