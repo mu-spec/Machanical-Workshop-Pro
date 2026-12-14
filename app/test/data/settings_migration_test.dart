@@ -302,7 +302,9 @@ void main() {
       await expectLater(
         db.customStatement(
           'INSERT INTO app_settings '
-          "(id, unit_system, onboarding_completed, created_at, updated_at) "
+          '(id, unit_system, onboarding_completed, created_at, updated_at) '
+          // Double quotes because the fragment itself contains single quotes.
+          // ignore: prefer_single_quotes
           "VALUES ('app', 'furlongs', 1, 0, 0)",
         ),
         throwsA(anything),
@@ -313,13 +315,13 @@ void main() {
       // means in practice.
       await db.customStatement(
         'INSERT INTO app_settings '
-        "(id, unit_system, onboarding_completed, created_at, updated_at) "
+        '(id, unit_system, onboarding_completed, created_at, updated_at) '
         "VALUES ('app', 'metric', 0, 0, 0)",
       );
       await expectLater(
         db.customStatement(
           'INSERT INTO app_settings '
-          "(id, unit_system, onboarding_completed, created_at, updated_at) "
+          '(id, unit_system, onboarding_completed, created_at, updated_at) '
           "VALUES ('app', 'imperial', 0, 0, 0)",
         ),
         throwsA(anything),

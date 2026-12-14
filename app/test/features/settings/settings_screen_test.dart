@@ -268,7 +268,7 @@ void main() {
       final SemanticsNode node = tester.getSemantics(
         find.bySemanticsLabel('Imperial. Inches, pounds and pound-force.'),
       );
-      expect(node.getSemanticsData().hasFlag(SemanticsFlag.isChecked), isTrue);
+      expect(node.getSemanticsData().flagsCollection.isChecked, isTrue);
       handle.dispose();
     });
 

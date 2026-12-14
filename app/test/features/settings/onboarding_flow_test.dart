@@ -137,10 +137,9 @@ void main() {
     });
 
     testWidgets('has no back affordance on the first step', (tester) async {
-      await tester.pumpWidget(_harness(
-        repo: _FakeSettingsRepo(),
-        onFinished: () {},
-      ));
+      await tester.pumpWidget(
+        _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
+      );
       await tester.pumpAndSettle();
 
       // A back control with nowhere to go is exactly what this project forbids.
@@ -348,7 +347,7 @@ void main() {
         find.bySemanticsLabel('Imperial. Inches, pounds and pound-force.'),
       );
       expect(
-        checked.getSemanticsData().hasFlag(SemanticsFlag.isChecked),
+        checked.getSemanticsData().flagsCollection.isChecked,
         isTrue,
       );
       handle.dispose();
