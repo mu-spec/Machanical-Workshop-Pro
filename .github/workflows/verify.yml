@@ -1,0 +1,138 @@
+# Permanent automated verification for Mechanical Workshop Pro.
+#
+# WHAT THIS IS
+# Push, PR or manual trigger -> generate Drift code, analyze, test. Nothing else.
+# No APK is built here on purpose: routine verification must be fast and cheap,
+# and an APK is only wanted at a milestone.
+#
+# WHY THESE EXACT VERSIONS
+# pubspec.yaml requires Dart >=3.6.0 and Flutter >=3.27.0; the owner's toolchain
+# and every existing source comment describe the 3.50 era (Flutter 3.50 deprecated
+# the SDK-bundled Material library, which this codebase documents in
+# technical-debt.md TD-001). Flutter 3.50.3 / Dart 3.14.3 is the current stable
+# release. The version is pinned rather than floating so a green run means the
+# same thing every time, and an SDK upgrade stays a deliberate, reviewed change
+# rather than something CI performs on the owner's behalf.
+#
+# COST
+# This repository is public, so GitHub Actions minutes for these jobs are free
+# and unmetered. If the repository is ever made private, standard billing applies:
+# a run of this workflow is roughly 4-6 job minutes.
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: the job only needs to read the repository.
+permissions:
+  contents: read
+
+# A newer commit supersedes an in-flight run. `cancel-in-progress` stops the
+# obsolete one, so a rapid series of pushes does not queue several full runs
+# and leave the owner reading a stale red X.
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: analyze + test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        # Every step runs inside the Flutter application directory, because the
+        # repository root also holds docs/ and tool/ and there is no pubspec there.
+        working-directory: app
+
+    steps:
+      - name: Check out the exact commit under verification
+        uses: actions/checkout@v7
+        with:
+          # Full history is not needed to verify a commit; a shallow clone is faster
+          # and this workflow never diffs.
+          fetch-depth: 1
+
+      - name: Install Flutter SDK
+        id: flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+          # Caching the SDK is what makes warm runs start in seconds. The key
+          # includes the pinned version, so bumping the SDK invalidates it.
+
+      - name: Report the resolved toolchain
+        # Printed, not assumed: if the cache ever serves a different version, this
+        # line is the evidence rather than a mystery later in the log.
+        run: |
+          flutter --version
+          dart --version
+
+      - name: Restore dependency caches
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.pub-cache
+            app/.dart_tool/build
+          # Keyed on the lockfile: any dependency change invalidates the cache,
+          # and an unchanged lockfile reuses exactly the packages that were
+          # verified last time.
+          key: ${{ runner.os }}-pub-${{ hashFiles('app/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Generate Drift database code
+        # app_database.g.dart is generated, not committed. Without this step the
+        # analyzer cannot resolve $ProjectsTable or the companion classes and the
+        # whole build fails, so it must run before analyze.
+        run: dart run build_runner build
+
+      - name: Verify code generation produced the database file
+        # An explicit assertion rather than trusting build_runner's exit code: a
+        # generator that reports success while producing nothing would otherwise
+        # surface as a confusing analyzer error further down.
+        run: |
+          test -f lib/data/database/app_database.g.dart \
+            || { echo "::error::build_runner did not produce app_database.g.dart"; exit 1; }
+          echo "app_database.g.dart generated ($(wc -l < lib/data/database/app_database.g.dart) lines)"
+
+      - name: Analyze
+        # Plain `flutter analyze`: infos are fatal. The project standard is zero
+        # analyzer issues, not "zero errors", and --no-fatal-infos would let a new
+        # lint pass silently. There is no suppression file and no exclude beyond
+        # generated *.g.dart. The SDK is pinned, so the lint set cannot drift.
+        run: flutter analyze
+
+      - name: Test
+        # --reporter expanded gives a per-test line in the log, which is what makes
+        # a failure diagnosable from the Actions page without a re-run.
+        run: flutter test --reporter expanded
+
+      - name: Publish verification summary
+        if: always()
+        run: |
+          {
+            echo "## Verification summary"
+            echo
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${{ github.sha }}\` |"
+            echo "| Ref | \`${{ github.ref_name }}\` |"
+            echo "| Event | ${{ github.event_name }} |"
+            echo "| Flutter | $(flutter --version | head -1) |"
+            echo "| Dart | $(dart --version 2>&1) |"
+            echo "| Job result | **${{ job.status }}** |"
+            echo
+            echo "Database code generation, analysis and the full test suite ran on"
+            echo "this commit. Physical-device behaviour is **not** verified here."
+          } >> "$GITHUB_STEP_SUMMARY"
