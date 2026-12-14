@@ -29,7 +29,9 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_flow_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/project_form_screen.dart';
+import '../../features/library/presentation/library_screen.dart';
 import '../../features/projects/presentation/projects_screen.dart';
+import '../../features/search/presentation/global_search_screen.dart';
 import '../../features/placeholder/presentation/not_available_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/units_screen.dart';
@@ -256,16 +258,25 @@ GoRouter _buildRouter({
             ),
           ],
         ),
+        // Batch 5 replaces the placeholder with the real Library foundation:
+        // four approved categories, each honest about being empty until its
+        // catalogue phase ships. The category route is nested, so the shell keeps
+        // Library highlighted on every screen in the section.
         GoRoute(
           path: AppRoutes.library,
           name: 'library',
           builder: (BuildContext context, GoRouterState state) =>
-              const NotAvailableScreen(
-            title: 'Library',
-            body: 'Reference material, standards and saved calculations arrive '
-                'in a later batch.',
-            icon: Icons.menu_book_outlined,
-          ),
+              const LibraryScreen(),
+          routes: <RouteBase>[
+            GoRoute(
+              path: ':id',
+              name: 'libraryCategory',
+              builder: (BuildContext context, GoRouterState state) =>
+                  LibraryCategoryScreen(
+                categoryId: state.pathParameters['id'] ?? '',
+              ),
+            ),
+          ],
         ),
       ],
     ),
@@ -323,6 +334,14 @@ GoRouter _buildRouter({
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: AppRoutes.search,
+      name: 'search',
+      builder: (BuildContext context, GoRouterState state) =>
+          GlobalSearchScreen(
+        initialQuery: state.uri.queryParameters['q'] ?? '',
+      ),
     ),
     GoRoute(
       path: AppRoutes.notifications,

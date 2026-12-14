@@ -1,0 +1,468 @@
+/// The backup, restore and recovery boundary.
+///
+/// Everything that reads or replaces the whole database passes through here,
+/// and nothing else in the app deletes projects in bulk — the same discipline as
+/// `DriftSettingsRepository` being the only thing that touches `app_settings`.
+///
+/// ## The shape of a restore
+///
+/// ```
+///  choose file → validate → preview → user confirms
+///      → write recovery snapshot → verify snapshot
+///      → replace everything in ONE transaction → report actual counts
+/// ```
+///
+/// **No database transaction is held while the user is deciding.** Validation
+/// and the preview are plain reads; the confirmation dialog does not await inside
+/// a transaction. All operations go through one serial queue ([_serial]), so the
+/// snapshot is taken of the data exactly as it is immediately before the
+/// replacement and two overlapping restores cannot interleave.
+///
+/// **Failure is always a full stop before any write.** If the snapshot cannot be
+/// written, or cannot be read back and parsed, the restore is abandoned and the
+/// user's data is untouched. The one case where data changes and then fails is
+/// the replacement transaction itself, which SQLite rolls back as a unit.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../../features/backup/domain/backup_format.dart';
+import '../database/app_database.dart';
+import '../database/tables.dart' show kAppSettingsRowId;
+import 'backup_file_gateway.dart';
+
+/// The name of the pre-restore recovery snapshot. Fixed: there is one recovery
+/// point, always the most recent pre-restore state.
+const String kRecoverySnapshotFilename = 'recovery-snapshot.mwp';
+
+/// A summary of one backup document — used for the export confirmation, the
+/// restore preview, and the recovery-snapshot availability line.
+class BackupSummary {
+  const BackupSummary({
+    required this.createdAt,
+    required this.projectCount,
+    required this.liveProjectCount,
+    required this.deletedProjectCount,
+    required this.hasSettings,
+    required this.bytes,
+  });
+
+  final DateTime createdAt;
+  final int projectCount;
+  final int liveProjectCount;
+  final int deletedProjectCount;
+  final bool hasSettings;
+  final int bytes;
+}
+
+/// A rejected operation.
+///
+/// [beforeWrite] is true when nothing in the database was touched — which is
+/// every failure except a rolled-back replacement.
+class BackupFailure implements Exception {
+  const BackupFailure(this.reason, {this.detail, this.beforeWrite = true});
+
+  final BackupFailureReason reason;
+  final String? detail;
+
+  /// True when the user's data is provably unchanged.
+  final bool beforeWrite;
+
+  @override
+  String toString() =>
+      'BackupFailure(${reason.name}, beforeWrite: $beforeWrite'
+      '${detail == null ? '' : ', $detail'})';
+}
+
+enum BackupFailureReason {
+  /// The chosen file is not an acceptable backup. See [BackupRejection].
+  invalidBackup,
+
+  /// The recovery snapshot could not be written — storage full, provider error.
+  snapshotWriteFailed,
+
+  /// The recovery snapshot was written but did not read back as a valid backup.
+  snapshotVerifyFailed,
+
+  /// The replacement transaction failed and rolled back. Data is as it was.
+  restoreWriteFailed,
+
+  /// The file picker or file access failed. Nothing was read.
+  fileAccessFailed,
+}
+
+/// A parsed and validated backup, ready to restore, with its summary attached.
+class ValidatedBackup {
+  const ValidatedBackup({required this.parsed, required this.summary});
+
+  final ParsedBackup parsed;
+  final BackupSummary summary;
+}
+
+/// The outcome of a successful restore — what was actually written, counted from
+/// the rows that went in, not from the manifest alone.
+class RestoreOutcome {
+  const RestoreOutcome({
+    required this.restoredProjects,
+    required this.restoredLiveProjects,
+    required this.restoredDeletedProjects,
+    required this.restoredSettings,
+  });
+
+  final int restoredProjects;
+  final int restoredLiveProjects;
+  final int restoredDeletedProjects;
+  final bool restoredSettings;
+}
+
+/// Whether a verified recovery snapshot exists, and what it holds.
+class RecoverySnapshotStatus {
+  const RecoverySnapshotStatus({
+    required this.available,
+    this.summary,
+  });
+
+  final bool available;
+
+  /// Null when [available] is false; otherwise the parsed snapshot's summary.
+  final BackupSummary? summary;
+}
+
+/// Backups, restores and the pre-restore recovery snapshot.
+class BackupRepository {
+  BackupRepository(this._db, this._files);
+
+  final AppDatabase _db;
+  final BackupFileGateway _files;
+
+  /// Serialises the destructive operations.
+  ///
+  /// Two restores started from a double tap, or a restore and a recovery at the
+  /// same time, queue behind each other instead of interleaving their snapshot
+  /// and replace steps. Errors do not poison the queue.
+  Future<void> _serial = Future<void>.value();
+
+  Future<T> _serialised<T>(Future<T> Function() action) {
+    final Completer<T> done = Completer<T>();
+    _serial = _serial.then((_) async {
+      try {
+        done.complete(await action());
+      } on Object catch (error, stack) {
+        done.completeError(error, stack);
+      }
+    });
+    return done.future;
+  }
+
+  // ── Export ────────────────────────────────────────────────────────────────
+
+  /// Builds a complete backup of the current data. Pure read.
+  Future<({Uint8List bytes, BackupSummary summary})> buildBackup() async {
+    final List<ProjectRow> rows = await _db.readAllProjectsForBackup();
+    final AppSettingsRow? settings = await _db.readSettingsRowForBackup();
+    final DateTime now = DateTime.now().toUtc();
+
+    final Map<String, Object?> document = BackupFormat.build(
+      projects: <BackupProject>[
+        for (final ProjectRow r in rows)
+          BackupProject(
+            id: r.id,
+            name: r.name,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            deletedAt: r.deletedAt,
+          ),
+      ],
+      settings: settings == null
+          ? null
+          : BackupSettings(
+              unitSystem: settings.unitSystem,
+              onboardingCompleted: settings.onboardingCompleted,
+              createdAt: settings.createdAt,
+              updatedAt: settings.updatedAt,
+            ),
+      createdAt: now,
+    );
+
+    final Uint8List bytes = Uint8List.fromList(
+      utf8.encode(BackupFormat.encode(document)),
+    );
+    final int live = rows.where((ProjectRow r) => r.deletedAt == null).length;
+
+    return (
+      bytes: bytes,
+      summary: BackupSummary(
+        createdAt: now,
+        projectCount: rows.length,
+        liveProjectCount: live,
+        deletedProjectCount: rows.length - live,
+        hasSettings: settings != null,
+        bytes: bytes.length,
+      ),
+    );
+  }
+
+  /// The suggested filename for an exported backup, from the moment it was built.
+  ///
+  /// UTC and digits only, so the name is valid on every filesystem the picker
+  /// might write to.
+  static String suggestedFilename(DateTime createdAt) {
+    final DateTime t = createdAt.toUtc();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return 'workshop-backup-${t.year}${two(t.month)}${two(t.day)}'
+        '-${two(t.hour)}${two(t.minute)}${two(t.second)}'
+        '.$kBackupExtension';
+  }
+
+  /// Builds a backup and asks the user where to save it.
+  ///
+  /// Returns the summary of what was written, or null if the user cancelled.
+  Future<BackupSummary?> exportBackup() async {
+    final ({Uint8List bytes, BackupSummary summary}) built = await buildBackup();
+    try {
+      await _files.exportBackup(
+        bytes: built.bytes,
+        suggestedName: suggestedFilename(built.summary.createdAt),
+      );
+    } on BackupFileException catch (e) {
+      if (e.failure == BackupFileFailure.cancelled) return null;
+      throw BackupFailure(
+        BackupFailureReason.fileAccessFailed,
+        detail: e.detail,
+      );
+    }
+    return built.summary;
+  }
+
+  // ── Validation (for the preview) ──────────────────────────────────────────
+
+  /// Validates a document without touching the database.
+  ///
+  /// Throws [BackupFailure] with [BackupFailureReason.invalidBackup] carrying the
+  /// [BackupRejection] — the UI maps each rejection to specific wording.
+  ValidatedBackup validate(Uint8List bytes) {
+    final ParsedBackup parsed;
+    try {
+      parsed = BackupFormat.parse(bytes);
+    } on BackupFormatException catch (e) {
+      throw BackupFailure(
+        BackupFailureReason.invalidBackup,
+        detail: e.reason.name,
+      );
+    }
+    return ValidatedBackup(
+      parsed: parsed,
+      summary: summarise(parsed, bytes.length),
+    );
+  }
+
+  static BackupSummary summarise(ParsedBackup parsed, int byteLength) {
+    final int live = parsed.projects.where((BackupProject p) => p.deletedAt == null).length;
+    return BackupSummary(
+      createdAt: parsed.createdAt,
+      projectCount: parsed.projects.length,
+      liveProjectCount: live,
+      deletedProjectCount: parsed.projects.length - live,
+      hasSettings: parsed.settings != null,
+      bytes: byteLength,
+    );
+  }
+
+  /// Asks the user for a file and validates it, without writing anything.
+  ///
+  /// Returns null when the user cancels. Throws [BackupFailure] for an
+  /// unacceptable file or a file-access failure.
+  Future<ValidatedBackup?> pickAndValidateBackup() async {
+    final PickedBackupFile? picked;
+    try {
+      picked = await _files.importBackup();
+    } on BackupFileException catch (e) {
+      if (e.failure == BackupFileFailure.cancelled) return null;
+      // A file that is simply too big is a rejection, not a provider failure.
+      if (e.failure == BackupFileFailure.tooLarge) {
+        throw const BackupFailure(
+          BackupFailureReason.invalidBackup,
+          detail: 'tooLarge',
+        );
+      }
+      throw BackupFailure(
+        BackupFailureReason.fileAccessFailed,
+        detail: e.detail,
+      );
+    }
+    if (picked == null) return null;
+    return validate(picked.bytes);
+  }
+
+  /// How many live projects are there right now — what a restore would replace.
+  Future<int> currentLiveProjectCount() async {
+    final List<ProjectRow> rows = await _db.readAllProjectsForBackup();
+    return rows.where((ProjectRow r) => r.deletedAt == null).length;
+  }
+
+  // ── Restore ───────────────────────────────────────────────────────────────
+
+  /// Restores [backup], creating and verifying the pre-restore snapshot first.
+  ///
+  /// The order is fixed and each step aborts the whole thing on failure:
+  ///
+  /// 1. snapshot the current database;
+  /// 2. write it to app-private storage;
+  /// 3. read it back and parse it — it must be a valid backup;
+  /// 4. replace everything in one transaction.
+  ///
+  /// Nothing is written to the database before step 4, and step 4 is atomic.
+  Future<RestoreOutcome> restore(ValidatedBackup backup) {
+    return _serialised(() async {
+      final Uint8List snapshotBytes;
+      try {
+        snapshotBytes = (await buildBackup()).bytes;
+      } on Object catch (e) {
+        throw BackupFailure(
+          BackupFailureReason.snapshotWriteFailed,
+          detail: e.toString(),
+        );
+      }
+
+      try {
+        await _files.writeRecoverySnapshot(
+          bytes: snapshotBytes,
+          filename: kRecoverySnapshotFilename,
+        );
+      } on BackupFileException catch (e) {
+        throw BackupFailure(
+          BackupFailureReason.snapshotWriteFailed,
+          detail: e.detail,
+        );
+      } on Object catch (e) {
+        throw BackupFailure(
+          BackupFailureReason.snapshotWriteFailed,
+          detail: e.toString(),
+        );
+      }
+
+      // Verify by reading the file back from storage, not by trusting the write.
+      try {
+        final Uint8List readBack =
+            await _files.readRecoverySnapshot(kRecoverySnapshotFilename);
+        if (readBack.length != snapshotBytes.length) {
+          throw const BackupFailure(
+            BackupFailureReason.snapshotVerifyFailed,
+            detail: 'length',
+          );
+        }
+        BackupFormat.parse(readBack);
+      } on BackupFailure {
+        rethrow;
+      } on Object catch (e) {
+        throw BackupFailure(
+          BackupFailureReason.snapshotVerifyFailed,
+          detail: e.toString(),
+        );
+      }
+
+      return _replaceAll(backup.parsed);
+    });
+  }
+
+  /// Restores the recovery snapshot itself, through the same transaction.
+  Future<RestoreOutcome> recoverFromSnapshot() {
+    return _serialised(() async {
+      final Uint8List bytes;
+      try {
+        bytes = await _files.readRecoverySnapshot(kRecoverySnapshotFilename);
+      } on Object catch (e) {
+        throw BackupFailure(
+          BackupFailureReason.fileAccessFailed,
+          detail: e.toString(),
+        );
+      }
+
+      final ValidatedBackup validated;
+      try {
+        validated = validate(bytes);
+      } on BackupFailure catch (e) {
+        throw BackupFailure(
+          BackupFailureReason.invalidBackup,
+          detail: e.detail,
+        );
+      }
+
+      // Recovery does not take a snapshot of the broken state it is replacing:
+      // that state is the thing being abandoned, and overwriting the only usable
+      // snapshot with it would destroy the recovery point. It replaces in one
+      // transaction like any other restore.
+      return _replaceAll(validated.parsed);
+    });
+  }
+
+  /// Whether a recovery snapshot is present, readable and valid.
+  Future<RecoverySnapshotStatus> recoveryStatus() async {
+    try {
+      if (!await _files.hasRecoverySnapshot(kRecoverySnapshotFilename)) {
+        return const RecoverySnapshotStatus(available: false);
+      }
+      final Uint8List bytes =
+          await _files.readRecoverySnapshot(kRecoverySnapshotFilename);
+      final ParsedBackup parsed = BackupFormat.parse(bytes);
+      return RecoverySnapshotStatus(
+        available: true,
+        summary: summarise(parsed, bytes.length),
+      );
+    } on Object {
+      return const RecoverySnapshotStatus(available: false);
+    }
+  }
+
+  /// The single-transaction replacement shared by restore and recovery.
+  Future<RestoreOutcome> _replaceAll(ParsedBackup backup) async {
+    final List<ProjectsCompanion> projectRows = <ProjectsCompanion>[
+      for (final BackupProject p in backup.projects)
+        ProjectsCompanion(
+          id: Value<String>(p.id),
+          name: Value<String>(p.name),
+          createdAt: Value<DateTime>(p.createdAt),
+          updatedAt: Value<DateTime>(p.updatedAt),
+          deletedAt: Value<DateTime?>(p.deletedAt),
+        ),
+    ];
+
+    final AppSettingsCompanion? settings = backup.settings == null
+        ? null
+        : AppSettingsCompanion(
+            id: const Value<String>(kAppSettingsRowId),
+            unitSystem: Value<String>(backup.settings!.unitSystem),
+            onboardingCompleted: Value<bool>(backup.settings!.onboardingCompleted),
+            createdAt: Value<DateTime>(backup.settings!.createdAt),
+            updatedAt: Value<DateTime>(backup.settings!.updatedAt),
+          );
+
+    try {
+      await _db.replaceAllForRestore(
+        projectRows: projectRows,
+        settings: settings,
+      );
+    } on Object catch (e) {
+      throw BackupFailure(
+        BackupFailureReason.restoreWriteFailed,
+        detail: e.toString(),
+        beforeWrite: false,
+      );
+    }
+
+    // Count what is actually in the database now, so the confirmation reports
+    // reality rather than what the file claimed.
+    final List<ProjectRow> written = await _db.readAllProjectsForBackup();
+    final int live = written.where((ProjectRow r) => r.deletedAt == null).length;
+
+    return RestoreOutcome(
+      restoredProjects: written.length,
+      restoredLiveProjects: live,
+      restoredDeletedProjects: written.length - live,
+      restoredSettings: await _db.readSettingsRowForBackup() != null,
+    );
+  }
+}

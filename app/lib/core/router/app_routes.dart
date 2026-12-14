@@ -44,6 +44,11 @@ abstract final class AppRoutes {
   static const String onboarding = '/welcome';
   static const String notifications = '/notifications';
 
+  /// Global search, Batch 5. A pushed route on top of the shell: the Home
+  /// search pill opens it pre-filled, and Back returns to Home with what the
+  /// user had typed still in the pill.
+  static const String search = '/search';
+
   /// Task-card destinations. They are real routes with an honest placeholder
   /// body — the cards are navigation, not decoration.
   static const String findPart = '/find-part';

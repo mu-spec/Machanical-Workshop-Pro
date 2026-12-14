@@ -9,6 +9,9 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
+import '../../data/repositories/android_backup_file_gateway.dart';
+import '../../data/repositories/backup_file_gateway.dart';
+import '../../data/repositories/backup_repository.dart';
 import '../../data/repositories/project_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../features/home/domain/project.dart';
@@ -104,6 +107,60 @@ final AutoDisposeStreamProvider<List<Project>> projectListProvider =
         );
   },
   name: 'projectList',
+);
+
+/// Every live project, for global search.
+///
+/// **Not** [projectListProvider]: that one is the dashboard's view, and it is
+/// filtered by whatever the user last typed or selected there. Global search must
+/// see every saved project regardless of the dashboard's filter state, and it is
+/// autoDispose for the same reason — an open stream should close when the search
+/// screen is left.
+///
+/// No new query: this is `watchList` with the default filter and sort, which is
+/// the existing `deletedAt IS NULL` query. Search filters the names in Dart over
+/// a list already bounded by the user's own record count, so there is no LIKE
+/// scan per keystroke and no FTS table to migrate.
+// ── Batch 5: backup and restore ─────────────────────────────────────────────
+//
+// One repository, one gateway. The gateway is the only thing that touches the
+// document picker or the app's recovery directory; tests override it with a fake
+// and exercise the whole restore flow without a device.
+
+/// The file-access boundary. Overridden in tests; on device this is the Android
+/// implementation (SAF picker for user files, app-private storage for the
+/// recovery snapshot).
+final Provider<BackupFileGateway> backupFileGatewayProvider =
+    Provider<BackupFileGateway>(
+  (Ref ref) => AndroidBackupFileGateway(),
+  name: 'backupFileGateway',
+);
+
+/// Backups, restores and the pre-restore recovery snapshot.
+///
+/// Not autoDispose: the recovery-snapshot availability is read by Data & Storage
+/// and should not re-run its file read every time the screen is rebuilt.
+final Provider<BackupRepository> backupRepositoryProvider =
+    Provider<BackupRepository>(
+  (Ref ref) => BackupRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(backupFileGatewayProvider),
+  ),
+  name: 'backupRepository',
+);
+
+/// The recovery snapshot's availability, read once per visit to Data & Storage
+/// and refreshed explicitly after a restore or a recovery.
+final FutureProvider<RecoverySnapshotStatus> recoverySnapshotStatusProvider =
+    FutureProvider<RecoverySnapshotStatus>(
+  (Ref ref) => ref.watch(backupRepositoryProvider).recoveryStatus(),
+  name: 'recoverySnapshotStatus',
+);
+
+final AutoDisposeStreamProvider<List<Project>> allProjectsForSearchProvider =
+    StreamProvider.autoDispose<List<Project>>(
+  (Ref ref) => ref.watch(projectRepositoryProvider).watchList(),
+  name: 'allProjectsForSearch',
 );
 
 /// One project by id, for the details screen.

@@ -307,6 +307,57 @@ class AppDatabase extends _$AppDatabase {
         .map((TypedResult row) => row.read(count) ?? 0)
         .watchSingle();
   }
+
+  // ── Batch 5: backup and restore ───────────────────────────────────────────
+
+  /// Every project row, **including soft-deleted ones**.
+  ///
+  /// A backup is the user's records; a soft-deleted project is still one. This is
+  /// the one query in the app that deliberately does not filter `deletedAt`.
+  Future<List<ProjectRow>> readAllProjectsForBackup() {
+    return (select(projects)
+          ..orderBy(<OrderClauseGenerator<$ProjectsTable>>[
+            ($ProjectsTable t) => OrderingTerm(expression: t.id),
+          ]))
+        .get();
+  }
+
+  /// The settings row, or null when none exists. Read once for a backup.
+  Future<AppSettingsRow?> readSettingsRowForBackup() {
+    return (select(appSettings)
+          ..where(($AppSettingsTable t) => t.id.equals(kAppSettingsRowId)))
+        .getSingleOrNull();
+  }
+
+  /// Replaces the entire contents with [projects] and [settings], atomically.
+  ///
+  /// **One transaction, all or nothing.** The delete and every insert happen
+  /// inside drift's `transaction`, so SQLite either commits the whole replacement
+  /// or rolls it back to what was there before. A failure part-way — a constraint,
+  /// a name too long, an injected fault — cannot leave a half-restored database
+  /// behind, because there is no state in which the transaction is partly applied.
+  ///
+  /// A transaction is already open by the time this runs, so the caller must not
+  /// hold one: see `BackupRepository`, which opens none of its own around the
+  /// snapshot and lets this be the only unit of work.
+  Future<void> replaceAllForRestore({
+    required List<ProjectsCompanion> projectRows,
+    required AppSettingsCompanion? settings,
+  }) async {
+    await transaction(() async {
+      // Delete first, then insert: the restored rows may legitimately reuse an id
+      // that is currently present, which an insert-first order would reject.
+      await delete(projects).go();
+      for (final ProjectsCompanion p in projectRows) {
+        await into(projects).insert(p);
+      }
+
+      await delete(appSettings).go();
+      if (settings != null) {
+        await into(appSettings).insert(settings);
+      }
+    });
+  }
 }
 
 /// The escape character used by [_escapeLike]. Backslash, as SQLite documents.

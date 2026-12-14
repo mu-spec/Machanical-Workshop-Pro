@@ -102,8 +102,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     HomeSearchBar(
                       compact: metrics.compact,
-                      onSubmitted: (String query) =>
-                          _showSearchScope(context, query),
+                      onSubmitted: (String query) => _openSearch(context, query),
                     ),
                     _TaskCards(metrics: metrics, onOpen: _openTask),
                     Padding(
@@ -142,24 +141,18 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  void _showSearchScope(BuildContext context, String query) {
-    if (query.trim().isEmpty) return;
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('Search is not wired up yet'),
-        content: Text(
-          'You searched for “${query.trim()}”. Search needs a licensed parts '
-          'catalogue and the tool index, neither of which is in this batch. '
-          'Showing invented results would be worse than showing none.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+  /// Opens global search, pre-filled with whatever was typed.
+  ///
+  /// Batch 5 replaced the Batch 1 explainer dialog, which said search was not
+  /// wired up. It is now wired up — for the data that genuinely exists. An empty
+  /// submission still opens the screen, in its empty-query state: the pill is a
+  /// way into search, not only a query box.
+  void _openSearch(BuildContext context, String query) {
+    context.pushNamed(
+      'search',
+      queryParameters: <String, String>{
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+      },
     );
   }
 }
