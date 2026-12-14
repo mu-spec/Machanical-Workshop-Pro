@@ -9,8 +9,10 @@ been written, and none may begin until the scope and the decisions in §11 are
 approved.**
 
 **Verified baseline this audit was taken against** — `f0967f1` for the accepted
-Batch 4 scope, plus the two Batch 4 corrections you asked for in `43706ea`
-(Actions run [#49269108835](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49269108835),
+Batch 4 scope, the two Batch 4 corrections you asked for in `43706ea`
+(Actions run [#49269108835](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49269108835)),
+and this audit committed as `58c9326`
+(Actions run [#49270239589](https://github.com/mu-spec/Machanical-Workshop-Pro/actions/runs/49270239589) —
 `No issues found!`, `+283`). §1 records what those corrections were and why.
 
 ---
@@ -420,8 +422,7 @@ dialog, matching Batch 3's project-delete pattern.
   the project's "no broad storage permissions" rule (architecture §9).
 - **This requires a package.** Plain Flutter has no document-picker; the candidates are
   `file_picker` or a small platform channel via `share_plus`/`path_provider` (already
-  present) for export. Sharing an exported file via the share sheetneeds no permission; the
-  *import* path needs the picker. **A dependency decision is unavoidable here — D6.**
+  present) for export. Sharing an exported file via the share sheet needs no permission; the *import* path needs the picker. **A dependency decision is unavoidable here — D6.**
 - File access can be denied by the user, the activity can be killed mid-pick, and the
   returned URI can be unreadable. Each is an honest state (the V4 package includes a
   "Permission denied" review state for exactly this). Each gets a test.
@@ -525,7 +526,7 @@ any dimensional engineering — recorded in TD-007 and not started here.
 | # | Decision | Recommended |
 |---|---|---|
 | **D1** | Backup format: the §6.2 JSON shape with `format`/`formatVersion`/`schemaVersion`/checksum; accept only `schemaVersion == 2` for now. | Approve as proposed. |
-| **D1a** | Add a SHA-256 dependency (`crypto`) for checksums, or no checksum? | Add `crypto`; a hand-rolled checksum is not honest. |
+| **D1a** | Add a SHA-256 dependency (`crypto`, already in the lockfile transitively via drift — it would become direct) for checksums, or no checksum? | Add `crypto`; a hand-rolled checksum is not honest. |
 | **D2** | Search `Parts` segment with no catalogue: omit it, or keep it as an honest empty state? | Keep it as honest-empty (preserves layout). |
 | **D3** | Library foundation: honest-empty destination now, or defer to Phase 02? | Honest-empty now. |
 | **D4** | Restore policy: replace (A), merge (B), or replace-with-snapshot (C)? | **C.** |
