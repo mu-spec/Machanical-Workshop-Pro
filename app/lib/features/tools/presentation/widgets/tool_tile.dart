@@ -33,6 +33,7 @@ class ToolTile extends StatelessWidget {
     required this.compact,
     required this.artworkSize,
     required this.minHeight,
+    required this.titleHeight,
     required this.onTap,
     super.key,
   });
@@ -49,6 +50,12 @@ class ToolTile extends StatelessWidget {
 
   /// Minimum height. The card grows past this rather than clipping.
   final double minHeight;
+
+  /// Height of the shared title region, resolved for the whole row by
+  /// [ToolsLayoutMetrics.titleRegionFor]. Both tiles in a row receive the same
+  /// value, which is what keeps their descriptors starting at one offset even
+  /// when one title wraps to two lines and the other fits on one.
+  final double titleHeight;
 
   final VoidCallback onTap;
 
@@ -120,19 +127,43 @@ class ToolTile extends StatelessWidget {
                     children: <Widget>[
                       _Artwork(module: module, size: artworkSize),
                       const SizedBox(height: AppSpacing.toolTileArtGap),
-                      // No maxLines and no ellipsis on either line, deliberately.
-                      // The owner required descriptors to stay readable at
-                      // increased text sizes, and an ellipsis is the opposite of
-                      // readable: at 320dp/200% "Fabrication Tools" alone needs
-                      // more than two lines. The tile has a *minimum* height and
-                      // the row stretches to the tallest tile, so the extra line
-                      // simply makes the row taller and the page scroll.
-                      Text(
-                        module.name,
-                        style: compact
-                            ? AppTypography.toolTileTitleCompact
-                            : AppTypography.toolTileTitle,
-                        textAlign: TextAlign.center,
+                      // ── Shared title region ────────────────────────────────
+                      //
+                      // The row's two titles do not always occupy the same
+                      // number of lines, and that is what broke alignment.
+                      // Measured on device at 390dp: "Materials Library"
+                      // wrapped to two lines while "3D Viewer" fitted on one,
+                      // so the descriptor that follows the title started a full
+                      // title line — 14 x 1.22 = 17.08dp — lower on one side.
+                      // The owner measured exactly 17dp.
+                      //
+                      // Top-aligning the column could not fix that: top
+                      // alignment puts both TITLE tops on one line, but the
+                      // descriptor hangs off the bottom of its own title.
+                      //
+                      // So the title is given its own region whose height is
+                      // agreed across the row by [_TitleHeights], and both
+                      // titles are pinned to that region's TOP. Descriptors then
+                      // begin at an identical offset regardless of how the
+                      // partner wrapped.
+                      //
+                      // Still no maxLines and no ellipsis. The region is sized
+                      // to the TALLEST title in the row, so the shorter one is
+                      // padded with space, never the longer one clipped. If the
+                      // tallest title needs three lines at 200% text, the region
+                      // grows and the row grows with it.
+                      SizedBox(
+                        height: titleHeight,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: Text(
+                            module.name,
+                            style: compact
+                                ? AppTypography.toolTileTitleCompact
+                                : AppTypography.toolTileTitle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.toolTileNameGap),
                       Text(

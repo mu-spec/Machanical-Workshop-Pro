@@ -28,8 +28,6 @@
 /// this file, and the diff shows the reasoning.
 library;
 
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/theme/app_spacing.dart';
 

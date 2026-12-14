@@ -91,3 +91,107 @@ class ToolsLayoutMetrics {
   final double artworkSize;
   final double minTileHeight;
 }
+
+/// Measures the height a row's titles need, and returns ONE height for both.
+///
+/// ## Why this exists
+///
+/// A row's two names do not always wrap to the same number of lines. At 390dp
+/// "Materials Library" needs two lines while "3D Viewer" fits on one, so a
+/// descriptor placed straight after its own title begins a full line lower on
+/// one side of the row - 14 x 1.22 = 17.08dp, which is precisely what the owner
+/// measured on device.
+///
+/// Aligning the column to the top does not help: that puts both title *tops* on
+/// a line, but the descriptor hangs off the bottom of its own title. The fix has
+/// to make the gap between title-top and descriptor-top identical across the
+/// row, which means giving the title a region of agreed height.
+///
+/// ## Why it measures instead of estimating
+///
+/// Estimating from character counts assumes Manrope metrics. In the widget test
+/// environment Flutter substitutes a fixed-advance test font, so every glyph is
+/// much wider and most titles wrap to two lines. A character-count estimate
+/// would therefore disagree with reality in both directions. [TextPainter] runs
+/// the real layout with the real style, so the number is right in the app and in
+/// the test, whatever font is in play.
+///
+/// Called once per row - three times for the grid - on data that does not
+/// change, so it is never on the scroll path.
+library;
+
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import '../../../core/theme/app_typography.dart';
+
+/// The laid-out height of one line of the tile title style, at [textScale].
+///
+/// Derived from a real [TextPainter] rather than read from the style, because
+/// `TextStyle.height` is a multiplier and the resolved line box also depends on
+/// the font's ascent and descent.
+double titleLineHeight({
+  required bool compact,
+  required double textScale,
+}) {
+  final TextStyle style = compact
+      ? AppTypography.toolTileTitleCompact
+      : AppTypography.toolTileTitle;
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: 'Ag', style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: TextScaler.linear(textScale),
+  )..layout();
+  final double height = painter.height;
+  painter.dispose();
+  return height;
+}
+
+/// The plan for one row of tiles: the shared title region height, and whether
+/// anything in the row needs more than one title line.
+@immutable
+class RowTitlePlan {
+  const RowTitlePlan({required this.regionHeight, required this.maxLines});
+
+  final double regionHeight;
+  final int maxLines;
+}
+
+/// Resolves the shared title region for [names] laid out in [textWidth].
+///
+/// Both tiles in the row are given `regionHeight`, so their descriptors start at
+/// the same offset even when one title wraps and the other does not. The region
+/// is a whole number of title lines, so a partially painted line is never
+/// clipped.
+RowTitlePlan resolveRowTitlePlan({
+  required List<String> names,
+  required bool compact,
+  required double textScale,
+  required double textWidth,
+}) {
+  final TextStyle style = compact
+      ? AppTypography.toolTileTitleCompact
+      : AppTypography.toolTileTitle;
+  final double lineHeight = titleLineHeight(
+    compact: compact,
+    textScale: textScale,
+  );
+
+  int maxLines = 1;
+  for (final String name in names) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: name, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.linear(textScale),
+    )..layout(maxWidth: math.max(1, textWidth));
+    final int lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    if (lines > maxLines) maxLines = lines;
+  }
+
+  return RowTitlePlan(
+    regionHeight: lineHeight * maxLines,
+    maxLines: maxLines,
+  );
+}

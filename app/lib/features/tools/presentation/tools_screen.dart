@@ -125,14 +125,30 @@ class _ToolsGrid extends StatelessWidget {
       final ToolModule left = ToolModule.all[i];
       final ToolModule right = ToolModule.all[i + 1];
       if (i > 0) rows.add(const SizedBox(height: AppSpacing.toolTileGap));
+
+      // One title region for the whole row.
+      //
+      // The two titles wrap independently, so "Materials Library" can take two
+      // lines while "3D Viewer" takes one; without a shared region the second
+      // tile's descriptor starts 17dp higher. The region is measured with a real
+      // TextPainter against the tile's actual text width, so it is correct for
+      // whatever font is in play - Manrope on device, Flutter's fixed-advance
+      // test font under `flutter test`.
+      final RowTitlePlan titles = resolveRowTitlePlan(
+        names: <String>[left.name, right.name],
+        compact: metrics.compact,
+        textScale: metrics.textScale,
+        textWidth: metrics.tileWidth - 20,
+      );
+
       rows.add(
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(child: _tile(context, left)),
+              Expanded(child: _tile(context, left, titles.regionHeight)),
               const SizedBox(width: AppSpacing.toolTileGap),
-              Expanded(child: _tile(context, right)),
+              Expanded(child: _tile(context, right, titles.regionHeight)),
             ],
           ),
         ),
@@ -142,13 +158,14 @@ class _ToolsGrid extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows);
   }
 
-  Widget _tile(BuildContext context, ToolModule module) {
+  Widget _tile(BuildContext context, ToolModule module, double titleHeight) {
     return ToolTile(
       key: Key('tool-tile-${module.id}'),
       module: module,
       compact: metrics.compact,
       artworkSize: metrics.artworkSize,
       minHeight: metrics.minTileHeight,
+      titleHeight: titleHeight,
       // Named, not a path literal: a typo becomes a router exception rather than
       // a silent no-op tap.
       onTap: () => context.pushNamed('tool-${module.id}'),
