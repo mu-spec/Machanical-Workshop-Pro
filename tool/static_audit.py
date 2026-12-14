@@ -12,7 +12,34 @@ actually implemented the Class.member check - it only appeared to.
 
 CHANGELOG
 
-v2 (current)
+v3 (current)
+  + [2] DIRECTIVE PLACEMENT. A `library;` / `import` / `part` / `export`
+        appearing after the first declaration is a hard compile error. This
+        check exists because I appended a block to tools_layout_metrics.dart
+        with `cat >>` and left a second `library;` + duplicate imports below
+        `class ToolsLayoutMetrics`. Nothing in v2 looked at directive order,
+        so a file that could not compile was reported clean.
+  + [3] DUPLICATE IMPORTS in one file.
+  + [4] DUPLICATE LOCAL DECLARATIONS in one scope (`final X` twice). A local
+        redeclaration is a compile error; v2 only compared CLASS names.
+  + [5] DUPLICATE TOP-LEVEL DECLARATIONS, which is what a partial file
+        replacement leaves behind - the same class or function defined twice.
+        Distinct from the duplicate-NAME warning below, which is about members
+        of different classes.
+  + prefer_const_declarations / prefer_const_constructors notices surfaced as
+        WARNINGS, so lints the owner's analyzer reports are visible here too.
+
+  NOT checked here - the Dart analyzer is the authority:
+    * type errors, null safety, inference, generic bounds
+    * whether a const constructor's ARGUMENTS are const (only the constructor
+      name is checked)
+    * unresolved identifiers that are not `Class.member` shape
+    * reachability, unused elements, most lints
+  This audit is a pre-flight filter for the defect classes that have actually
+  shipped, not a substitute for `flutter analyze`. A clean run means "none of
+  the known failure modes are present", never "the source is valid".
+
+v2
   + [1] Class.member resolution IMPLEMENTED. Resolves every AppClass.member
         against the class the member is declared on, and names the real owner
         when it is wrong.
@@ -214,6 +241,167 @@ def pair_map(m):
     return mt
 
 
+
+# ── [2] Directive placement ────────────────────────────────────────────────────
+DIRECTIVE = re.compile(
+    r"^(?:library\s*;|import\s+'|export\s+'|part\s+'|part\s+of\b)")
+
+
+def check_directives(path, src):
+    """Directives must all precede the first declaration."""
+    problems = []
+    lines = src.split('\n')
+    m = lex(src)
+
+    first_decl = None
+    for idx, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith('//') or stripped.startswith('///'):
+            continue
+        if DIRECTIVE.match(stripped) or stripped.startswith('@'):
+            continue
+        first_decl = idx
+        break
+    if first_decl is None:
+        return problems
+
+    for idx, line in enumerate(lines, 1):
+        if idx < first_decl:
+            continue
+        if DIRECTIVE.match(line.strip()):
+            problems.append((path, idx, 'directive after declaration',
+                             'line %d - first declaration is at line %d'
+                             % (idx, first_decl)))
+
+    libs = [i for i, l in enumerate(lines, 1) if l.strip() == 'library;'
+            or l.strip().startswith('library ')]
+    if len(libs) > 1:
+        problems.append((path, libs[-1], 'duplicate library directive',
+                         '%d found at lines %s' % (len(libs), libs)))
+    return problems
+
+
+# ── [3] Duplicate imports ─────────────────────────────────────────────────────
+IMPORT = re.compile(r"^\s*import\s+'([^']+)'", re.M)
+
+
+def check_duplicate_imports(path, src):
+    seen = collections.Counter(IMPORT.findall(src))
+    return [(path, 0, 'duplicate import', "'%s' imported %d times" % (k, v))
+            for k, v in seen.items() if v > 1]
+
+
+# ── [4] Duplicate local declarations in one scope ─────────────────────────────
+LOCAL_DECL = re.compile(
+    r'^\s*(?:final|var|const)\s+(?:[\w<>,\s\?]+\s+)?(\w+)\s*[=;]')
+CLASS_HEAD = re.compile(
+    r'\b(?:class|enum|mixin|extension)\s+\w+[^{]*$')
+
+
+def check_duplicate_locals(path, src):
+    """A local declared twice in the SAME block is a compile error.
+
+    Scope is real block identity: every `{` gets an id, and a declaration is
+    attributed to the innermost open block. Class bodies are excluded, because a
+    field and a local (or two fields in different classes) may legitimately
+    share a name, and redeclaring a field is the analyzer's business, not this
+    check's.
+
+    v3.1 FIXES, found by running the check against the existing codebase:
+      * `library,` as an enum VALUE was matching the directive pattern. The
+        pattern now requires `library;` or a quoted import path.
+      * Grouping by (brace depth, indent) conflated a class FIELD with a local
+        `final` of the same name one method down. That produced 19 false
+        positives across app_bottom_nav.dart, task_card.dart and others.
+    """
+    problems = []
+    m = lex(src)
+    lines = src.split('\n')
+
+    # Map each character offset to a line, and track block ids + class bodies.
+    stack = []            # (block_id, is_class_body)
+    next_id = 0
+    block_of_line = {}
+    line = 1
+    pending_class_head = ''
+    for ch in m:
+        if ch == '\n':
+            block_of_line.setdefault(line, stack[-1][0] if stack else -1)
+            line += 1
+            continue
+        if ch == '{':
+            is_class = bool(CLASS_HEAD.search(pending_class_head))
+            stack.append((next_id, is_class))
+            next_id += 1
+            pending_class_head = ''
+        elif ch == '}':
+            if stack:
+                stack.pop()
+            pending_class_head = ''
+        elif ch not in ' \t\r':
+            # accumulate the recent text to detect a class/enum head before '{'
+            pending_class_head = (pending_class_head + ch)[-80:]
+    block_of_line.setdefault(line, stack[-1][0] if stack else -1)
+
+    class_blocks = set()
+    # re-scan to mark which ids were class bodies
+    stack2, nid = [], 0
+    head = ''
+    for ch in m:
+        if ch == '{':
+            if CLASS_HEAD.search(head):
+                class_blocks.add(nid)
+            stack2.append(nid)
+            nid += 1
+            head = ''
+        elif ch == '}':
+            if stack2:
+                stack2.pop()
+            head = ''
+        elif ch not in ' \t\r\n':
+            head = (head + ch)[-80:]
+
+    seen = {}
+    for i, l in enumerate(lines, 1):
+        mm = LOCAL_DECL.match(l)
+        if not mm:
+            continue
+        block = block_of_line.get(i, -1)
+        if block in class_blocks:
+            continue
+        name = mm.group(1)
+        seen.setdefault((block, name), []).append(i)
+
+    for (block, name), ls in seen.items():
+        if len(ls) > 1:
+            problems.append((path, ls[1], 'DUPLICATE LOCAL',
+                             "'%s' declared %d times in the same block, lines %s"
+                             % (name, len(ls), ls)))
+    return problems
+
+
+# ── [5] Duplicate top-level declarations ──────────────────────────────────────
+TOP_DECL = re.compile(r'^(?:abstract\s+)?(?:final\s+)?(?:class|enum|mixin|extension)\s+(\w+)', re.M)
+
+
+def check_duplicate_toplevel(path, src):
+    seen = collections.Counter(TOP_DECL.findall(src))
+    return [(path, 0, 'duplicate top-level declaration',
+             "'%s' declared %d times - partial replacement?" % (k, v))
+            for k, v in seen.items() if v > 1]
+
+
+# ── analyzer-style lints we can see statically ────────────────────────────────
+def check_const_hints(path, src):
+    warnings = []
+    for mm in re.finditer(r'^\s*final\s+(\w[\w<>,\s\?]*)\s+(\w+)\s*=\s*'
+                          r'(-?\d+(?:\.\d+)?)\s*;', src, re.M):
+        warnings.append((path, src[:mm.start()].count('\n') + 1,
+                         'prefer_const_declarations',
+                         "'%s' is initialised with a literal" % mm.group(2)))
+    return warnings
+
+
 def main():
     root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.')
     only = sys.argv[2] if len(sys.argv) > 2 else ''
@@ -313,10 +501,30 @@ def main():
                       % (p, src[:mm.start()].count('\n') + 1, mm.group(1)))
                 other += 1
 
-    print('\n[2-5] syntax/arity/comma/const across %d files: %d problems'
+    # ── v3 structural checks ─────────────────────────────────────────────────
+    structural = 0
+    lint_notices = 0
+    print('\n[2] Directive placement / [3] duplicate imports / '
+          '[4] duplicate locals / [5] duplicate top-level:')
+    for p in files:
+        src = p.read_text()
+        for fn in (check_directives, check_duplicate_imports,
+                   check_duplicate_locals, check_duplicate_toplevel):
+            for path, line, kind, why in fn(p, src):
+                loc = '%s:%d ' % (path, line) if line else '%s ' % path
+                print('    %-26s %s%s' % (kind.upper(), loc, why))
+                structural += 1
+        for path, line, kind, why in check_const_hints(p, src):
+            print('    WARNING %-16s %s:%d %s' % (kind, path, line, why))
+            lint_notices += 1
+    if not structural:
+        print('    none')
+
+    print('\n[6] syntax/arity/comma/const across %d files: %d problems'
           % (len(files), other))
-    total = len(problems) + other
-    print('TOTAL: %d' % total)
+    total = len(problems) + other + structural
+    print('TOTAL: %d hard problem(s), %d lint notice(s)'
+          % (total, lint_notices))
     return 1 if total else 0
 
 

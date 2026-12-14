@@ -478,10 +478,10 @@ void main() {
       // against the fixed metrics captured from the pre-refinement build - an
       // artwork slot of 92 * 1.10 and padding/gaps of 12/8/3 - using the SAME
       // font metrics on both sides, so the comparison is like-for-like.
-      final ToolsLayoutMetrics m = ToolsLayoutMetrics.resolve(
-        tester.element(find.byType(ToolsScreen)),
-      );
-      final double descLine = 12.5 * 1.34;
+      //
+      // `m` is resolved once, above, and reused here. It was previously declared
+      // twice in this same test body, which does not compile.
+      const double descLine = 12.5 * 1.34;
 
       // Line counts actually laid out at this width, read from the widget.
       final Text materialsTitle = tester.widget<Text>(
@@ -504,7 +504,9 @@ void main() {
 
       // Descriptor lines actually laid out for the tallest-wrapping tile.
       final TextPainter descriptorProbe = TextPainter(
-        text: TextSpan(
+        // const is valid here: TextSpan has a const constructor and
+        // AppTypography.toolTileDescriptor is a static const.
+        text: const TextSpan(
           text: 'Grades \u00b7 density \u00b7 strength',
           style: AppTypography.toolTileDescriptor,
         ),
@@ -522,7 +524,15 @@ void main() {
       }) {
         final double titleRegion = plan.regionHeight;
         final double descriptor = descLine * descLines;
-        return padV * 2 + art * 1.10 + artGap + titleRegion + nameGap + descriptor;
+        // The optical multiplier is the same on both sides of the comparison,
+        // so it cannot flatter the refinement.
+        final double artSlot = art * AppSizes.toolArtworkMaxScale;
+        return padV * 2 +
+            artSlot +
+            artGap +
+            titleRegion +
+            nameGap +
+            descriptor;
       }
 
       final double after = cardHeight(

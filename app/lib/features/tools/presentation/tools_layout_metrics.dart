@@ -22,6 +22,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/constants/app_breakpoints.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
 
 @immutable
 class ToolsLayoutMetrics {
@@ -118,14 +119,6 @@ class ToolsLayoutMetrics {
 ///
 /// Called once per row - three times for the grid - on data that does not
 /// change, so it is never on the scroll path.
-library;
-
-import 'dart:math' as math;
-
-import 'package:flutter/widgets.dart';
-
-import '../../../core/theme/app_typography.dart';
-
 /// The laid-out height of one line of the tile title style, at [textScale].
 ///
 /// Derived from a real [TextPainter] rather than read from the style, because
