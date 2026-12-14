@@ -496,14 +496,19 @@ class _ResultRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
+                        // ink tokens, not `cardTitle`/`cardSubtitle`: those two
+                        // are white, for Home's task cards over artwork. On a
+                        // white result row they were invisible.
                         Text(
                           entry.title,
-                          style: AppTypography.cardTitle,
+                          style: AppTypography.projectTitle,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           entry.subtitle,
-                          style: AppTypography.cardSubtitle,
+                          style: AppTypography.projectMeta.copyWith(
+                            color: AppColors.ink500,
+                          ),
                         ),
                       ],
                     ),

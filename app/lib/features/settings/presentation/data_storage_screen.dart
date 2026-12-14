@@ -110,10 +110,16 @@ class _Body extends StatelessWidget {
         return _RestorePreview(state: state, controller: controller);
       case flow.DataStorageStage.restoreDone:
         return _RestoreDone(
-            state: state, controller: controller, recovered: false,);
+          state: state,
+          controller: controller,
+          recovered: false,
+        );
       case flow.DataStorageStage.recovered:
         return _RestoreDone(
-            state: state, controller: controller, recovered: true,);
+          state: state,
+          controller: controller,
+          recovered: true,
+        );
       case flow.DataStorageStage.failed:
         return _Failed(state: state, controller: controller);
     }
@@ -226,7 +232,10 @@ class _RecoveryCard extends StatelessWidget {
     return _Card(
       title: 'Recovery copy',
       children: <Widget>[
-        Text(detail, style: AppTypography.cardSubtitle),
+        Text(
+          detail,
+          style: AppTypography.projectMeta.copyWith(color: AppColors.ink600),
+        ),
         const SizedBox(height: AppSpacing.sm),
         const Text(
           'Taken automatically just before the last restore, kept on this '
@@ -318,11 +327,17 @@ class _Working extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text(label,
-            textAlign: TextAlign.center, style: AppTypography.sectionTitle,),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: AppTypography.sectionTitle,
+        ),
         const SizedBox(height: AppSpacing.sm),
-        Text(detail,
-            textAlign: TextAlign.center, style: AppTypography.emptyBody,),
+        Text(
+          detail,
+          textAlign: TextAlign.center,
+          style: AppTypography.emptyBody,
+        ),
       ],
     );
   }
@@ -437,7 +452,8 @@ class _RestorePreview extends StatelessWidget {
                       'puts the file’s ${s.projectCount} '
                       '${s.projectCount == 1 ? 'record' : 'records'} in their place. '
                       'Any project not in this file will no longer appear.',
-              style: AppTypography.cardSubtitle,
+              style:
+                  AppTypography.projectMeta.copyWith(color: AppColors.ink600),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -463,7 +479,9 @@ class _RestorePreview extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         _SecondaryButton(
-            label: 'Choose another file', onTap: controller.backToOverview,),
+          label: 'Choose another file',
+          onTap: controller.backToOverview,
+        ),
       ],
     );
   }
@@ -608,13 +626,18 @@ class _Failed extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text(title,
-            textAlign: TextAlign.center, style: AppTypography.sectionTitle,),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: AppTypography.sectionTitle,
+        ),
         const SizedBox(height: AppSpacing.sm),
         Text(body, textAlign: TextAlign.center, style: AppTypography.emptyBody),
         const SizedBox(height: AppSpacing.xl),
         _PrimaryButton(
-            label: 'Back to Data & Storage', onTap: controller.backToOverview,),
+          label: 'Back to Data & Storage',
+          onTap: controller.backToOverview,
+        ),
       ],
     );
   }
@@ -722,7 +745,8 @@ class _Card extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(title, style: AppTypography.cardTitle),
+          // `cardTitle` is white (Home artwork); this is a white card.
+          Text(title, style: AppTypography.projectTitle),
           const SizedBox(height: AppSpacing.md),
           ...children,
         ],
@@ -732,8 +756,11 @@ class _Card extends StatelessWidget {
 }
 
 class _ValueRow extends StatelessWidget {
-  const _ValueRow(
-      {required this.label, required this.value, this.muted = false,});
+  const _ValueRow({
+    required this.label,
+    required this.value,
+    this.muted = false,
+  });
 
   final String label;
   final String value;
@@ -799,7 +826,7 @@ class _Notice extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: AppTypography.cardSubtitle.copyWith(
+              style: AppTypography.projectMeta.copyWith(
                 color: AppColors.navy900,
                 height: 1.4,
               ),
@@ -873,9 +900,15 @@ class _ActionRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(title, style: AppTypography.cardTitle),
+                    // `cardTitle` is white (Home artwork); this is a white card.
+                    Text(title, style: AppTypography.projectTitle),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: AppTypography.cardSubtitle),
+                    Text(
+                      subtitle,
+                      style: AppTypography.projectMeta.copyWith(
+                        color: AppColors.ink500,
+                      ),
+                    ),
                   ],
                 ),
               ),

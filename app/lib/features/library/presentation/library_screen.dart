@@ -194,10 +194,17 @@ class _CategoryRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Text(category.title, style: AppTypography.cardTitle),
+                      // ink tokens: `cardTitle`/`cardSubtitle` are white, for
+                      // Home's task cards over artwork. On this white card they
+                      // were invisible.
+                      Text(category.title, style: AppTypography.projectTitle),
                       const SizedBox(height: 2),
-                      Text(category.subtitle,
-                          style: AppTypography.cardSubtitle,),
+                      Text(
+                        category.subtitle,
+                        style: AppTypography.projectMeta.copyWith(
+                          color: AppColors.ink500,
+                        ),
+                      ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         category.availability,
@@ -237,20 +244,21 @@ class _Notice extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(
+          const Icon(
             Icons.info_outline_rounded,
             size: 18,
             color: AppColors.ink500,
           ),
-          SizedBox(width: AppSpacing.sm),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               'The Library holds reference material once validated catalogue '
               'data exists. Nothing is shown here until it is real.',
-              style: AppTypography.cardSubtitle,
+              style:
+                  AppTypography.projectMeta.copyWith(color: AppColors.ink600),
             ),
           ),
         ],
@@ -383,7 +391,7 @@ class _CategoryBody extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Not available yet',
-                      style: AppTypography.cardTitle,
+                      style: AppTypography.projectTitle,
                     ),
                   ),
                 ],
@@ -393,7 +401,8 @@ class _CategoryBody extends StatelessWidget {
                 '${category.availability} Until then this screen stays empty: '
                 'there is no validated data to show, and example entries would be '
                 'invented.',
-                style: AppTypography.cardSubtitle,
+                style:
+                    AppTypography.projectMeta.copyWith(color: AppColors.ink600),
               ),
             ],
           ),
