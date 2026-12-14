@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show CheckedState;
 
 // Flutter 3.50 deprecates the SDK-bundled Material library; migrating is a
 // project-wide change awaiting owner approval (TD-001). Scoped ignore, as every
@@ -80,6 +81,20 @@ class _FakeSettingsRepo implements SettingsRepository {
   }
 }
 
+/// Gives the test a tall phone-shaped viewport before anything is laid out.
+///
+/// The default 800x600 test window is too short for the Welcome screen's
+/// headline, hero, three benefit rows and footer: the primary action lands below
+/// the fold, and `tap()` refuses to hit a point outside the render view. That is
+/// a property of the default test window rather than of the layout — the layout
+/// group below proves both screens fit real phone heights without overflowing, at
+/// the narrowest width and at 200% text. 390x844 is the reference device.
+void _tallView(WidgetTester tester, {double width = 390, double height = 844}) {
+  tester.view.physicalSize = Size(width, height);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 Widget _harness({
   required _FakeSettingsRepo repo,
   required VoidCallback onFinished,
@@ -102,6 +117,7 @@ Widget _harness({
 void main() {
   group('Welcome', () {
     testWidgets('shows the approved copy and both exits', (tester) async {
+      _tallView(tester);
       await tester.pumpWidget(
         _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
       );
@@ -122,6 +138,7 @@ void main() {
     });
 
     testWidgets('Get started opens Units and writes nothing', (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo();
       await tester.pumpWidget(_harness(repo: repo, onFinished: () {}));
       await tester.pumpAndSettle();
@@ -137,6 +154,7 @@ void main() {
     });
 
     testWidgets('has no back affordance on the first step', (tester) async {
+      _tallView(tester);
       await tester.pumpWidget(
         _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
       );
@@ -149,6 +167,7 @@ void main() {
 
   group('Skip', () {
     testWidgets('records completion and finishes', (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo();
       bool finished = false;
       await tester.pumpWidget(
@@ -168,6 +187,7 @@ void main() {
 
     testWidgets('does not write a unit system over an Imperial preference',
         (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo(
         initial: UnitSystem.imperial,
       );
@@ -183,6 +203,7 @@ void main() {
 
     testWidgets('a failed save keeps the user in the flow and says so',
         (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo(failWrites: true);
       bool finished = false;
       await tester.pumpWidget(
@@ -207,6 +228,19 @@ void main() {
   });
 
   group('Units step', () {
+    /// Scrolls the primary action into view before tapping it.
+    ///
+    /// The Units step is taller than a phone screen, so Continue legitimately
+    /// begins below the fold and `tap()` cannot reach it un-scrolled. Scrolling
+    /// here reproduces what a user does rather than moving the button.
+    Future<void> tapContinue(WidgetTester tester) async {
+      final Finder button = find.text('Continue');
+      await tester.scrollUntilVisible(button, 200);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
     Future<_FakeSettingsRepo> openUnits(
       WidgetTester tester, {
       UnitSystem initial = UnitSystem.metric,
@@ -222,6 +256,7 @@ void main() {
     }
 
     testWidgets('shows both systems with the approved copy', (tester) async {
+      _tallView(tester);
       await openUnits(tester);
 
       expect(find.text('Metric (SI)'), findsOneWidget);
@@ -241,6 +276,7 @@ void main() {
 
     testWidgets('Back returns to Welcome without losing the flow',
         (tester) async {
+      _tallView(tester);
       await openUnits(tester);
 
       await tester.tap(find.bySemanticsLabel('Back'));
@@ -251,6 +287,7 @@ void main() {
     });
 
     testWidgets('Back does not finish onboarding', (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo();
       bool finished = false;
       await tester.pumpWidget(
@@ -268,6 +305,7 @@ void main() {
     });
 
     testWidgets('selecting does not write until Continue', (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = await openUnits(tester);
 
       await tester.tap(find.text('Imperial'));
@@ -280,6 +318,7 @@ void main() {
 
     testWidgets('Continue stores the chosen system and completion together',
         (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo();
       bool finished = false;
       await tester.pumpWidget(
@@ -291,8 +330,7 @@ void main() {
 
       await tester.tap(find.text('Imperial'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+      await tapContinue(tester);
 
       expect(repo.calls, <String>['completeOnboardingWithUnit:imperial'],
           reason: 'one write, so onboarding and units cannot disagree',
@@ -302,6 +340,7 @@ void main() {
 
     testWidgets('Continue keeps the stored default when nothing is tapped',
         (tester) async {
+      _tallView(tester);
       // A user who reads the screen and presses Continue has still made a
       // choice; it must be the one already shown as selected.
       final _FakeSettingsRepo repo = _FakeSettingsRepo();
@@ -310,14 +349,14 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+      await tapContinue(tester);
 
       expect(repo.calls, <String>['completeOnboardingWithUnit:metric']);
     });
 
     testWidgets('a failed save does not finish and reports inline',
         (tester) async {
+      _tallView(tester);
       final _FakeSettingsRepo repo = _FakeSettingsRepo(failWrites: true);
       bool finished = false;
       await tester.pumpWidget(
@@ -327,8 +366,7 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+      await tapContinue(tester);
 
       expect(finished, isFalse,
           reason: 'completion must not be recorded when the save failed',
@@ -339,6 +377,7 @@ void main() {
     });
 
     testWidgets('the selected option is exposed as checked', (tester) async {
+      _tallView(tester);
       final SemanticsHandle handle = tester.ensureSemantics();
       await openUnits(tester, initial: UnitSystem.imperial);
 
@@ -346,9 +385,12 @@ void main() {
       final SemanticsNode checked = tester.getSemantics(
         find.bySemanticsLabel('Imperial. Inches, pounds and pound-force.'),
       );
+      // CheckedState, not a bool: a radio-style selection has three states
+      // (unchecked, checked, mixed), and `isChecked == true` would silently pass
+      // for `mixed` too.
       expect(
         checked.getSemanticsData().flagsCollection.isChecked,
-        isTrue,
+        CheckedState.isTrue,
       );
       handle.dispose();
     });
@@ -356,9 +398,7 @@ void main() {
 
   group('accessibility and layout', () {
     testWidgets('every control is at least a 48dp target', (tester) async {
-      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      _tallView(tester);
 
       await tester.pumpWidget(
         _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
@@ -375,9 +415,10 @@ void main() {
 
     for (final double width in <double>[320, 360, 390, 412]) {
       testWidgets('no overflow at ${width}dp', (tester) async {
-        tester.view.physicalSize = Size(width * 3, 844 * 3);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
+        // Tall rather than phone-shaped: at 844dp the Welcome screen's primary
+        // action sits below the fold, and `tap()` cannot reach outside the render
+        // view. Only the width matters to an overflow assertion.
+        _tallView(tester, width: width, height: 2200);
 
         await tester.pumpWidget(
           _harness(repo: _FakeSettingsRepo(), onFinished: () {}),
@@ -396,9 +437,7 @@ void main() {
       });
 
       testWidgets('no overflow at ${width}dp at 200% text', (tester) async {
-        tester.view.physicalSize = Size(width * 3, 1400 * 3);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
+        _tallView(tester, width: width, height: 4000);
 
         await tester.pumpWidget(
           MediaQuery(

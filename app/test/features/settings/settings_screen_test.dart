@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show CheckedState;
 
 // Flutter 3.50 deprecates the SDK-bundled Material library; migrating is a
 // project-wide change awaiting owner approval (TD-001). Scoped ignore, as every
@@ -268,7 +269,12 @@ void main() {
       final SemanticsNode node = tester.getSemantics(
         find.bySemanticsLabel('Imperial. Inches, pounds and pound-force.'),
       );
-      expect(node.getSemanticsData().flagsCollection.isChecked, isTrue);
+      // CheckedState, not a bool: three states exist, and a bool comparison
+      // against `true` cannot distinguish `isTrue` from `mixed`.
+      expect(
+        node.getSemanticsData().flagsCollection.isChecked,
+        CheckedState.isTrue,
+      );
       handle.dispose();
     });
 

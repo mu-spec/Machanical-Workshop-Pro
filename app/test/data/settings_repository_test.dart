@@ -17,6 +17,24 @@ import 'package:mwp_workshop/data/database/app_database.dart';
 import 'package:mwp_workshop/data/repositories/settings_repository.dart';
 import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 
+/// Polls until [predicate] holds for the last value seen, or fails after a bound.
+///
+/// Drift emits query results asynchronously, so "did the stream re-emit?" has to
+/// be observed rather than assumed. A bounded wait keeps a genuine failure a
+/// failure instead of a hang.
+Future<void> _until(
+  List<AppSettingsSnapshot> seen,
+  bool Function(AppSettingsSnapshot) predicate, {
+  Duration limit = const Duration(seconds: 5),
+}) async {
+  final DateTime deadline = DateTime.now().add(limit);
+  while (DateTime.now().isBefore(deadline)) {
+    if (seen.isNotEmpty && predicate(seen.last)) return;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('stream never emitted a snapshot matching the expectation');
+}
+
 AppDatabase _open(String path) =>
     AppDatabase.forTesting(NativeDatabase(File(path)));
 
@@ -212,10 +230,24 @@ void main() {
       final List<AppSettingsSnapshot> seen = <AppSettingsSnapshot>[];
       final sub = repo.watch().listen(seen.add);
 
+      // Wait for each value rather than sleeping: this is a real database stream,
+      // and a fixed delay is a race that passes on a fast machine and fails on a
+      // loaded CI runner.
+      await _until(seen, (AppSettingsSnapshot s) => s.unitSystem == UnitSystem.metric);
+      // The pre-change value must have arrived before the write, so `seen.first`
+      // below really is the state the user had before touching anything.
+      expect(
+        seen.map((AppSettingsSnapshot s) => s.unitSystem).toList(),
+        isNotEmpty,
+      );
+
       await repo.setUnitSystem(UnitSystem.imperial);
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _until(
+        seen,
+        (AppSettingsSnapshot s) => s.unitSystem == UnitSystem.imperial,
+      );
       await repo.completeOnboarding();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
+      await _until(seen, (AppSettingsSnapshot s) => s.onboardingCompleted);
 
       await sub.cancel();
       expect(seen.first.unitSystem, UnitSystem.metric);
