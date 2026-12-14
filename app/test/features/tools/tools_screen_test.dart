@@ -419,6 +419,29 @@ void main() {
       expect(AppSpacing.toolTileArtGap, 6);
       expect(AppSpacing.toolTileNameGap, 2);
 
+      // Token OWNERSHIP, not just value.
+      //
+      // Two releases in a row shipped a token declared on AppSizes while call
+      // sites asked AppSpacing for it — toolTileGap first, then these three.
+      // Asserting the value through AppSpacing only proves it compiles, which
+      // is exactly the check that was already failing. These assertions record
+      // the intended owner so a future move is visible:
+      //
+      //   AppSpacing -> layout gaps and padding
+      //   AppSizes   -> element dimensions (heights, widths, artwork frames)
+      //
+      // They also pin the split, so `toolArtwork` must NOT migrate into
+      // AppSpacing without this test failing and the decision being deliberate.
+      expect(AppSizes.toolArtwork, 80);
+      expect(AppSizes.toolArtworkCompact, 68);
+      expect(AppSizes.toolTileHeight, 158);
+      expect(
+        AppSizes.toolTileHeight,
+        lessThan(166.6),
+        reason: 'the compacting refinement only shows if the floor sits below '
+            'the natural height of a two-line card',
+      );
+
       // The floor must sit BELOW the natural height of a two-line card, or it
       // binds and the refined spacing has no effect on screen at all.
       final ToolsLayoutMetrics m = ToolsLayoutMetrics.resolve(

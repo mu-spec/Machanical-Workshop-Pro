@@ -38,6 +38,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/core/theme/app_colors.dart';
 import 'package:mwp_workshop/core/theme/app_spacing.dart';
+import 'package:mwp_workshop/core/theme/app_system_ui.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
 import 'package:mwp_workshop/core/utils/layout_metrics.dart';
 import 'package:mwp_workshop/features/home/domain/home_section.dart';
@@ -911,13 +912,33 @@ void main() {
       );
       _expectViewport(tester, 390, bottomInset: 34);
 
-      // A gesture-nav inset painted canvas (#EFF3F9) under a surface50 bar reads
-      // as a darker strip. The outer box carries the bar's own colour.
+      // The inset region is the strip the Android navigation buttons sit on.
+      //
+      // It is painted with `appNavigationBarColor`, NOT with the bar's own
+      // surface50. Two reasons, both from the owner's device review:
+      //   * under enforced edge-to-edge the platform ignores
+      //     `systemNavigationBarColor` and shows whatever the app paints, so
+      //     this colour IS the button strip on a modern device;
+      //   * surface50 was the same colour as the bar above it, so the strip had
+      //     no defined surface and its divider was only 1.23:1 — effectively
+      //     invisible. appNavigationBarColor is deliberately one step deeper.
+      //
+      // Asserted against the token, not a literal, so the refinement and this
+      // test cannot drift apart. All the geometry assertions above are
+      // untouched: the inset is still consumed exactly once, the content box is
+      // still navBarHeight, and the outer box is still content + inset.
       final Container outer = tester.widget<Container>(
         find.byKey(const ValueKey<String>('nav-bar-inset-box')),
       );
       expect(outer.color, isNotNull);
-      expect(outer.color!.toARGB32(), AppColors.surface50.toARGB32());
+      expect(outer.color!.toARGB32(), appNavigationBarColor.toARGB32());
+
+      // And it must genuinely differ from the bar, or the strip has no surface.
+      expect(
+        outer.color!.toARGB32(),
+        isNot(AppColors.surface50.toARGB32()),
+        reason: 'the navigation strip must not collapse into the bar colour',
+      );
     });
   });
 }

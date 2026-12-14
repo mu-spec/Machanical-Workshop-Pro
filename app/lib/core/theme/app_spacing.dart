@@ -20,6 +20,25 @@ abstract final class AppSpacing {
   /// almost agreeing.
   static const double toolTileGap = 10;
 
+  // ── Tools tile interior rhythm (Batch 2 refinement) ──────────────────────
+  //
+  // These three live here, with the other LAYOUT gaps, and not in AppSizes.
+  // AppSizes holds element *dimensions* (heights, widths, frames); a padding
+  // and two inter-element gaps are spacing. Keeping them next to toolTileGap
+  // means the whole Tile rhythm is readable in one place, and means a caller
+  // reaching for `AppSpacing.<gap>` is correct by construction.
+
+  /// Padding above the artwork and below the descriptor. Was 12. 10dp is still
+  /// clear of the 18dp card radius, so nothing crowds the corner curve.
+  static const double toolTilePadV = 10;
+
+  /// Gap between the artwork slot and the module name. Was 8.
+  static const double toolTileArtGap = 6;
+
+  /// Gap between the module name and its descriptor. Was 3. The two lines are
+  /// one block, so this stays small enough to read as a unit.
+  static const double toolTileNameGap = 2;
+
   static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 6;
@@ -117,17 +136,6 @@ abstract final class AppSizes {
   // moves by the same factor. Nothing is resampled: the frame shrinks by 13%,
   // the 256px sources then render at 0.29 native scale instead of 0.33, and
   // `FilterQuality.high` has *more* headroom than before, not less.
-
-  /// Padding above the artwork and below the descriptor. Was 12. 10dp is still
-  /// clear of the 18dp card radius, so nothing crowds the corner curve.
-  static const double toolTilePadV = 10;
-
-  /// Gap between the artwork slot and the module name. Was 8.
-  static const double toolTileArtGap = 6;
-
-  /// Gap between the module name and its descriptor. Was 3. The two lines are
-  /// one block, so this stays small enough to read as a unit.
-  static const double toolTileNameGap = 2;
 
   /// The box each Tools tile artwork is fitted into at the 390dp reference
   /// width. This is a *frame*, and every file is a square with the subject
