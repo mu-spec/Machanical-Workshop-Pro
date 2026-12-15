@@ -49,11 +49,37 @@ abstract final class AppRoutes {
   /// user had typed still in the pill.
   static const String search = '/search';
 
-  /// Task-card destinations. They are real routes with an honest placeholder
-  /// body — the cards are navigation, not decoration.
+  /// Task-card destinations. `findPart` is Phase 02: it opens the shared
+  /// Identify system (an alias of [identify], so a Phase 01 bookmark keeps
+  /// working). The other two remain honest placeholders.
   static const String findPart = '/find-part';
   static const String fabricate = '/fabricate';
   static const String diagnose = '/diagnose';
+
+  // ── Phase 02: Mechanical Parts Finder ─────────────────────────────────────
+  //
+  // One shared system: Home's Find a Part, Tools' Part Identifier, the
+  // identify dashboard and global search all land here. Every path lives
+  // inside the shell (bottom bar visible, Tools highlighted — the approved
+  // finder references show the bar with Tools active).
+
+  static const String identify = '/identify';
+  static const String identifyBearings = '$identify/bearings';
+  static const String identifyFasteners = '$identify/fasteners';
+  static const String identifyFastenerReference =
+      '$identify/fasteners/reference';
+  static const String identifySeals = '$identify/seals';
+  static const String identifyBelts = '$identify/belts';
+  static const String identifyFittings = '$identify/fittings';
+  static const String identifyScan = '$identify/scan';
+  static const String identifyResults = '$identify/results';
+  static const String identifyCompare = '$identify/compare';
+
+  /// Detail route prefix; the record id follows as the path parameter.
+  static const String identifyPart = '$identify/part';
+
+  /// Absolute detail path for a catalogue record id.
+  static String identifyPartPath(String id) => '$identify/part/$id';
 
   // ── Batch 2: the six Tools modules ────────────────────────────────────────
   //

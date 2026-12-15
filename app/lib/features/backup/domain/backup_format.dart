@@ -42,15 +42,23 @@ import 'package:crypto/crypto.dart';
 /// The format identifier written into every backup.
 const String kBackupFormat = 'mwp-backup';
 
-/// The format version this build writes and the only one it accepts.
+/// The format version this build **writes**.
 ///
-/// One value, not a range: no other version has ever been released, so accepting
-/// "≤ 1" and "anything from the future" would both be untested claims. Widening
-/// this later is a deliberate act with its own migration and tests.
-const int kBackupFormatVersion = 1;
+/// v2 (Phase 02) adds the `savedParts` and `projectParts` contents sections —
+/// user data that must never be silently discarded. Reading still accepts v1:
+/// every file ever released was a v1 file, and refusing them would delete the
+/// user's ability to restore their own history. Each accepted version pins the
+/// exact schema it was written from ([kBackupSchemaVersion] for the v2 files
+/// this build writes; schema 2 for v1 files).
+const int kBackupFormatVersion = 2;
 
-/// The database schema a version-1 backup was written from.
-const int kBackupSchemaVersion = 2;
+/// The database schema a **version-2** backup was written from (drift
+/// `schemaVersion 3`: the Phase 02 additive tables). Version-1 files record
+/// schema 2 and are accepted with it — see [kBackupFormatVersion].
+const int kBackupSchemaVersion = 3;
+
+/// Schema recorded in every v1 file this build still accepts.
+const int kBackupLegacyV1SchemaVersion = 2;
 
 /// The application identifier recorded in the file.
 const String kBackupAppId = 'com.mwp.workshop';
@@ -111,6 +119,18 @@ enum BackupRejection {
 
   /// The record counts disagree with the manifest.
   countMismatch,
+
+  /// A saved part id repeats. The id is the identity of a saved reference.
+  duplicateSavedId,
+
+  /// The same project association appears twice.
+  duplicateAssociation,
+
+  /// A saved-part entry fails field validation (id, family, snapshot…).
+  invalidSavedPart,
+
+  /// A project-part association entry fails field validation.
+  invalidAssociation,
 
   /// The SHA-256 does not match the payload.
   checksumMismatch,
@@ -183,6 +203,76 @@ class BackupSettings {
       };
 }
 
+/// One saved reference as it exists in the backup — the full row including
+/// its catalogue-version snapshot, so a restore puts back exactly what the
+/// user saved even if the catalogue has since changed.
+class BackupSavedPart {
+  const BackupSavedPart({
+    required this.id,
+    required this.partId,
+    required this.designation,
+    required this.family,
+    required this.description,
+    this.manufacturer,
+    this.note,
+    required this.catalogueVersion,
+    required this.snapshotJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String partId;
+  final String designation;
+  final String family;
+  final String description;
+  final String? manufacturer;
+  final String? note;
+  final int catalogueVersion;
+
+  /// The snapshot document as stored — a JSON object string.
+  final String snapshotJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'partId': partId,
+        'designation': designation,
+        'family': family,
+        'description': description,
+        'manufacturer': manufacturer,
+        'note': note,
+        'catalogueVersion': catalogueVersion,
+        'snapshotJson': snapshotJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One saved-reference ↔ project association as it exists in the backup.
+///
+/// Associations ride in their own section on purpose: `project_parts` has no
+/// foreign key by design (restore replaces projects wholesale), so the backup
+/// is the thing that guarantees they survive a round trip.
+class BackupProjectPart {
+  const BackupProjectPart({
+    required this.savedPartId,
+    required this.projectId,
+    required this.createdAt,
+  });
+
+  final String savedPartId;
+  final String projectId;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'savedPartId': savedPartId,
+        'projectId': projectId,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
 /// A fully validated backup. Constructing one is only possible through
 /// [BackupFormat.parse], so holding one means the file passed every check.
 class ParsedBackup {
@@ -190,6 +280,8 @@ class ParsedBackup {
     required this.createdAt,
     required this.projects,
     required this.settings,
+    this.savedParts,
+    this.projectParts,
   });
 
   final DateTime createdAt;
@@ -199,11 +291,24 @@ class ParsedBackup {
   /// common state: a fresh install that never changed a preference has none.
   final BackupSettings? settings;
 
+  /// Saved references, or **null when the file is a v1 backup** that predates
+  /// the section. Null is meaningfully different from empty: null tells the
+  /// restore to leave the user's current favourites untouched (never silently
+  /// discard them), while an empty list means the file genuinely recorded
+  /// "nothing saved" and replaces with nothing.
+  final List<BackupSavedPart>? savedParts;
+
+  /// Project associations of saved references — same null vs empty rule as
+  /// [savedParts].
+  final List<BackupProjectPart>? projectParts;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
   int get deletedProjectCount =>
       projects.where((BackupProject p) => p.deletedAt != null).length;
+
+  int get savedPartCount => savedParts?.length ?? 0;
 }
 
 /// Canonical JSON, hashing and parsing for `.mwp` files.
@@ -219,6 +324,8 @@ abstract final class BackupFormat {
     required List<BackupProject> projects,
     required BackupSettings? settings,
     required DateTime createdAt,
+    List<BackupSavedPart> savedParts = const <BackupSavedPart>[],
+    List<BackupProjectPart> projectParts = const <BackupProjectPart>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -229,6 +336,22 @@ abstract final class BackupFormat {
           .map((BackupProject p) => p.toJson())
           .toList(),
       'settings': settings?.toJson(),
+      // Phase 02 user data. Sorted by id for the same determinism reason.
+      // Both sections are always written by this build — v1 files simply
+      // never had them, and their absence is what "leave favourites alone"
+      // means on restore.
+      'savedParts': (savedParts.toList()
+            ..sort((BackupSavedPart a, BackupSavedPart b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupSavedPart s) => s.toJson())
+          .toList(),
+      'projectParts': (projectParts.toList()
+            ..sort((BackupProjectPart a, BackupProjectPart b) =>
+                a.savedPartId.compareTo(b.savedPartId) != 0
+                    ? a.savedPartId.compareTo(b.savedPartId)
+                    : a.projectId.compareTo(b.projectId)))
+          .map((BackupProjectPart a) => a.toJson())
+          .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -245,6 +368,8 @@ abstract final class BackupFormat {
             projects.where((BackupProject p) => p.deletedAt != null).length,
         // 1 or 0, never guessed: an absent settings row is recorded as absent.
         'settingsRecords': settings == null ? 0 : 1,
+        'savedPartCount': savedParts.length,
+        'associationCount': projectParts.length,
       },
       'contents': contents,
     };
@@ -372,7 +497,10 @@ abstract final class BackupFormat {
         'formatVersion is not an integer',
       );
     }
-    if (formatVersion != kBackupFormatVersion) {
+    // Exactly the released versions: v1 (schema 2) and v2 (schema 3). A
+    // version from the future is refused rather than half-read.
+    if (formatVersion != kBackupFormatVersion &&
+        formatVersion != 1) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -386,10 +514,13 @@ abstract final class BackupFormat {
         'schemaVersion is not an integer',
       );
     }
-    if (schemaVersion != kBackupSchemaVersion) {
+    final int expectedSchema = formatVersion == 1
+        ? kBackupLegacyV1SchemaVersion
+        : kBackupSchemaVersion;
+    if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
-        'schemaVersion $schemaVersion',
+        'schemaVersion $schemaVersion for formatVersion $formatVersion',
       );
     }
 
@@ -434,6 +565,9 @@ abstract final class BackupFormat {
         'manifest counts missing',
       );
     }
+    // Phase 02 counts are optional only because v1 files never had them.
+    final int? savedPartCount = _optionalInt(manifestRaw, 'savedPartCount');
+    final int? associationCount = _optionalInt(manifestRaw, 'associationCount');
 
     // ── contents ─────────────────────────────────────────────────────────────
     final Object? contentsRaw = doc['contents'];
@@ -572,6 +706,137 @@ abstract final class BackupFormat {
       onboardingCompleted: completed,
       createdAt: _requireTimestamp(entry['createdAt'], 'settings.createdAt'),
       updatedAt: _requireTimestamp(entry['updatedAt'], 'settings.updatedAt'),
+    );
+  }
+
+  static BackupSavedPart _parseSavedPart(Map<String, Object?> entry) {
+    String requireId(String key, BackupRejection reason) {
+      final Object? v = entry[key];
+      if (v is! String || v.isEmpty || v.trim() != v || v.length > 64) {
+        throw BackupFormatException(reason, key);
+      }
+      return v;
+    }
+
+    final String id = requireId('id', BackupRejection.invalidSavedPart);
+    final String partId =
+        requireId('partId', BackupRejection.invalidSavedPart);
+    final Object? designation = entry['designation'];
+    if (designation is! String ||
+        designation.trim().isEmpty ||
+        designation.length > 120) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'designation',
+      );
+    }
+    final Object? family = entry['family'];
+    if (family is! String ||
+        const <String>{'bearing', 'fastener', 'seal', 'belt', 'fitting'}
+            .contains(family) ==
+            false) {
+      throw BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'family $family',
+      );
+    }
+    final Object? description = entry['description'];
+    if (description is! String || description.length > 500) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'description',
+      );
+    }
+    final Object? manufacturer = entry['manufacturer'];
+    if (manufacturer != null &&
+        (manufacturer is! String || manufacturer.length > 200)) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'manufacturer',
+      );
+    }
+    final Object? note = entry['note'];
+    if (note != null && (note is! String || note.length > 4000)) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'note',
+      );
+    }
+    final Object? catalogueVersion = entry['catalogueVersion'];
+    if (catalogueVersion is! int || catalogueVersion < 1) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'catalogueVersion',
+      );
+    }
+    final Object? snapshot = entry['snapshotJson'];
+    if (snapshot is! String || snapshot.length > 32 * 1024) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'snapshotJson',
+      );
+    }
+    // The snapshot must be the JSON object the row stores — parse it here so
+    // a corrupt snapshot is refused as an invalid file, never half-restored.
+    Object? decodedSnapshot;
+    try {
+      decodedSnapshot = jsonDecode(snapshot);
+    } on FormatException {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'snapshotJson is not JSON',
+      );
+    }
+    if (decodedSnapshot is! Map<String, Object?>) {
+      throw const BackupFormatException(
+        BackupRejection.invalidSavedPart,
+        'snapshotJson is not an object',
+      );
+    }
+
+    return BackupSavedPart(
+      id: id,
+      partId: partId,
+      designation: designation,
+      family: family,
+      description: description,
+      manufacturer: manufacturer as String?,
+      note: note as String?,
+      catalogueVersion: catalogueVersion,
+      snapshotJson: snapshot,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'savedParts.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'savedParts.updatedAt'),
+    );
+  }
+
+  static BackupProjectPart _parseAssociation(Map<String, Object?> entry) {
+    final Object? savedPartId = entry['savedPartId'];
+    if (savedPartId is! String ||
+        savedPartId.isEmpty ||
+        savedPartId.trim() != savedPartId ||
+        savedPartId.length > 64) {
+      throw const BackupFormatException(
+        BackupRejection.invalidAssociation,
+        'savedPartId',
+      );
+    }
+    final Object? projectId = entry['projectId'];
+    if (projectId is! String ||
+        projectId.isEmpty ||
+        projectId.trim() != projectId ||
+        projectId.length > 64) {
+      throw const BackupFormatException(
+        BackupRejection.invalidAssociation,
+        'projectId',
+      );
+    }
+    return BackupProjectPart(
+      savedPartId: savedPartId,
+      projectId: projectId,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'projectParts.createdAt'),
     );
   }
 

@@ -18,7 +18,17 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: <Type>[Projects, AppSettings])
+@DriftDatabase(
+  tables: <Type>[
+    Projects,
+    AppSettings,
+    CatalogSources,
+    PartSpecs,
+    CatalogueState,
+    SavedParts,
+    ProjectParts,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -31,12 +41,12 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (Migrator m) async {
-          // Fresh installation: both tables, current shape. No migration runs.
+          // Fresh installation: all tables, current shape. No migration runs.
           await m.createAll();
         },
         onUpgrade: (Migrator m, int from, int to) async {
@@ -56,6 +66,30 @@ class AppDatabase extends _$AppDatabase {
             // silently overwrote a preference on a later migration; not seeding
             // makes the first write the user's own choice.
             await m.createTable(appSettings);
+          }
+          if (from < 3) {
+            // 2 -> 3 adds the Phase 02 catalogue and saved-reference tables.
+            // Purely additive: five `CREATE TABLE IF NOT EXISTS` and six
+            // `CREATE INDEX IF NOT EXISTS`. `projects` and `app_settings` are
+            // not recreated, not copied, not altered — a v2 install keeps its
+            // rows byte for byte, which the migration test asserts by reading
+            // them back after the upgrade. The catalogue state row is not
+            // seeded either (same rule as settings): the importer writes it
+            // when the first bundle is actually loaded, so an upgrade followed
+            // by a failed asset read leaves an honest "no catalogue" state
+            // instead of a version stamp with no data behind it.
+            await m.createTable(catalogSources);
+            await m.createTable(partSpecs);
+            await m.createTable(catalogueState);
+            await m.createTable(savedParts);
+            await m.createTable(projectParts);
+
+            await m.createIndex(idxPartSpecsDesignationKey);
+            await m.createIndex(idxPartSpecsFamilyDims);
+            await m.createIndex(idxPartSpecsSource);
+            await m.createIndex(idxPartSpecsFamilySubtype);
+            await m.createIndex(idxSavedPartsPart);
+            await m.createIndex(idxSavedPartsDesignation);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -329,6 +363,396 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
   }
 
+  // ── Phase 02: catalogue, saved references, project links ─────────────────
+
+  /// The single catalogue-state row, or null before the first successful
+  /// import (same "absent means never written" contract as settings).
+  /// Row count of the imported catalogue — idempotency assertions in tests
+  /// and the development progress report. Cheap (single COUNT).
+  Future<int> countPartSpecs() async {
+    final Expression<int> count = partSpecs.id.count();
+    final int? value = await (selectOnly(partSpecs)..addColumns([count]))
+        .map((TypedResult row) => row.read(count))
+        .getSingle();
+    return value ?? 0;
+  }
+
+  Future<CatalogueStateRow?> readCatalogueState() {
+    return (select(catalogueState)
+          ..where(($CatalogueStateTable t) =>
+              t.id.equals(kCatalogueStateRowId)))
+        .getSingleOrNull();
+  }
+
+  /// Atomically replaces **sources, records and the state row** with a newly
+  /// validated bundle.
+  ///
+  /// Called only after the pure importer has accepted the whole JSON — a
+  /// half-validated bundle never reaches this method. Inside one transaction:
+  /// delete + insert means a crash mid-import leaves the *previous* catalogue
+  /// intact, never a torn mixture of two versions. Saved references are not
+  /// touched: they snapshot their own copy.
+  Future<void> replaceCatalogueBundle({
+    required int version,
+    required List<CatalogSourcesCompanion> sourceRows,
+    required List<PartSpecsCompanion> recordRows,
+    required DateTime now,
+  }) async {
+    await transaction(() async {
+      await delete(partSpecs).go();
+      await delete(catalogSources).go();
+      for (final CatalogSourcesCompanion s in sourceRows) {
+        await into(catalogSources).insert(s);
+      }
+      for (final PartSpecsCompanion r in recordRows) {
+        await into(partSpecs).insert(r);
+      }
+
+      await into(catalogueState).insert(
+        CatalogueStateCompanion.insert(
+          id: kCatalogueStateRowId,
+          version: version,
+          importedAt: now,
+        ),
+        onConflict: DoUpdate(
+          ($CatalogueStateTable old) => CatalogueStateCompanion(
+            version: Value<int>(version),
+            importedAt: Value<DateTime>(now),
+          ),
+        ),
+      );
+    });
+  }
+
+  /// Family-scoped candidate loader for the matchers.
+  ///
+  /// The prefilter narrows in SQL using the family index and, when the search
+  /// carries dimensions, an inclusive ±[toleranceM] band on each provided
+  /// dimension — the *same* canonical metres the matcher then re-checks in
+  /// Dart (SQL never decides a match, it only bounds the work). Hard [limit]
+  /// keeps a pathological query from streaming the bundle into memory; the
+  /// matchers treat hitting the limit as "possibly truncated" and say so in
+  /// their result rather than pretending to be exhaustive.
+  ///
+  /// Null dimensions are skipped entirely: a designation-only search must not
+  /// silently require every dimension column to be non-null.
+  Future<List<PartSpecRow>> loadFamilyForMatching({
+    required String family,
+    double? boreM,
+    double? outerM,
+    double? widthM,
+    double? crossSectionM,
+    double? majorDiaM,
+    double? pitchM,
+    double? topWidthM,
+    double? toleranceM,
+    int limit = 500,
+  }) {
+    Expression<bool> conditions = partSpecs.family.equals(family);
+
+    void band(RealColumn column, double? centre) {
+      if (centre == null || toleranceM == null) return;
+      conditions = conditions &
+          column.isNotNull() &
+          column.isBiggerOrEqualValue(centre - toleranceM) &
+          column.isSmallerOrEqualValue(centre + toleranceM);
+    }
+
+    band(partSpecs.boreM, boreM);
+    band(partSpecs.outerM, outerM);
+    band(partSpecs.widthM, widthM);
+    band(partSpecs.crossSectionM, crossSectionM);
+    band(partSpecs.majorDiaM, majorDiaM);
+    band(partSpecs.pitchM, pitchM);
+    band(partSpecs.topWidthM, topWidthM);
+
+    return (select(partSpecs)
+          ..where(($PartSpecsTable t) => conditions)
+          ..orderBy(<OrderClauseGenerator<$PartSpecsTable>>[
+            ($PartSpecsTable t) => OrderingTerm(
+                  expression: t.designationKey,
+                  mode: OrderingMode.asc,
+                ),
+          ])
+          ..limit(limit))
+        .get();
+  }
+
+  /// One record by its stable id, or null if the current bundle has no such
+  /// record (a saved reference may point at a retired id — callers fall back
+  /// to the snapshot in that case).
+  Future<PartSpecRow?> getPartById(String id) {
+    return (select(partSpecs)..where(($PartSpecsTable t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  /// One record by normalised designation key (`BRG62042RS`), exact match —
+  /// the lookup the "exact designation" result path uses.
+  Future<PartSpecRow?> getPartByKey(String designationKey) {
+    return (select(partSpecs)
+          ..where(($PartSpecsTable t) =>
+              t.designationKey.equals(designationKey))
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Partial search for Global Search and the finder's "partial name" path:
+  /// normalised designation, human description, or family/subtype word —
+  /// so `6204`, `6204-2RS` and `bearing` all reach real records. Bounded
+  /// and ordered; [family] optionally scopes one family (the finder's
+  /// browse) — null searches all families. ASCII case-insensitive LIKE.
+  Future<List<PartSpecRow>> searchParts({
+    required String key,
+    String? family,
+    int limit = 30,
+  }) {
+    final String needle = key.trim().toLowerCase();
+    final String pattern = '%${_escapeLike(needle)}%';
+    return (select(partSpecs)
+          ..where(($PartSpecsTable t) {
+            Expression<bool> live = t.designationKey.like(
+              pattern,
+              escapeChar: _likeEscape,
+            ) |
+                t.description.like(pattern, escapeChar: _likeEscape) |
+                t.family.like(pattern, escapeChar: _likeEscape) |
+                t.subtype.like(pattern, escapeChar: _likeEscape) |
+                t.designation.like(pattern, escapeChar: _likeEscape);
+            if (family != null) {
+              live = live & t.family.equals(family);
+            }
+            return live;
+          })
+          ..orderBy(<OrderClauseGenerator<$PartSpecsTable>>[
+            ($PartSpecsTable t) => OrderingTerm(
+                  expression: t.designationKey,
+                  mode: OrderingMode.asc,
+                ),
+          ])
+          ..limit(limit))
+        .get();
+  }
+
+  /// Every source row — the detail screen and the source register render
+  /// straight from these (small: a handful of standards, not per-record).
+  Future<List<CatalogSourceRow>> getAllSources() {
+    return (select(catalogSources)
+          ..orderBy(<OrderClauseGenerator<$CatalogSourcesTable>>[
+            ($CatalogSourcesTable t) => OrderingTerm(
+                  expression: t.id,
+                  mode: OrderingMode.asc,
+                ),
+          ]))
+        .get();
+  }
+
+  Future<CatalogSourceRow?> getSourceById(String id) {
+    return (select(catalogSources)
+          ..where(($CatalogSourcesTable t) => t.id.equals(id))
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Inserts a saved reference (user action; ids are caller-generated UUIDs).
+  Future<void> insertSavedPart(SavedPartsCompanion row) {
+    return into(savedParts).insert(row);
+  }
+
+  /// One saved reference by id.
+  Future<SavedPartRow?> getSavedPart(String id) {
+    return (select(savedParts)..where(($SavedPartsTable t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  /// Whether a catalogue record is already saved (duplicate guard for the
+  /// save button's honest disabled state).
+  Future<bool> isPartSaved(String partId) async {
+    final int count = await (selectOnly(savedParts)
+          ..addColumns(<Expression<Object>>[
+            savedParts.id.count(),
+          ])
+          ..where(savedParts.partId.equals(partId)))
+        .map((TypedResult row) => row.read(savedParts.id.count()) ?? 0)
+        .getSingle();
+    return count > 0;
+  }
+
+  /// Saved references for the Library, newest first, optional family filter
+  /// and designation/note search — all in SQL, bounded by the caller's view.
+  Stream<List<SavedPartRow>> watchSavedParts({
+    String? family,
+    String search = '',
+    int limit = 200,
+  }) {
+    return (select(savedParts)
+          ..where(($SavedPartsTable t) {
+            Expression<bool> live = const Constant<bool>(true);
+            if (family != null) {
+              live = live & t.family.equals(family);
+            }
+            final String term = search.trim().toLowerCase();
+            if (term.isNotEmpty) {
+              live = live &
+                  (t.designation.like('%${_escapeLike(term)}%',
+                          escapeChar: _likeEscape) |
+                      t.description.like('%${_escapeLike(term)}%',
+                          escapeChar: _likeEscape) |
+                      t.note.like('%${_escapeLike(term)}%',
+                          escapeChar: _likeEscape));
+            }
+            return live;
+          })
+          ..orderBy(<OrderClauseGenerator<$SavedPartsTable>>[
+            ($SavedPartsTable t) => OrderingTerm(
+                  expression: t.updatedAt,
+                  mode: OrderingMode.desc,
+                ),
+          ])
+          ..limit(limit))
+        .watch();
+  }
+
+  /// The saved reference for one catalogue record, newest first — the detail
+  /// screen's "already saved" state, note editing and association list all
+  /// hang off this row. Null when the record was never saved.
+  Future<SavedPartRow?> getSavedPartByPartId(String partId) {
+    return (select(savedParts)
+          ..where(($SavedPartsTable t) => t.partId.equals(partId))
+          ..orderBy(<OrderClauseGenerator<$SavedPartsTable>>[
+            ($SavedPartsTable t) => OrderingTerm(
+                  expression: t.updatedAt,
+                  mode: OrderingMode.desc,
+                ),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Updates only the note (and `updated_at`) — a note edit must never touch
+  /// the snapshot or the designation.
+  Future<void> updateSavedPartNote({
+    required String id,
+    required String? note,
+    required DateTime now,
+  }) {
+    return (update(savedParts)
+          ..where(($SavedPartsTable t) => t.id.equals(id)))
+        .write(SavedPartsCompanion(
+      note: Value<String?>(note),
+      updatedAt: Value<DateTime>(now),
+    ));
+  }
+
+  /// Hard-deletes a saved reference and, by application-level cascade, its
+  /// project links (kept consistent here rather than by SQL FK, per the
+  /// table-group note).
+  Future<void> deleteSavedPart(String id) async {
+    await transaction(() async {
+      await (delete(projectParts)
+            ..where(($ProjectPartsTable t) => t.savedPartId.equals(id)))
+          .go();
+      await (delete(savedParts)..where(($SavedPartsTable t) => t.id.equals(id)))
+          .go();
+    });
+  }
+
+  /// Attaches a saved reference to a project. `insertOrIgnore`: tapping
+  /// attach twice is a no-op, not a duplicate row.
+  Future<void> attachSavedPartToProject({
+    required String projectId,
+    required String savedPartId,
+    required DateTime now,
+  }) {
+    return into(projectParts).insert(
+      ProjectPartLinkCompanion.insert(
+        projectId: projectId,
+        savedPartId: savedPartId,
+        createdAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  /// Removes one association without deleting either side.
+  Future<void> detachSavedPartFromProject({
+    required String projectId,
+    required String savedPartId,
+  }) {
+    return (delete(projectParts)
+          ..where(($ProjectPartsTable t) =>
+              t.projectId.equals(projectId) &
+              t.savedPartId.equals(savedPartId)))
+        .go();
+  }
+
+  /// Saved references attached to one project, joined against live links —
+  /// orphaned links (restored file without their project) are invisible.
+  Stream<List<SavedPartRow>> watchSavedPartsForProject(String projectId) {
+    final JoinedSelectStatement<ResultSet, SavedPartRow> query =
+        select(savedParts).join(<Join<ResultSet>>[
+      innerJoin(
+        projectParts,
+        projectParts.savedPartId.equalsExp(savedParts.id) &
+            projectParts.projectId.equals(projectId),
+      ),
+    ])
+          ..orderBy(<OrderingTerm>[
+            OrderingTerm.asc(savedParts.designation),
+          ]);
+    return query
+        .watch()
+        .map((List<TypedResult> rows) =>
+            rows.map((TypedResult r) => r.read(savedParts)).toList())
+        .where((List<SavedPartRow> rows) => rows.isNotEmpty);
+  }
+
+  /// Projects a saved reference is attached to (for "attached to" display and
+  /// the remove-association list).
+  Stream<List<ProjectRow>> watchProjectsForSavedPart(String savedPartId) {
+    final JoinedSelectStatement<ResultSet, ProjectRow> query =
+        select(projects).join(<Join<ResultSet>>[
+      innerJoin(
+        projectParts,
+        projectParts.projectId.equalsExp(projects.id) &
+            projectParts.savedPartId.equals(savedPartId),
+      ),
+      innerJoin(savedParts, savedParts.id.equalsExp(projectParts.savedPartId)),
+    ])
+          ..where(projects.deletedAt.isNull())
+          ..orderBy(<OrderingTerm>[OrderingTerm.asc(projects.name)]);
+    return query
+        .watch()
+        .map((List<TypedResult> rows) =>
+            rows.map((TypedResult r) => r.read(projects)).toList());
+  }
+
+  /// Every saved reference, including note and snapshot — read once for a
+  /// backup.
+  Future<List<SavedPartRow>> readAllSavedPartsForBackup() {
+    return (select(savedParts)
+          ..orderBy(<OrderClauseGenerator<$SavedPartsTable>>[
+            ($SavedPartsTable t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  /// Every project association — read once for a backup.
+  Future<List<ProjectPartLinkRow>> readAllProjectPartsForBackup() {
+    return (select(projectParts)
+          ..orderBy(<OrderClauseGenerator<$ProjectPartsTable>>[
+            ($ProjectPartsTable t) => OrderingTerm(
+                  expression: t.projectId,
+                  mode: OrderingMode.asc,
+                ),
+            ($ProjectPartsTable t) => OrderingTerm(
+                  expression: t.savedPartId,
+                  mode: OrderingMode.asc,
+                ),
+          ]))
+        .get();
+  }
+
   /// Replaces the entire contents with [projects] and [settings], atomically.
   ///
   /// **One transaction, all or nothing.** The delete and every insert happen
@@ -340,9 +764,20 @@ class AppDatabase extends _$AppDatabase {
   /// A transaction is already open by the time this runs, so the caller must not
   /// hold one: see `BackupRepository`, which opens none of its own around the
   /// snapshot and lets this be the only unit of work.
+  ///
+  /// **Phase 02 additions:** [savedPartRows] and [projectPartRows] are the
+  /// backup-format v2 sections. `null` means "this backup predates them" —
+  /// a v1 Phase 01 backup then leaves the current favourites and attachments
+  /// untouched (they are simply not part of that file's world), which is how
+  /// "never silently discard favourites or associations" is implemented for
+  /// old files. A v2 backup passes real lists (possibly empty) and those
+  /// sections are replaced wholesale. The catalogue tables are never restored:
+  /// they are reproducible from the bundled assets, not user data.
   Future<void> replaceAllForRestore({
     required List<ProjectsCompanion> projectRows,
     required AppSettingsCompanion? settings,
+    List<SavedPartsCompanion>? savedPartRows,
+    List<ProjectPartLinkCompanion>? projectPartRows,
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -355,6 +790,20 @@ class AppDatabase extends _$AppDatabase {
       await delete(appSettings).go();
       if (settings != null) {
         await into(appSettings).insert(settings);
+      }
+
+      if (savedPartRows != null) {
+        await delete(savedParts).go();
+        for (final SavedPartsCompanion s in savedPartRows) {
+          await into(savedParts).insert(s);
+        }
+      }
+
+      if (projectPartRows != null) {
+        await delete(projectParts).go();
+        for (final ProjectPartLinkCompanion l in projectPartRows) {
+          await into(projectParts).insert(l);
+        }
       }
     });
   }

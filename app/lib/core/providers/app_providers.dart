@@ -12,10 +12,14 @@ import '../../data/database/app_database.dart';
 import '../../data/repositories/android_backup_file_gateway.dart';
 import '../../data/repositories/backup_file_gateway.dart';
 import '../../data/repositories/backup_repository.dart';
+import '../../data/repositories/catalog_repository.dart';
 import '../../data/repositories/project_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../features/home/domain/project.dart';
+import '../../features/identify/application/identify_controller.dart';
+import '../../features/identify/domain/ocr_reader.dart';
 import '../../features/projects/application/project_actions.dart';
+import '../../features/search/domain/search_index.dart';
 import '../../features/settings/domain/unit_system.dart';
 
 /// The database handle. `keepAlive` because opening a SQLite connection is
@@ -225,4 +229,144 @@ final Provider<UnitSystem> unitSystemProvider = Provider<UnitSystem>(
 final Provider<bool?> onboardingCompletedProvider = Provider<bool?>(
   (Ref ref) => ref.watch(appSettingsProvider).valueOrNull?.onboardingCompleted,
   name: 'onboardingCompleted',
+);
+
+// ── Phase 02: catalogue, identification, saved references ───────────────────
+//
+// One repository per concern, matching the composition-root rule above: the
+// object graph stays readable in one file, and every layer stays overridable
+// in tests.
+
+/// The bundled-catalogue import/read boundary.
+final Provider<CatalogRepository> catalogRepositoryProvider =
+    Provider<CatalogRepository>(
+  (Ref ref) => CatalogRepository(ref.watch(appDatabaseProvider)),
+  name: 'catalogRepository',
+);
+
+/// Seeds the catalogue on first read and exposes the outcome.
+///
+/// `FutureProvider` (not a blocking gate): screens that need catalogue data
+/// watch this and render a real loading / error / ready state, so a broken
+/// asset is an honest error message, never a hang and never fake candidates.
+/// `ensureImported` is idempotent, so many watchers cost one parse.
+final FutureProvider<CatalogImportOutcome> catalogueSeedProvider =
+    FutureProvider<CatalogImportOutcome>(
+  (Ref ref) => ref.watch(catalogRepositoryProvider).ensureImported(),
+  name: 'catalogueSeed',
+);
+
+/// The identify flow's cross-screen state: the last search result (so the
+/// matches screen can open pushed and the finder's inputs — held in the
+/// finder widgets on the navigation stack — survive a round trip) and the
+/// compare selection.
+final NotifierProvider<IdentifyController, IdentifyState>
+    identifyControllerProvider =
+        NotifierProvider<IdentifyController, IdentifyState>(
+  IdentifyController.new,
+  name: 'identifyController',
+);
+
+/// On-device text recognition port. The default implementation is the honest
+/// unavailable adapter (blocker B-OCR-1): no recognition is claimed, and the
+/// manual confirmation flow is the working path. A future reviewed reader
+/// overrides this provider — nothing else changes.
+final Provider<OcrReader> ocrReaderProvider = Provider<OcrReader>(
+  (Ref ref) => const UnavailableOcrReader(),
+  name: 'ocrReader',
+);
+
+/// Global Search → Parts: genuine catalogue results as search entries.
+///
+/// Query runs against the imported bundle (designation, description, family
+/// words — SQL LIKE, bounded at 30 rows). Empty query or a failed seed
+/// yields an empty list; the search screen renders its own honest states.
+final FutureProviderFamily<List<SearchEntry>, String> partsSearchProvider =
+    FutureProvider.family<List<SearchEntry>, String>(
+  (Ref ref, String query) async {
+    final String trimmed = query.trim();
+    if (trimmed.isEmpty) return const <SearchEntry>[];
+    await ref.watch(catalogueSeedProvider.future);
+    final List<PartSpecRow> rows =
+        await ref.watch(catalogRepositoryProvider).search(trimmed);
+    return <SearchEntry>[
+      for (final PartSpecRow row in rows)
+        SearchEntry(
+          category: SearchCategory.parts,
+          title: row.designation,
+          subtitle: '${row.description} · ${row.family}',
+          keywords: <String>[
+            row.designationKey.toLowerCase(),
+            row.description.toLowerCase(),
+            row.family,
+            row.subtype,
+          ],
+          route: '/identify/part/${row.id}',
+          routeName: 'identifyPart',
+          pathParameters: <String, String>{'id': row.id},
+        ),
+    ];
+  },
+  name: 'partsSearch',
+);
+
+/// Library / saved-references view state.
+final StateProvider<String> savedPartsSearchProvider =
+    StateProvider<String>((Ref ref) => '', name: 'savedPartsSearch');
+
+final StateProvider<String?> savedPartsFamilyProvider =
+    StateProvider<String?>((Ref ref) => null, name: 'savedPartsFamily');
+
+/// Live saved references matching the Library filters.
+final StreamProvider<List<SavedPartRow>> savedPartsListProvider =
+    StreamProvider<List<SavedPartRow>>(
+  (Ref ref) => ref.watch(appDatabaseProvider).watchSavedParts(
+        family: ref.watch(savedPartsFamilyProvider),
+        search: ref.watch(savedPartsSearchProvider),
+      ),
+  name: 'savedPartsList',
+);
+
+/// Whether one catalogue record is already saved (detail screen's honest
+/// saved state and duplicate guard).
+final AutoDisposeFutureProviderFamily<bool, String> isPartSavedProvider =
+    FutureProvider.autoDispose.family<bool, String>(
+  (Ref ref, String partId) =>
+      ref.watch(appDatabaseProvider).isPartSaved(partId),
+  name: 'isPartSaved',
+);
+
+/// The saved reference for one catalogue record (detail screen's saved
+/// state, note editing and associations).
+final AutoDisposeFutureProviderFamily<SavedPartRow?, String>
+    savedByPartIdProvider =
+        FutureProvider.autoDispose.family<SavedPartRow?, String>(
+  (Ref ref, String partId) =>
+      ref.watch(appDatabaseProvider).getSavedPartByPartId(partId),
+  name: 'savedByPartId',
+);
+
+/// One saved reference by id (Library list → snapshot detail fallback).
+final AutoDisposeFutureProviderFamily<SavedPartRow?, String>
+    savedPartByIdProvider = FutureProvider.autoDispose.family<SavedPartRow?, String>(
+  (Ref ref, String id) => ref.watch(appDatabaseProvider).getSavedPart(id),
+  name: 'savedPartById',
+);
+
+/// Saved references attached to one project (project workspace Parts list).
+final AutoDisposeStreamProviderFamily<List<SavedPartRow>, String>
+    savedPartsForProjectProvider =
+        StreamProvider.autoDispose.family<List<SavedPartRow>, String>(
+  (Ref ref, String projectId) =>
+      ref.watch(appDatabaseProvider).watchSavedPartsForProject(projectId),
+  name: 'savedPartsForProject',
+);
+
+/// Projects a saved reference is attached to (detail screen's associations).
+final AutoDisposeStreamProviderFamily<List<ProjectRow>, String>
+    projectsForSavedPartProvider =
+        StreamProvider.autoDispose.family<List<ProjectRow>, String>(
+  (Ref ref, String savedPartId) =>
+      ref.watch(appDatabaseProvider).watchProjectsForSavedPart(savedPartId),
+  name: 'projectsForSavedPart',
 );

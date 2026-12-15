@@ -1,5 +1,115 @@
 # Changelog
 
+## Phase 02 — Complete Mechanical Part Identification System (2026-12-12)
+
+One authorized phase: units foundation (TD-007), a bundled source-reviewed catalogue,
+five identification families, shared results/comparison/saved references, and the
+Library / Global Search / project / backup integrations. Implementation-only —
+nothing in this entry was executed (no analysis, tests, builds or emulators run in
+this workspace); every claim below is source-reviewed unless stated otherwise.
+
+### Units foundation (TD-007) — `app/lib/core/units/`
+- Pure Dart, Flutter-free: `Length` (canonical metres; mm ×0.001, inch ×0.0254 exact,
+  thou ×0.0000254 — `const` constructors so presets/range bounds are compile-time
+  constants), `LengthTolerance` (half-width, inclusive band), angle degrees, mass kg /
+  force N / pressure Pa with exact lb/lbf/bar/psi factors, `measurement_value`,
+  `display_rounding` (round-half-up, display boundary only), `decimal_input`
+  (one separator, locale-aware hook), `validation` (missing / negative / non-finite /
+  physically impossible / implausible-range issues, entered values always preserved).
+- Persisted `UnitSystem` preference drives every Phase 02 input and display through
+  `defaultLengthUnitFor`; the core itself stays system-agnostic.
+
+### Catalogue — `app/assets/catalogue/catalogue_v1.json` (format `mwp-catalogue` v1)
+- **114 records / 12 sources, validated**: bearings 25, fasteners 34, seals 25,
+  belts 7, fittings 23. Provenance on every record (source id + locator +
+  verification status) and every source (document ref, publisher, licence note).
+- **Fixture gate**: 20×47×14 mm ±0.05 retrieves `6204`, `6204-2RS`, `6204-ZZ`,
+  `NU204` — closure/suffix variants distinguishable, ranked base-before-variant.
+- No invented records or citations; no load ratings (manufacturer variance);
+  angular-contact / tapered / spherical-roller / needle / thrust bearings and belt
+  length series stay unavailable with documented blockers (B-CAT-2, B-CAT-BELT);
+  fixture status refused unless explicitly allowed. Test fixtures live under
+  `app/test/` only.
+- Importer (`catalog_import.dart`) refuses wrong format/version, duplicates
+  (id and family+subtype+designationKey), unknown sourceId, missing family-required
+  dimensions, OD≤bore, non-positive/non-finite/out-of-range values; mm→m conversion
+  happens in exactly one place.
+
+### Identification — `app/lib/features/identify/`
+- **Dashboard m19** (ShellRoute `/identify`): five family rows with real counts and
+  honest scope notes, catalogue status (records/sources/bundle version), scan row,
+  session recents.
+- **Bearing Finder m20/m21**: segmented By-Dimension / By-Designation, d/D/B arrows
+  drawn from layout constants with labels bound to field text (no baked values),
+  per-field units defaulted from the persisted preference, tolerance presets ±0.01–
+  ±0.5 mm labelled per unit, full validation chain, info dialog stating the no-
+  confidence-score / no-interchangeability boundary.
+- **Fastener m25 + Thread Reference**: hub preserved from the approved crop
+  (Identify Bolt / Thread Reference rows + standard chips; BSP chip honestly opens
+  Fittings), pitch↔TPI exact conversion (0.0254), profile as a hard filter, source-
+  backed tapping drills shown where compiled — never torque/load/safety guidance.
+- **Seal m26**: profile-driven fields (O-ring ID×CS; oil seal ID×OD×W), OD≤ID
+  rejected, standing "dimensions ≠ temperature/fluid/pressure/speed" note.
+- **Belt m27**: profile/top-width matching; length + convention selector present by
+  design, but length never matches (no verified family relationship — B-CAT-BELT)
+  and conventions are never converted.
+- **Fitting m28**: BSP parallel/tapered, NPT, JIC with per-type sealing-method facts;
+  never a universal-compatibility or pressure claim; no cross-family inference.
+- **Scan m29**: user-initiated capture wired to the `OcrReader` port; default
+  adapter is the honest unavailable state (B-OCR-1) — no fabricated recognition,
+  no confidence %; manual entry + manufacturer + confirmation before search;
+  permission-denied/cancelled are first-class states.
+- **Results m22**: genuine `resultCount`, entered-vs-catalogue dimension evidence,
+  best-match badge (quality → delta → cluster ranking, documented), notes/truncation
+  banners, honest no-match explanations, compare checkbox capped at 3.
+- **Compare m24**: property × candidate table, `Not compiled` for absent values,
+  source + verification per column.
+- **Detail m23**: provenance (source/publisher/locator/status/review note),
+  explicitly-unavailable block, save → snapshot under the catalogue version, note
+  editing, association list with individual detach.
+- **Saved references**: `saved_parts` + `project_parts` (no SQL FKs by design —
+  snapshots survive catalogue updates; restore replaces projects wholesale);
+  Library list with search, snapshot rendering, note and delete-with-confirm.
+
+### Integration
+- **Project detail (m59)**: Parts section — view/open/remove associations; detaching
+  never deletes the saved reference.
+- **Global Search**: Parts segment now returns genuine catalogue rows (bounded SQL
+  LIKE over designation/description/family words, ≤30 rows) opening the part detail;
+  tools/projects/destinations behaviour unchanged; Materials/3D Models untouched.
+- **Library**: Mechanical parts → Identify with real counts; Saved references → live
+  list; Materials and 3D models remain honest empty states (Phases 03/08).
+- **Router**: `/identify/*` inside the shell (bottom bar visible), `/find-part`
+  alias preserved for Phase 01 bookmarks, Tools Part Identifier opens Identify.
+- **Backup format v2**: writes `formatVersion 2` / `schemaVersion 3` with
+  `savedParts` + `projectParts` sections and manifest counts; still accepts v1
+  (schema 2) files — NULL sections mean "leave favourites untouched" on restore;
+  sections fully validated (duplicate ids/associations, family allow-list, snapshot
+  must be a JSON object, manifest counts must match). Catalogue tables are never in
+  user backups (reproducible from the asset).
+
+### Quality / platform
+- Premium white-and-blue with existing tokens, Manrope, approved artwork reused only
+  (no generated art, no redesign); data-bound overlays; candidates are never claimed
+  interchangeable; no engineering-review claims beyond the recorded verification
+  status. minSdk/targetSdk, R8, resource shrinking, permissions unchanged; no new
+  dependencies; queries indexed and bounded.
+
+### Tests (written, NOT executed in this workspace)
+- 142 new test declarations across 8 files (+2 migrated assertions) —
+  worktree total **480 `test(`/`testWidgets(` in 43 files, 1203 `expect(` sites**.
+  Covers units, catalogue bundle + fixture gate, matchers against the real bundle,
+  the widget acceptance flow (20×47×14 → 6204 set), backup v2/v1 compatibility,
+  restore-sections against real SQLite, repository/search, and migrated
+  library/backup expectations. Owner runs `flutter test` after `build_runner`.
+
+### Known limitations / owner actions
+- `app_database.g.dart` must be regenerated by the owner (`dart run build_runner
+  build`) — index getters for schema v3 are required before compile.
+- B-CAT-1 (technical sign-off), B-CAT-2 (deferred families), B-CAT-BELT (length
+  series), B-OCR-1 (offline OCR integration) remain open blockers, reported not
+  worked around.
+
 ## Phase 01 — Batch 1: final verification corrections (2026-12-12)
 
 Test-only corrections plus one missing argument. No production file changed, so every approved visual,

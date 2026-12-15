@@ -2,10 +2,12 @@
 ///
 /// The reference screen shows a component illustration, four artefact rows
 /// (Parts, Designs, Cut Plan, Quote) with counts and statuses, and a Material
-/// Estimate of 18.4 kg / 4.6 m2. None of that exists: those are Phase 02-06
-/// engines, and rendering a placeholder number for a material estimate would be
-/// the single most misleading thing this app could do. They are absent, and one
-/// honest line at the bottom says why.
+/// Estimate of 18.4 kg / 4.6 m2. Phase 02 made **Parts** real: saved part
+/// references attached to this project, each with its catalogue snapshot —
+/// viewable and removable here (m59). Designs, Cut Plan, Quote and the
+/// Material Estimate are still Phase 03-06 engines, and rendering a
+/// placeholder number for any of them would be the single most misleading
+/// thing this app could do. They are absent, and one honest line says why.
 ///
 /// What remains is real: the name, when it was created, when it was last
 /// modified, that it is stored on this device, and the two actions that exist -
@@ -23,10 +25,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../home/domain/project.dart';
+import '../../identify/application/saved_parts.dart';
 import '../application/project_actions.dart';
 import '../domain/project_name.dart';
 import 'projects_screen.dart' show DeleteProjectDialog;
@@ -111,6 +115,8 @@ class _Details extends ConsumerWidget {
         ),
         children: <Widget>[
           _RecordCard(project: project),
+          const SizedBox(height: AppSpacing.md),
+          _ProjectPartsSection(projectId: project.id),
           const SizedBox(height: AppSpacing.md),
           _UnavailableCard(),
           const SizedBox(height: AppSpacing.lg),
@@ -331,9 +337,10 @@ class _UnavailableCard extends StatelessWidget {
           ),
           SizedBox(height: AppSpacing.smm),
           Text(
-            'Parts, designs, cut plans, quotes and material estimates are not '
+            'Designs, cut plans, quotes and material estimates are not '
             'available yet. They arrive with the fabrication and calculation '
-            'phases, and none of them is estimated here in the meantime.',
+            'phases, and none of them is estimated here in the meantime. '
+            'Saved part references are listed above with their snapshots.',
             style: AppTypography.emptyBody,
           ),
         ],
@@ -382,6 +389,127 @@ class _NotFound extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.smm),
             TextButton(onPressed: onAction, child: Text(actionLabel)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// m59 — the project's saved part references: view, open, remove.
+///
+/// Backed by the live join over `project_parts` × `saved_parts` (orphans are
+/// filtered there), so an association whose reference was deleted cannot
+/// render. Removal detaches only the association — the saved reference itself
+/// stays in Library, because losing a favourite to tidy a project list would
+/// be silent data loss.
+class _ProjectPartsSection extends ConsumerWidget {
+  const _ProjectPartsSection({required this.projectId});
+
+  final String projectId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<List<SavedPartRow>> parts =
+        ref.watch(savedPartsForProjectProvider(projectId));
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: parts.when(
+        loading: () => const Row(
+          children: <Widget>[
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: AppSpacing.sm),
+            Text('Loading parts…', style: AppTypography.projectMeta),
+          ],
+        ),
+        error: (Object e, StackTrace _) => Text(
+          'Parts unavailable ($e). Nothing was changed.',
+          style: AppTypography.projectMeta,
+        ),
+        data: (List<SavedPartRow> rows) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Icon(Icons.parts_outlined,
+                    size: 18, color: AppColors.blue700),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    'Parts (${rows.length})',
+                    style: AppTypography.cardHeading,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (rows.isEmpty)
+              Text(
+                'No saved parts attached yet. Save a candidate from any '
+                'results screen and attach it here — each one keeps its '
+                'catalogue snapshot.',
+                style:
+                    AppTypography.projectMeta.copyWith(color: AppColors.ink500),
+              )
+            else
+              for (final SavedPartRow row in rows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.smm),
+                  child: InkWell(
+                    borderRadius:
+                        BorderRadius.circular(AppSpacing.optionChipRadius),
+                    onTap: () =>
+                        context.push(AppRoutes.identifyPartPath(row.partId)),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.bookmark_rounded,
+                            size: 16, color: AppColors.blue700),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(row.designation,
+                                  style: AppTypography.projectTitle),
+                              if (row.note != null && row.note!.isNotEmpty)
+                                Text(
+                                  row.note!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.projectMeta.copyWith(
+                                    color: AppColors.ink500,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove from this project',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.link_off_rounded,
+                              size: 18, color: AppColors.ink500),
+                          onPressed: () => ref
+                              .read(appDatabaseProvider)
+                              .detachSavedPartFromProject(
+                                projectId: projectId,
+                                savedPartId: row.id,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
           ],
         ),
       ),

@@ -161,9 +161,12 @@ class ToolModule {
         'Seal and belt profiles',
         'Candidate comparison, never blanket equivalence',
       ],
-      availability: 'Identification needs a licensed, reviewed parts catalogue. '
-          'That catalogue is not in place, and inventing part numbers would be '
-          'actively dangerous, so this screen identifies nothing yet.',
+      availability: 'Now backed by the bundled, source-reviewed catalogue — '
+          'the loaded bundle states exactly which families and records are '
+          'compiled, and families without verified records stay unavailable '
+          'rather than guessed. On-device OCR capture remains unavailable '
+          '(no safely integrable bundled reader yet); manual entry with '
+          'confirmation is the working path.',
     ),
     ToolModule(
       id: 'fabrication',

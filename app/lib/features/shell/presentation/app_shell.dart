@@ -32,7 +32,15 @@ class AppShell extends StatelessWidget {
   final Widget child;
 
   HomeSection _sectionFor(String location) {
-    if (location.startsWith(AppRoutes.tools)) return HomeSection.tools;
+    // Phase 02: the shared Identify system belongs to Tools — the approved
+    // finder references show the bottom bar with Tools active. `/find-part`
+    // (the Home task card) opens the same system and maps here too, so the
+    // bar never claims Home while a finder screen is showing.
+    if (location.startsWith(AppRoutes.tools) ||
+        location.startsWith(AppRoutes.identify) ||
+        location == AppRoutes.findPart) {
+      return HomeSection.tools;
+    }
     if (location.startsWith(AppRoutes.projects)) return HomeSection.projects;
     if (location.startsWith(AppRoutes.library)) return HomeSection.library;
     return HomeSection.home;

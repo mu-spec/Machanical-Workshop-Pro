@@ -3,12 +3,16 @@
 library;
 
 // ignore: deprecated_member_use
+import 'package:drift/native.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mwp_workshop/core/providers/app_providers.dart';
 import 'package:mwp_workshop/core/theme/app_spacing.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
+import 'package:mwp_workshop/data/database/app_database.dart';
 import 'package:mwp_workshop/features/library/presentation/library_screen.dart';
 
 Future<GoRouter> _boot(
@@ -37,8 +41,13 @@ Future<GoRouter> _boot(
   );
   addTearDown(router.dispose);
 
+  final AppDatabase db = AppDatabase.forTesting(NativeDatabase.memory());
+  addTearDown(db.close);
   await tester.pumpWidget(
     ProviderScope(
+      overrides: <Override>[
+        appDatabaseProvider.overrideWithValue(db),
+      ],
       child: MaterialApp.router(
         theme: AppTheme.light(),
         routerConfig: router,
@@ -70,11 +79,14 @@ void main() {
 
     testWidgets('each category states its honest availability', (tester) async {
       await _boot(tester);
-      expect(find.text('Parts catalogue arrives in Phase 02.'), findsOneWidget);
+      expect(
+        find.text('The identify system opens with the loaded catalogue.'),
+        findsOneWidget,
+      );
       expect(find.text('Material data arrives in Phase 03.'), findsOneWidget);
       expect(find.text('Validated models arrive in Phase 08.'), findsOneWidget);
       expect(
-        find.text('Nothing saved yet. Bookmarks arrive with the catalogue.'),
+        find.text('Your saved part references live here.'),
         findsOneWidget,
       );
     });
@@ -105,13 +117,30 @@ void main() {
   });
 
   group('category destinations', () {
-    testWidgets('tapping a category opens its destination', (tester) async {
+    testWidgets('a not-yet-available category still opens its honest state',
+        (tester) async {
+      await _boot(tester);
+      await tester.tap(find.text('Materials'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryCategoryScreen), findsOneWidget);
+      expect(find.text('Not available yet'), findsOneWidget);
+      expect(find.textContaining('Phase 03'), findsOneWidget);
+    });
+
+    testWidgets('Mechanical parts opens the real identify destination',
+        (tester) async {
       await _boot(tester);
       await tester.tap(find.text('Mechanical parts'));
       await tester.pumpAndSettle();
       expect(find.byType(LibraryCategoryScreen), findsOneWidget);
-      expect(find.text('Not available yet'), findsOneWidget);
-      expect(find.textContaining('Phase 02'), findsOneWidget);
+      expect(find.text('Not available yet'), findsNothing);
+      // Genuine counts from the loaded bundle, never invented.
+      expect(find.textContaining('records compiled'), findsWidgets);
+      expect(find.textContaining('25'), findsWidgets);
+      expect(
+        find.text('Open Mechanical Parts Finder'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an unknown category id shows a plain not-found state',
@@ -140,7 +169,7 @@ void main() {
       expect(
         find.bySemanticsLabel(
           'Mechanical parts. Bearings, fasteners, seals and more. '
-          'Parts catalogue arrives in Phase 02.',
+          'The identify system opens with the loaded catalogue.',
         ),
         findsOneWidget,
       );

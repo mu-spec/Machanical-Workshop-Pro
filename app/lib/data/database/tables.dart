@@ -104,3 +104,298 @@ class AppSettings extends Table {
 
 /// The primary key of the single settings row.
 const String kAppSettingsRowId = 'app';
+
+// ── Phase 02: mechanical parts catalogue ────────────────────────────────────
+//
+// Five additive tables, schema 3. Design rules, all of them deliberate:
+//
+//  * **Catalogue data is reproducible, not user data.** `catalog_sources`,
+//    `part_specs` and `catalogue_state` are seeded from the bundled JSON
+//    assets and are *not* part of a user backup: they come back from the
+//    assets on every fresh install, so backing them up would duplicate what
+//    the app already ships.
+//  * **Saved references are user data.** `saved_parts` (favourites + notes +
+//    a specification snapshot) and `project_parts` (attach-to-project) are
+//    backed up and restored.
+//  * **No SQL foreign key from `saved_parts.part_id` to `part_specs`.** A
+//    saved reference must survive a catalogue update that retires or re-shapes
+//    a record; the snapshot columns are the source of truth for what the user
+//    saw. A dangling `part_id` simply means "look it up live, else show the
+//    snapshot" — never an error, never a silent deletion.
+//  * **No SQL foreign key from `project_parts.project_id` either.** Restore
+//    replaces every project row; a cascade would silently destroy the
+//    associations this phase just added (the task forbids silently discarding
+//    them). Links are re-attached when the same ids come back from a backup
+//    and are filtered against live projects at query time. Application-level
+//    integrity, documented, rather than a constraint that loses data.
+
+/// One provenance source: a standard, a public reference, or a compiled
+/// manufacturer document. Every `part_specs` row names exactly one.
+@DataClassName('CatalogSourceRow')
+class CatalogSources extends Table {
+  /// Stable key (`iso-15`, `iso-261`, `asme-b1-1`, …) — referenced by
+  /// catalogue records and by the source register document.
+  TextColumn get id => text()();
+
+  /// Human title, e.g. `Rolling bearings — Dimensions — radial bearings`.
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+
+  /// Issuing body (`International Organization for Standardization`, …).
+  TextColumn get publisher => text().withLength(min: 1, max: 160)();
+
+  /// Edition string when known (`2017`); null when not confirmed — an
+  /// unconfirmed edition is recorded as unknown, never guessed.
+  TextColumn get edition => text().nullable()();
+
+  /// Document identifier as cited (`ISO 15`, `ASME B1.1`, …).
+  TextColumn get documentRef => text().withLength(min: 1, max: 120)();
+
+  /// Reference URL when one is known and citable; null otherwise.
+  TextColumn get url => text().nullable()();
+
+  /// Honest licence/redistribution note for this source. Required: the
+  /// release blocker on catalogue rights is only closable when every source
+  /// carries its basis here.
+  TextColumn get licenseNote => text().withLength(min: 1, max: 500)();
+
+  /// `source-reviewed` | `technically-signed-off` — nothing in this build may
+  /// claim sign-off, because no technical reviewer has been named (PRD B2).
+  TextColumn get verificationStatus => text().withLength(min: 1, max: 40)();
+
+  TextColumn get notes => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// A single verified catalogue record — one candidate the finder can return.
+///
+/// Dimensions are stored **canonical SI (metres)** in named columns, not JSON:
+/// the finder has to range-query bore/OD/width with an index, and a JSON blob
+/// would either scan-parse or need a redundant indexed copy. Nullable columns
+/// are per family: a belt profile has no bore, a fitting has no OD — null
+/// means "not part of this family's geometry", never "zero".
+///
+/// Indexes (declared here so drift binds them to this table): designation
+/// lookup, the family-scoped dimension range scan every dimension search
+/// runs, provenance joins, and family/subtype browse filters.
+@TableIndex(name: 'idx_part_specs_designation_key', columns: {#designationKey})
+@TableIndex(
+  name: 'idx_part_specs_family_dims',
+  columns: {#family, #boreM, #outerM, #widthM},
+)
+@TableIndex(name: 'idx_part_specs_source', columns: {#sourceId})
+@TableIndex(
+  name: 'idx_part_specs_family_subtype',
+  columns: {#family, #subtype},
+)
+@DataClassName('PartSpecRow')
+class PartSpecs extends Table {
+  /// Stable identifier (`brg-6204`, `brg-6204-2rs`, `orc-20x2`, …). Stable
+  /// across catalogue versions so favourites and attachments keep working.
+  TextColumn get id => text()();
+
+  /// `bearing` | `fastener` | `seal` | `belt` | `fitting` (SQL CHECK below).
+  TextColumn get family => text().customConstraint(
+        "NOT NULL CHECK (family IN ('bearing','fastener','seal','belt','fitting'))",
+      )();
+
+  /// Family-specific subtype (`deep-groove-ball`, `metric-coarse`,
+  /// `o-ring-metric`, `oil-seal-tc`, `v-belt-profile`, `bsp-parallel`, …).
+  TextColumn get subtype => text().withLength(min: 1, max: 60)();
+
+  /// Display designation exactly as a workshop reads it (`6204-2RS`,
+  /// `M6×1`, `20 × 2.5`, `JIC -6`).
+  TextColumn get designation => text().withLength(min: 1, max: 80)();
+
+  /// Upper-cased, separator-normalised key for exact/partial lookup — the
+  /// only thing the designation index runs against, so `6204 2rs` and
+  /// `6204-2RS` resolve identically.
+  TextColumn get designationKey => text().withLength(min: 1, max: 120)();
+
+  /// One-line honest description (`Deep groove ball bearing`).
+  TextColumn get description => text().withLength(min: 1, max: 200)();
+
+  /// Null for generic standard parts; set when a record is genuinely
+  /// manufacturer-specific. Never filled with a guess.
+  TextColumn get manufacturer => text().nullable()();
+
+  TextColumn get material => text().nullable()();
+
+  /// Closure/variant suffix for bearing records (`2RS`, `ZZ`) — kept as its
+  /// own field because suffixes are the thing users must not conflate.
+  TextColumn get variantSuffix => text().nullable()();
+
+  /// When this record is a variant of another, the base designation
+  /// (`6204` → `6204-2RS`). Null for base records.
+  TextColumn get baseDesignation => text().nullable()();
+
+  // ── Dimensions, canonical SI (metres), family-dependent ───────────────────
+
+  /// Bearing bore `d`, O-ring inside diameter, oil-seal inside diameter.
+  RealColumn get boreM => real().nullable()();
+
+  /// Bearing / oil-seal outside diameter `D`.
+  RealColumn get outerM => real().nullable()();
+
+  /// Bearing width `B`, oil-seal width.
+  RealColumn get widthM => real().nullable()();
+
+  /// O-ring cross-section `CS`, and any other section thickness.
+  RealColumn get crossSectionM => real().nullable()();
+
+  /// Thread major diameter (fasteners, fittings).
+  RealColumn get majorDiaM => real().nullable()();
+
+  /// Thread pitch in metres (metric threads, and every thread after the TPI
+  /// conversion). Stored alongside `tpi` rather than instead of it: the
+  /// published form for unified threads is TPI, and the conversion
+  /// `pitch = 0.0254 / tpi` is exact.
+  RealColumn get pitchM => real().nullable()();
+
+  /// Threads per inch, as published for unified/pipe threads. Null for
+  /// metric-pitch-only records.
+  RealColumn get tpi => real().nullable()();
+
+  /// Thread angle in degrees (60° metric/UN/NPT, 55° BSP, 37° JIC flare).
+  RealColumn get threadAngleDeg => real().nullable()();
+
+  /// Source-backed tapping drill diameter for fastener records; null when
+  /// the source does not publish one for that size (honest absence, never a
+  /// computed guess).
+  RealColumn get tappingDrillM => real().nullable()();
+
+  /// Belt profile top width.
+  RealColumn get topWidthM => real().nullable()();
+
+  /// Belt profile section height, when the source publishes it.
+  RealColumn get profileHeightM => real().nullable()();
+
+  /// Belt groove angle in degrees (40° for the compiled profiles).
+  RealColumn get grooveAngleDeg => real().nullable()();
+
+  /// Nominal length in metres for records that carry one. Null for every
+  /// belt record in this build — see the length-convention blocker in
+  /// `docs/phase-02/catalogue-records.md`.
+  RealColumn get lengthM => real().nullable()();
+
+  /// Which published convention [lengthM] follows (`inside`, `outside`,
+  /// `effective`, `pitch`) when set. Required if `lengthM` is set.
+  TextColumn get lengthConvention => text().nullable()();
+
+  // ── Provenance ────────────────────────────────────────────────────────────
+
+  /// FK-free reference to `catalog_sources.id` (same snapshot reasoning as
+  /// `saved_parts`; validated by the importer, which rejects unknown ids).
+  TextColumn get sourceId => text().withLength(min: 1, max: 80)();
+
+  /// Where in the source: table, clause, annex (`Table 1`, `Table A.1`…).
+  TextColumn get sourceLocator => text().nullable()();
+
+  /// `source-reviewed` | `fixture` — fixture rows live only under
+  /// `test/fixtures/` and can never reach this table; production accepts
+  /// `source-reviewed` only. `technically-signed-off` will exist only after a
+  /// named reviewer signs (PRD B2).
+  TextColumn get verificationStatus =>
+      text().withLength(min: 1, max: 40).customConstraint(
+            "NOT NULL CHECK (verification_status IN ('source-reviewed','technically-signed-off'))",
+          )();
+
+  /// Honest per-record caveat (`load ratings vary by manufacturer — not
+  /// compiled`, `edition unconfirmed`, …). Shown on the detail screen.
+  TextColumn get reviewNote => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Single row recording which bundled catalogue version is imported.
+///
+/// Same one-row construction as [AppSettings]: fixed primary key plus a CHECK,
+/// so a second state row is impossible by schema, not by convention.
+@DataClassName('CatalogueStateRow')
+class CatalogueState extends Table {
+  TextColumn get id => text().customConstraint(
+        "NOT NULL CHECK (id = 'catalogue')",
+      )();
+
+  /// The bundled JSON `version` currently loaded. Higher bundled version →
+  /// transactional replace of sources + records; equal → no-op.
+  IntColumn get version => integer()();
+
+  DateTimeColumn get importedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Fixed primary key of the catalogue state row.
+const String kCatalogueStateRowId = 'catalogue';
+
+/// A saved reference: a verified candidate the user chose to keep, with its
+/// note and an immutable snapshot of what the catalogue said at save time.
+///
+/// The snapshot is the whole point (task §14): if a later catalogue bundle
+/// changes a dimension or retires a record, this row still shows the user
+/// what they saved, under the catalogue version they saved it from.
+///
+/// Indexed on the live catalogue id (for lookup attempts) and on the
+/// designation (for search) — both without a hard FK, per the group note.
+@TableIndex(name: 'idx_saved_parts_part', columns: {#partId})
+@TableIndex(name: 'idx_saved_parts_designation', columns: {#designation})
+@DataClassName('SavedPartRow')
+class SavedParts extends Table {
+  TextColumn get id => text()();
+
+  /// Live catalogue id at save time; may dangle after a catalogue update —
+  /// see the table-level note. Never a SQL FK.
+  TextColumn get partId => text()();
+
+  TextColumn get designation => text().withLength(min: 1, max: 80)();
+
+  /// Denormalised for list rendering without a catalogue join.
+  TextColumn get family => text().customConstraint(
+        "NOT NULL CHECK (family IN ('bearing','fastener','seal','belt','fitting'))",
+      )();
+
+  TextColumn get description => text().withLength(min: 1, max: 200)();
+
+  /// JSON snapshot of the record's dimensions and provenance as saved
+  /// (canonical SI + the entered-unit display strings). Bounded by the
+  /// backup size limit like everything else.
+  TextColumn get specSnapshotJson => text()();
+
+  /// Catalogue bundle version the snapshot came from.
+  IntColumn get catalogueVersion => integer()();
+
+  /// User note; null when never edited (not an empty string, so "has a note"
+  /// is a real distinction).
+  TextColumn get note => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// A saved reference attached to a project — the "Parts" artefact list.
+///
+/// No SQL FKs by design (see the table-group note): restore replaces project
+/// rows wholesale, and links must survive to re-attach when ids return.
+/// Queries inner-join live projects and live saved parts, so an orphan link
+/// is invisible rather than fatal.
+@DataClassName('ProjectPartLinkRow')
+class ProjectParts extends Table {
+  TextColumn get projectId => text()();
+  TextColumn get savedPartId => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{projectId, savedPartId};
+}

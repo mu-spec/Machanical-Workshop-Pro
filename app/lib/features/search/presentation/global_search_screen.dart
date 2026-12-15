@@ -11,9 +11,11 @@
 /// destination cannot disagree about how search behaves. See
 /// `home_search_bar.dart` and `home_screen.dart`.
 ///
-/// The `Parts` segment is the part worth reading. There is no mechanical
-/// catalogue in the app yet, so the segment cannot return parts — and it says so
-/// plainly instead of showing nothing or, worse, relabelling tools as parts.
+/// The `Parts` segment now searches the bundled Phase 02 catalogue: bounded
+/// SQL LIKE over designation, description and family words (max 30 rows),
+/// opening the part's detail screen. An empty query, an unmatched marking or
+/// a failed seed each render their own honest state — nothing is invented and
+/// tools are never relabelled as parts.
 library;
 
 // ignore: deprecated_member_use
@@ -94,6 +96,13 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       query: query,
       category: _category,
     );
+    // Phase 02: genuine catalogue results (bounded SQL LIKE, 30 rows).
+    // valueOrNull keeps a loading or failed parts query from blocking the
+    // rest of search — projects, tools and destinations stay live either way.
+    final List<SearchEntry> parts = ref
+            .watch(partsSearchProvider(query))
+            .valueOrNull ??
+        const <SearchEntry>[];
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -138,6 +147,7 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                   query: query,
                   category: _category,
                   results: results,
+                  parts: parts,
                   onOpen: _open,
                 ),
               ),
@@ -366,29 +376,59 @@ class _Results extends StatelessWidget {
     required this.query,
     required this.category,
     required this.results,
+    required this.parts,
     required this.onOpen,
   });
 
   final String query;
   final SearchCategory? category;
   final SearchResults results;
+  final List<SearchEntry> parts;
   final ValueChanged<SearchEntry> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final bool emptyQuery = query.trim().isEmpty;
 
-    // ── Parts is a category with no data source yet ─────────────────────────
-    // Deliberately checked before "no results": "there are no parts to search
-    // yet" and "your query matched nothing" are different statements, and the
-    // second would be misleading when the first is true.
+    // ── Parts: real catalogue rows (Phase 02) with honest empty states ─────
+    // Checked before "no results": "nothing in the catalogue matches" and
+    // "your query matched nothing anywhere" are different statements.
     if (category == SearchCategory.parts) {
-      return const _StateCard(
-        icon: Icons.inventory_2_outlined,
-        title: 'Parts search is not available yet',
-        body: 'The validated mechanical parts catalogue arrives in Phase 02. '
-            'Until then there are no parts to search — showing example results '
-            'would be inventing data. Tools and projects are searchable now.',
+      if (emptyQuery) {
+        return const _StateCard(
+          icon: Icons.inventory_2_outlined,
+          title: 'Search the parts catalogue',
+          body: 'Type a designation or partial name — e.g. 6204, M6×1, '
+              'G1/2, SPZ. Results come from the bundled, source-reviewed '
+              'catalogue; families without verified records stay '
+              'unavailable.',
+        );
+      }
+      if (parts.isEmpty) {
+        return const _StateCard(
+          icon: Icons.search_off_rounded,
+          title: 'No catalogue record matches',
+          body: 'Nothing in the compiled catalogue matches this query. '
+              'Check the marking, try the designation without the suffix, '
+              'or search by dimensions from the identify screens.',
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.md,
+              bottom: AppSpacing.sm,
+            ),
+            child: Text(
+              'PARTS (${parts.length})',
+              style: AppTypography.fieldSectionLabel,
+            ),
+          ),
+          for (final SearchEntry e in parts)
+            _ResultRow(entry: e, onTap: () => onOpen(e)),
+        ],
       );
     }
 
@@ -400,12 +440,12 @@ class _Results extends StatelessWidget {
       return const _StateCard(
         icon: Icons.search_rounded,
         title: 'Search your workshop',
-        body: 'Find a saved project, a tool, or a destination. Type above, or '
-            'pick a category.',
+        body: 'Find a saved project, a tool, a part, or a destination. Type '
+            'above, or pick a category.',
       );
     }
 
-    if (results.isEmpty) {
+    if (results.isEmpty && parts.isEmpty) {
       return const _StateCard(
         icon: Icons.search_off_rounded,
         title: 'No matching results',
@@ -436,11 +476,10 @@ class _Results extends StatelessWidget {
       }
     }
 
+    addSection('Parts', parts);
     addSection('Projects', results.projects);
     addSection('Tools', results.tools);
     addSection('Destinations', results.destinations);
-    // Parts always empty here — addSection skips an empty list, so a "Parts"
-    // heading never appears above nothing.
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

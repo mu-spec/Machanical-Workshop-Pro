@@ -26,6 +26,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/identify/presentation/bearing_finder_screen.dart';
+import '../../features/identify/presentation/belt_screen.dart';
+import '../../features/identify/presentation/compare_screen.dart';
+import '../../features/identify/presentation/fastener_screen.dart';
+import '../../features/identify/presentation/fitting_screen.dart';
+import '../../features/identify/presentation/identify_screen.dart';
+import '../../features/identify/presentation/matches_screen.dart';
+import '../../features/identify/presentation/part_detail_screen.dart';
+import '../../features/identify/presentation/scan_screen.dart';
+import '../../features/identify/presentation/seal_screen.dart';
+import '../../features/identify/presentation/thread_reference_screen.dart';
 import '../../features/onboarding/presentation/onboarding_flow_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/project_form_screen.dart';
@@ -215,9 +226,99 @@ GoRouter _buildRouter({
                 path: _modulePath(module.id),
                 name: 'tool-${module.id}',
                 builder: (BuildContext context, GoRouterState state) =>
-                    ToolModuleScreen(module: module),
+                    // Phase 02: Part Identifier opens the shared Identify
+                    // system instead of the placeholder — one system, every
+                    // entry point (task §6).
+                    module.id == 'part-identifier'
+                        ? const IdentifyScreen()
+                        : ToolModuleScreen(module: module),
               ),
           ],
+        ),
+        // ── Phase 02: the shared Mechanical Parts Finder system ─────────────
+        //
+        // Inside the shell so the bottom bar stays visible with Tools
+        // highlighted (the approved finder references show exactly that).
+        GoRoute(
+          path: AppRoutes.identify,
+          name: 'identify',
+          builder: (BuildContext context, GoRouterState state) =>
+              const IdentifyScreen(),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'bearings',
+              name: 'identifyBearings',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const BearingFinderScreen(),
+            ),
+            GoRoute(
+              path: 'fasteners',
+              name: 'identifyFasteners',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const FastenerScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'reference',
+                  name: 'identifyFastenerReference',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const ThreadReferenceScreen(),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'seals',
+              name: 'identifySeals',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const SealScreen(),
+            ),
+            GoRoute(
+              path: 'belts',
+              name: 'identifyBelts',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const BeltScreen(),
+            ),
+            GoRoute(
+              path: 'fittings',
+              name: 'identifyFittings',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const FittingScreen(),
+            ),
+            GoRoute(
+              path: 'scan',
+              name: 'identifyScan',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const ScanScreen(),
+            ),
+            GoRoute(
+              path: 'results',
+              name: 'identifyResults',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const MatchesScreen(),
+            ),
+            GoRoute(
+              path: 'compare',
+              name: 'identifyCompare',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const CompareScreen(),
+            ),
+            GoRoute(
+              path: 'part/:id',
+              name: 'identifyPart',
+              builder: (BuildContext context, GoRouterState state) =>
+                  PartDetailScreen(
+                partId: state.pathParameters['id'] ?? '',
+              ),
+            ),
+          ],
+        ),
+        // The Phase 01 task-card path stays valid: a bookmark to
+        // `/find-part` now opens the real Identify system (alias, not a
+        // second implementation).
+        GoRoute(
+          path: AppRoutes.findPart,
+          name: 'findPart',
+          builder: (BuildContext context, GoRouterState state) =>
+              const IdentifyScreen(),
         ),
         // Batch 3 replaces the placeholder with the real dashboard, and adds the
         // create, detail and rename routes beneath it. All four live inside the
@@ -348,22 +449,9 @@ GoRouter _buildRouter({
         icon: Icons.notifications_none_rounded,
       ),
     ),
-    // The three task cards are real navigation. Each lands on an honest
-    // statement of what does not exist yet — no fake calculator, no invented
-    // parts catalogue, no simulated diagnosis.
-    GoRoute(
-      path: AppRoutes.findPart,
-      name: 'findPart',
-      builder: (BuildContext context, GoRouterState state) =>
-          const NotAvailableScreen(
-        title: 'Find a Part',
-        body: 'Bearings, fasteners, seals and standard parts need a licensed '
-            'catalogue, which is not in place yet. Rather than show invented '
-            'part numbers, this screen does nothing until that catalogue '
-            'exists.',
-        icon: Icons.search_rounded,
-      ),
-    ),
+    // Two of the three task cards remain honest placeholders — no fake
+    // calculator, no simulated diagnosis. Find a Part moved into the shell
+    // above (Phase 02 Identify system).
     GoRoute(
       path: AppRoutes.fabricate,
       name: 'fabricate',

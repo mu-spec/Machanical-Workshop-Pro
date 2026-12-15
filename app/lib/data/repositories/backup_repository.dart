@@ -48,6 +48,8 @@ class BackupSummary {
     required this.deletedProjectCount,
     required this.hasSettings,
     required this.bytes,
+    this.savedPartCount = 0,
+    this.savedPartsSectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -56,6 +58,13 @@ class BackupSummary {
   final int deletedProjectCount;
   final bool hasSettings;
   final int bytes;
+
+  /// Saved references recorded in the file (0 for a v1 file).
+  final int savedPartCount;
+
+  /// False for a v1 file — restoring it leaves the current favourites alone
+  /// rather than replacing them with nothing.
+  final bool savedPartsSectionPresent;
 }
 
 /// A rejected operation.
@@ -115,12 +124,22 @@ class RestoreOutcome {
     required this.restoredLiveProjects,
     required this.restoredDeletedProjects,
     required this.restoredSettings,
+    this.restoredSavedParts = 0,
+    this.restoredAssociations = 0,
+    this.savedPartsSectionPresent = true,
   });
 
   final int restoredProjects;
   final int restoredLiveProjects;
   final int restoredDeletedProjects;
   final bool restoredSettings;
+
+  /// Saved references written from the file. 0 with
+  /// [savedPartsSectionPresent] false means a v1 file: the user's current
+  /// favourites were preserved untouched, not wiped.
+  final int restoredSavedParts;
+  final int restoredAssociations;
+  final bool savedPartsSectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -175,9 +194,13 @@ class BackupRepository {
   Future<({Uint8List bytes, BackupSummary summary})> buildBackup() async {
     final List<ProjectRow> rows;
     final AppSettingsRow? settings;
+    final List<SavedPartRow> saved;
+    final List<ProjectPartLinkRow> links;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
+      saved = await _db.readAllSavedPartsForBackup();
+      links = await _db.readAllProjectPartsForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -205,6 +228,31 @@ class BackupRepository {
               createdAt: settings.createdAt,
               updatedAt: settings.updatedAt,
             ),
+      savedParts: <BackupSavedPart>[
+        for (final SavedPartRow s in saved)
+          BackupSavedPart(
+            id: s.id,
+            partId: s.partId,
+            designation: s.designation,
+            family: s.family,
+            description: s.description,
+            // `saved_parts` has no manufacturer column — the manufacturer is
+            // inside the snapshot JSON, which round-trips byte-identical.
+            note: s.note,
+            catalogueVersion: s.catalogueVersion,
+            snapshotJson: s.specSnapshotJson,
+            createdAt: s.createdAt,
+            updatedAt: s.updatedAt,
+          ),
+      ],
+      projectParts: <BackupProjectPart>[
+        for (final ProjectPartLinkRow l in links)
+          BackupProjectPart(
+            savedPartId: l.savedPartId,
+            projectId: l.projectId,
+            createdAt: l.createdAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -222,6 +270,8 @@ class BackupRepository {
         deletedProjectCount: rows.length - live,
         hasSettings: settings != null,
         bytes: bytes.length,
+        savedPartCount: saved.length,
+        savedPartsSectionPresent: true,
       ),
     );
   }
@@ -289,6 +339,8 @@ class BackupRepository {
       deletedProjectCount: parsed.projects.length - live,
       hasSettings: parsed.settings != null,
       bytes: byteLength,
+      savedPartCount: parsed.savedPartCount,
+      savedPartsSectionPresent: parsed.savedParts != null,
     );
   }
 
@@ -468,10 +520,44 @@ class BackupRepository {
             updatedAt: Value<DateTime>(backup.settings!.updatedAt),
           );
 
+    // Phase 02 sections: null only for a v1 file — then favourites are left
+    // untouched (never silently discarded). A v2 file replaces wholesale, in
+    // the same transaction as everything else.
+    final List<SavedPartsCompanion>? savedRows = backup.savedParts == null
+        ? null
+        : <SavedPartsCompanion>[
+            for (final BackupSavedPart s in backup.savedParts!)
+              SavedPartsCompanion(
+                id: Value<String>(s.id),
+                partId: Value<String>(s.partId),
+                designation: Value<String>(s.designation),
+                family: Value<String>(s.family),
+                description: Value<String>(s.description),
+                note: Value<String?>(s.note),
+                catalogueVersion: Value<int>(s.catalogueVersion),
+                specSnapshotJson: Value<String>(s.snapshotJson),
+                createdAt: Value<DateTime>(s.createdAt),
+                updatedAt: Value<DateTime>(s.updatedAt),
+              ),
+          ];
+    final List<ProjectPartLinkCompanion>? linkRows =
+        backup.projectParts == null
+            ? null
+            : <ProjectPartLinkCompanion>[
+                for (final BackupProjectPart a in backup.projectParts!)
+                  ProjectPartLinkCompanion(
+                    savedPartId: Value<String>(a.savedPartId),
+                    projectId: Value<String>(a.projectId),
+                    createdAt: Value<DateTime>(a.createdAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
         settings: settings,
+        savedPartRows: savedRows,
+        projectPartRows: linkRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -491,6 +577,9 @@ class BackupRepository {
       restoredLiveProjects: live,
       restoredDeletedProjects: written.length - live,
       restoredSettings: await _db.readSettingsRowForBackup() != null,
+      restoredSavedParts: backup.savedParts?.length ?? 0,
+      restoredAssociations: backup.projectParts?.length ?? 0,
+      savedPartsSectionPresent: backup.savedParts != null,
     );
   }
 }

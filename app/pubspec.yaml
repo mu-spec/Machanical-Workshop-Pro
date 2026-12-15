@@ -100,6 +100,11 @@ flutter:
     # rights-pending candidate listed in docs/final-design/tools-tiles/
     # selected-artwork.csv.
     - assets/images/tools/
+    # Phase 02: the bundled, reproducible parts catalogue. Seeded into SQLite
+    # by CatalogRepository on first launch (and on version bumps); never part
+    # of a user backup because it ships with the app. Keep the whole folder so
+    # a source-register sidecar can be added without another pubspec edit.
+    - assets/catalogue/
 
   fonts:
     # Manrope, bundled. Never fetched at runtime — the app is offline-first and
