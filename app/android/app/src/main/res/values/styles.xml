@@ -4,12 +4,24 @@
       Launch theme background matches the app canvas (#EFF3F9) so the hand-off
       from the splash to the first Flutter frame does not flash white or black.
     -->
+    <!--
+      Navigation-bar contrast: with targetSdk 36 the platform enforces
+      edge-to-edge, ignores the navigationBarColor above on modern devices, and
+      by default (API 29+) paints its own translucent contrast scrim behind the
+      three-button controls. The app already paints a light strip
+      (appNavigationBarColor) with near-black controls at ~20:1, so the scrim
+      only washes both out — the faint navigation icons seen in the
+      physical-device recording. Opting out is the minimal correction: the
+      approved strip and controls render exactly as painted. API 29+ honours
+      the attribute; older platforms ignore it.
+    -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">#F9FAFD</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 
     <!--
@@ -32,5 +44,9 @@
         <item name="android:navigationBarColor">#F9FAFD</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <!-- Same rationale as LaunchTheme, above: no system scrim over the
+             app's own light navigation strip. The two themes stay mirrors of
+             each other, as the comment above NormalTheme requires. -->
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>

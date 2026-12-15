@@ -24,8 +24,8 @@ void main() {
 
   // Light theme only: dark status/nav bar icons for legibility on the cool
   // off-white surface. Defined once in AppSystemUiOverlayStyle and re-asserted
-  // per-frame by the shell, because this call alone does not survive an
-  // Activity recreation.
+  // per-frame by the app builder (and the shell), because this call alone does
+  // not survive an Activity recreation.
   SystemChrome.setSystemUIOverlayStyle(appSystemUiOverlayStyle);
 
   // The design is portrait-first. Landscape is supported by scrolling rather

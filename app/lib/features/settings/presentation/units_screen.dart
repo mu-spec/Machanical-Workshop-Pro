@@ -14,6 +14,8 @@
 /// Reference: `Welcome_Units_V2.png` screen 02.
 library;
 
+import 'dart:math' as math;
+
 // Flutter 3.50 deprecates the SDK-bundled Material library in favour of
 // package:material_ui. This import is intentionally left as-is: migrating is a
 // project-wide change requiring several new dependencies and a compatibility
@@ -32,6 +34,14 @@ import '../domain/unit_system.dart';
 import '../../onboarding/presentation/onboarding_scaffold.dart';
 import 'widgets/equivalent_length_diagram.dart';
 import 'widgets/unit_option_card.dart';
+
+/// Floor for the clearance kept between the last control and the Android
+/// system navigation controls — the height of the tallest three-button bar.
+///
+/// Same contract as the welcome screen's `_kSystemNavClearanceFloor`: the real
+/// inset wins when the platform reports one; the floor covers the edge-to-edge
+/// case where the inset reads zero but the controls still overlay the app.
+const double _kSystemNavClearanceFloor = 48.0;
 
 /// How this instance of the screen is being used.
 enum UnitsScreenMode {
@@ -198,8 +208,17 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
             busy: _saving,
             onPressed: _continue,
           ),
-        // Keeps the last control clear of the system gesture inset.
-        SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.sm),
+        // Keeps the last control clear of the system navigation controls: the
+        // real inset when the platform reports one, floored at the tallest
+        // three-button bar (edge-to-edge devices can report zero while the
+        // controls still overlay the app), plus a designed gap above them.
+        SizedBox(
+          height: math.max(
+                MediaQuery.paddingOf(context).bottom,
+                _kSystemNavClearanceFloor,
+              ) +
+              AppSpacing.lg,
+        ),
       ],
     );
 

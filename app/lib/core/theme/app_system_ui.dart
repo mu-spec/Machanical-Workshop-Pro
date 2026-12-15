@@ -11,9 +11,11 @@
 ///   1. `res/values/styles.xml` and `res/values-night/styles.xml` give
 ///      `NormalTheme` the same light navigation colours as `LaunchTheme`, so
 ///      the window default is correct.
-///   2. the shell wraps its `Scaffold` in an [AnnotatedRegion], so the style is
-///      asserted on every frame from inside the Flutter tree and survives any
-///      re-application.
+///   2. the app's `MaterialApp.router` builder wraps every route in an
+///      [AnnotatedRegion] (and the shell wraps its `Scaffold` in one too), so
+///      the style is asserted on every frame from inside the Flutter tree —
+///      including screens outside the shell such as Welcome and Settings —
+///      and survives any re-application.
 ///
 /// Colours are literals rather than `AppColors` references because this is
 /// consumed from a `const` context.

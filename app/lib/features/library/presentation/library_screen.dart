@@ -180,12 +180,23 @@ class _CategoryRow extends StatelessWidget {
                 ClipRRect(
                   borderRadius:
                       BorderRadius.circular(AppSpacing.settingsIconTileRadius),
-                  child: Image.asset(
-                    category.asset,
+                  child: SizedBox(
                     width: 52,
                     height: 52,
-                    fit: BoxFit.cover,
-                    semanticLabel: '',
+                    // Optical containment: the approved renders fill their
+                    // square frames edge to edge, so full-tile `cover` jammed
+                    // the subject against the rounded clip. The tile footprint
+                    // — and with it the row's layout — is unchanged; the
+                    // artwork is contained and centred at the same 40dp
+                    // optical size Settings' icon tiles use.
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Image.asset(
+                        category.asset,
+                        fit: BoxFit.contain,
+                        semanticLabel: '',
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -361,7 +372,13 @@ class _CategoryBody extends StatelessWidget {
           child: Image.asset(
             category.asset,
             height: 160,
-            fit: BoxFit.cover,
+            // `contain`, not `cover`: the sources are square, so `cover`
+            // scaled them to the full banner width and showed only a middle
+            // slice — the artwork came out roughly twice life-size and cut off
+            // top and bottom. `contain` shows the whole approved render,
+            // centred, in the same box; the screen layout is untouched.
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
             semanticLabel: '',
           ),
         ),

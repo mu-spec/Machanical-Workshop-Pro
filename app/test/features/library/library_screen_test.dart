@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mwp_workshop/core/theme/app_spacing.dart';
 import 'package:mwp_workshop/core/theme/app_theme.dart';
 import 'package:mwp_workshop/features/library/presentation/library_screen.dart';
 
@@ -154,6 +155,68 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       await _boot(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('artwork presentation', () {
+    testWidgets(
+        'category thumbnails are contained with an optical inset, not '
+        'cover-cropped', (tester) async {
+      await _boot(tester);
+      final List<Image> images =
+          tester.widgetList<Image>(find.byType(Image)).toList();
+      expect(images, hasLength(4));
+      for (final Image image in images) {
+        expect(
+          image.fit,
+          BoxFit.contain,
+          reason: 'the approved renders fill their square frames, so `cover` '
+              'jammed the subject against the rounded tile clip',
+        );
+      }
+
+      // The tile footprint is unchanged — only the artwork's fit and optical
+      // size inside it move — so the card layout cannot drift.
+      final Finder firstImage = find.byType(Image).first;
+      final List<SizedBox> tiles = tester
+          .widgetList<SizedBox>(
+            find.ancestor(of: firstImage, matching: find.byType(SizedBox)),
+          )
+          .toList();
+      expect(
+        tiles.any((SizedBox box) => box.width == 52 && box.height == 52),
+        isTrue,
+        reason: 'the 52x52 tile footprint must stay exactly as approved',
+      );
+      final List<Padding> insets = tester
+          .widgetList<Padding>(
+            find.ancestor(of: firstImage, matching: find.byType(Padding)),
+          )
+          .toList();
+      expect(
+        insets.any(
+          (Padding padding) =>
+              padding.padding == const EdgeInsets.all(AppSpacing.sm),
+        ),
+        isTrue,
+        reason: 'a 6dp optical inset holds the subject off the rounded clip '
+            'at the Settings tile\'s 40dp optical size',
+      );
+    });
+
+    testWidgets('the category banner shows the whole approved render',
+        (tester) async {
+      await _boot(tester, initialLocation: '/library/parts');
+      final Image image = tester.widget<Image>(find.byType(Image));
+      expect(
+        image.fit,
+        BoxFit.contain,
+        reason: '`cover` scaled the square source to the full banner width '
+            'and showed only a middle slice — enlarged and cropped',
+      );
+      expect(image.height, 160, reason: 'the banner box itself is unchanged');
+      expect(image.alignment, Alignment.center);
       expect(tester.takeException(), isNull);
     });
   });

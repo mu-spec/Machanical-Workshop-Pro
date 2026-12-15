@@ -21,6 +21,8 @@ library;
 // project-wide change requiring several new dependencies and a compatibility
 // bridge, which needs owner approval. Scoped ignore so any *other* deprecation
 // in this file is still reported.
+import 'dart:math' as math;
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -29,6 +31,15 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/icon_tile.dart';
 import 'onboarding_scaffold.dart';
+
+/// Floor for the clearance kept between the last content and the Android
+/// system navigation controls: the height of the tallest three-button bar.
+///
+/// The real inset is used whenever the platform reports one; the floor exists
+/// because an edge-to-edge device can report zero while the controls still
+/// overlay the app, and in that case the footer would otherwise sit under the
+/// buttons. See the trailing [SizedBox] in [WelcomeScreen.build].
+const double _kSystemNavClearanceFloor = 48.0;
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({
@@ -74,7 +85,18 @@ class WelcomeScreen extends StatelessWidget {
           OnboardingAction(label: 'Get started', onPressed: onGetStarted),
           const SizedBox(height: AppSpacing.lg),
           const _OfflineNote(),
-          SizedBox(height: MediaQuery.paddingOf(context).bottom + AppSpacing.sm),
+          // System-navigation clearance for the primary action and footer:
+          // the real inset when the platform reports one, floored at the
+          // tallest three-button bar so the pair cannot end up under the
+          // controls on a device that reports no inset, plus a designed gap
+          // above the controls either way.
+          SizedBox(
+            height: math.max(
+                  MediaQuery.paddingOf(context).bottom,
+                  _kSystemNavClearanceFloor,
+                ) +
+                AppSpacing.lg,
+          ),
         ],
       ),
     );
