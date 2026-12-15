@@ -51,7 +51,7 @@ class IdentifyState {
     this.result,
     this.resultFamily,
     this.resultQuery,
-    this.compareSelection = const <String>[],
+    this.compareSelection = const <String>{},
     this.recentLookups = const <String>[],
   });
 
@@ -121,7 +121,7 @@ class IdentifyController extends Notifier<IdentifyState> {
       resultFamily: family,
       resultQuery: query,
       recentLookups: recents,
-      compareSelection: const <String>[],
+      compareSelection: const <String>{},
     );
   }
 
@@ -145,6 +145,6 @@ class IdentifyController extends Notifier<IdentifyState> {
   }
 
   void clearCompare() {
-    state = state.copyWith(compareSelection: const <String>[]);
+    state = state.copyWith(compareSelection: const <String>{});
   }
 }

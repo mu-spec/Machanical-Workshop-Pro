@@ -25,11 +25,11 @@ class _FakeSource implements CandidateSource {
     double? pitchM,
     double? topWidthM,
     double? toleranceM,
-    required int limit,
+    int? limit,
   }) async =>
       _records
           .where((CatalogRecord r) => r.family.storageValue == family)
-          .take(limit)
+          .take(limit ?? 500)
           .toList();
 
   @override
@@ -43,11 +43,11 @@ class _FakeSource implements CandidateSource {
   @override
   Future<List<CatalogRecord>> familyRecords(
     String family, {
-    int limit = 500,
+    int? limit,
   }) async =>
       _records
           .where((CatalogRecord r) => r.family.storageValue == family)
-          .take(limit)
+          .take(limit ?? 500)
           .toList();
 }
 

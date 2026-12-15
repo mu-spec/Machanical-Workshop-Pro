@@ -21,7 +21,6 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../catalog/domain/catalog_import.dart';
 import '../../catalog/domain/catalog_record.dart';
 import '../application/identify_controller.dart';
 import 'identify_widgets.dart';
@@ -59,7 +58,7 @@ class CompareScreen extends ConsumerWidget {
               : FutureBuilder<List<CatalogRecord>>(
                   future: Future.wait(<Future<CatalogRecord?>>[
                     for (final String id in ids)
-                      ref.read(catalogRepositoryProvider).byId(id),
+                      ref.read(catalogRepositoryProvider).recordById(id),
                   ]).then(
                     (List<CatalogRecord?> rows) => rows
                         .whereType<CatalogRecord>()
@@ -121,9 +120,13 @@ class _CompareTable extends StatelessWidget {
     ];
 
     final List<(String, Object? Function(CatalogDimensions))> present =
-        props.where(((_, Object? Function(CatalogDimensions) get) =>
-            records.any((CatalogRecord r) => get(r.dimensions) != null)))
-            .toList();
+        <(String, Object? Function(CatalogDimensions))>[];
+    for (final entry in props) {
+      final Object? Function(CatalogDimensions) get = entry.$2;
+      if (records.any((CatalogRecord r) => get(r.dimensions) != null)) {
+        present.add(entry);
+      }
+    }
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -165,19 +168,18 @@ class _CompareTable extends StatelessWidget {
                 )),
             ],
           ),
-          for (final (String label, Object? Function(CatalogDimensions) get)
-              in present)
+          for (final entry in present)
             DataRow(
               cells: <DataCell>[
-                DataCell(Text(label, style: AppTypography.projectMeta)),
+                DataCell(Text(entry.$1, style: AppTypography.projectMeta)),
                 for (final CatalogRecord record in records)
                   DataCell(Text(
-                    get(record.dimensions) == null
+                    entry.$2(record.dimensions) == null
                         ? CompareScreen._unknown
-                        : _value(label, get(record.dimensions)!),
+                        : _value(entry.$1, entry.$2(record.dimensions)!),
                     style: AppTypography.projectMeta.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: get(record.dimensions) == null
+                      color: entry.$2(record.dimensions) == null
                           ? AppColors.ink400
                           : AppColors.navy800,
                     ),

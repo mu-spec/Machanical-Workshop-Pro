@@ -20,7 +20,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../catalog/domain/catalog_import.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_record.dart';
 import 'identify_widgets.dart';
 

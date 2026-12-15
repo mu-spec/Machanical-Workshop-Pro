@@ -68,6 +68,6 @@ UnitResult<AngleUnit> parseAngleUnit(String raw) {
   return switch (symbol) {
     '°' || 'deg' || 'degrees' || 'd' => const UnitOk(AngleUnit.degree),
     'rad' || 'radian' || 'radians' => const UnitOk(AngleUnit.radian),
-    _ => const UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised angle unit: $raw'),
+    _ => UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised angle unit: $raw'),
   };
 }

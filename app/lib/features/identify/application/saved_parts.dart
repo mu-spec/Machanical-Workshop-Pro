@@ -13,14 +13,16 @@ library;
 
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../core/units/display_rounding.dart';
 import '../../../core/units/length.dart';
 import '../../../core/utils/id.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_record.dart';
-import '../../catalog/domain/catalog_import.dart';
 import '../../settings/domain/unit_system.dart';
 
 /// The catalogue bundle version the current app ships — stamped into every
@@ -76,6 +78,43 @@ class PartSnapshot {
         'dimensions': dimensions.toJson(),
         'catalogueVersion': catalogueVersion,
       };
+
+  /// One line of stored geometry for the saved-reference card: every
+  /// dimension the snapshot actually carries, nothing invented.
+  String get specSummary {
+    final CatalogDimensions d = dimensions;
+    final List<String> parts = <String>[];
+    void addMm(String label, double? metres) {
+      if (metres == null) return;
+      parts.add('$label ${formatDecimal(metres * 1000.0, decimals: 3)} mm');
+    }
+    void addDeg(String label, double? value) {
+      if (value == null) return;
+      parts.add('$label ${formatDecimal(value, decimals: 2)}°');
+    }
+    addMm('bore', d.boreM);
+    addMm('outer', d.outerM);
+    addMm('width', d.widthM);
+    addMm('cross-section', d.crossSectionM);
+    addMm('major dia', d.majorDiaM);
+    addMm('pitch', d.pitchM);
+    addMm('tapping drill', d.tappingDrillM);
+    addMm('top width', d.topWidthM);
+    addMm('section height', d.profileHeightM);
+    if (d.tpi != null) {
+      parts.add('TPI ${formatDecimal(d.tpi!, decimals: 2)}');
+    }
+    addDeg('thread angle', d.threadAngleDeg);
+    addDeg('groove angle', d.grooveAngleDeg);
+    if (d.lengthM != null) {
+      final String convention =
+          d.lengthConvention == null ? '' : ' (${d.lengthConvention})';
+      parts.add(
+          'length ${formatDecimal(d.lengthM! * 1000.0, decimals: 3)} mm$convention');
+    }
+    if (parts.isEmpty) return 'No dimensions stored in this snapshot.';
+    return parts.join(' · ');
+  }
 
   static PartSnapshot? tryParse(String jsonText) {
     try {

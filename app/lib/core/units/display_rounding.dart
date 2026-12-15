@@ -42,7 +42,7 @@ double roundHalfUp(double value, int decimals) {
 ///   * NaN at 2 → `NaN`       (caller maps this to an honest empty state)
 String formatDecimal(double value, {int decimals = 2, String decimalSeparator = '.'}) {
   if (value.isNaN) return 'NaN';
-  if (value.isInfinite) return value.isPositive ? '∞' : '-∞';
+  if (value.isInfinite) return value > 0 ? '∞' : '-∞';
   final double rounded = roundHalfUp(value, decimals);
   // toStringAsFixed can still emit `-0.0`; normalise before trimming.
   String fixed = rounded.toStringAsFixed(decimals);

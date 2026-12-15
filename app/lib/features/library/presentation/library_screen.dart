@@ -31,7 +31,9 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../catalog/domain/catalog_import.dart';
+import '../../../data/database/app_database.dart';
+import '../../../data/repositories/catalog_repository.dart';
+import '../../catalog/domain/catalog_record.dart';
 import '../application/saved_parts.dart';
 
 /// One Library category.
@@ -529,12 +531,13 @@ class _PartsCategoryBody extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  for (final MapEntry<String, int> e
+                  for (final MapEntry<PartFamily, int> e
                       in outcome.recordCounts.entries)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
-                        '${e.key[0].toUpperCase()}${e.key.substring(1)}: '
+                        '${e.key.storageValue[0].toUpperCase()}'
+                        '${e.key.storageValue.substring(1)}: '
                         '${e.value} record${e.value == 1 ? '' : 's'} '
                         'compiled',
                         style: AppTypography.projectMeta

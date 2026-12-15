@@ -94,7 +94,7 @@ UnitResult<MassUnit> parseMassUnit(String raw) {
     'g' || 'gs' || 'gram' || 'grams' => const UnitOk(MassUnit.gram),
     'lb' || 'lbs' || 'pound' || 'pounds' => const UnitOk(MassUnit.pound),
     'oz' || 'ounce' || 'ounces' => const UnitOk(MassUnit.ounce),
-    _ => const UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised mass unit: $raw'),
+    _ => UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised mass unit: $raw'),
   };
 }
 
@@ -164,7 +164,7 @@ UnitResult<ForceUnit> parseForceUnit(String raw) {
     'n' || 'newton' || 'newtons' => const UnitOk(ForceUnit.newton),
     'kn' || 'kilonewton' || 'kilonewtons' => const UnitOk(ForceUnit.kilonewton),
     'lbf' || 'pound-force' || 'pounds-force' => const UnitOk(ForceUnit.poundForce),
-    _ => const UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised force unit: $raw'),
+    _ => UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised force unit: $raw'),
   };
 }
 
@@ -249,6 +249,6 @@ UnitResult<PressureUnit> parsePressureUnit(String raw) {
     'mpa' || 'megapascal' || 'megapascals' => const UnitOk(PressureUnit.megapascal),
     'bar' || 'bars' => const UnitOk(PressureUnit.bar),
     'psi' || 'lbf/in2' => const UnitOk(PressureUnit.psi),
-    _ => const UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised pressure unit: $raw'),
+    _ => UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised pressure unit: $raw'),
   };
 }

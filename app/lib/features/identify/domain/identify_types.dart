@@ -187,10 +187,10 @@ String dimensionEvidence({
     if (stored == null) return '';
     final String cat = '${_mm(stored, decimals)} mm';
     if (entered == null) return '$label $cat';
-    final double delta = (entered - stored).abs() * 1000; // m → mm
+    final double delta = (entered - stored).abs();
     final String deltaText =
         delta < 0.0005 ? '' : ' (Δ ${_mm(delta, decimals)} mm)';
-    return '$label ${_mm(entered * 1000, decimals)} / $cat$deltaText';
+    return '$label ${_mm(entered, decimals)} / $cat$deltaText';
   }
 
   String? add(String value) => value.isEmpty ? null : value;

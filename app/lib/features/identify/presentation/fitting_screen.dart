@@ -19,7 +19,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/units/decimal_input.dart';
 import '../../../core/units/length.dart';
 import '../../../core/units/unit_result.dart';
-import '../../catalog/domain/catalog_import.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../settings/domain/unit_system.dart';
 import '../application/identify_controller.dart';
 import '../application/saved_parts.dart';

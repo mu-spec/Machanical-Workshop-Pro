@@ -427,7 +427,8 @@ class _SaveToProjectSheetState extends ConsumerState<_SaveToProjectSheet> {
                           style: AppTypography.projectMeta,
                         ),
                       )
-                    : ListView.shrinkWrap(
+                    : ListView(
+                        shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         children: <Widget>[
                           for (final Project p in projects)

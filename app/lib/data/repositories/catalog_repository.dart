@@ -16,12 +16,13 @@
 /// shows the real state (no candidates, explanation, retry).
 library;
 
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
-import '../features/catalog/domain/catalog_import.dart';
-import '../features/catalog/domain/catalog_record.dart';
-import '../features/identify/domain/candidate_source.dart';
-import 'app_database.dart';
+import '../../features/catalog/domain/catalog_import.dart';
+import '../../features/catalog/domain/catalog_record.dart';
+import '../../features/identify/domain/candidate_source.dart';
+import '../database/app_database.dart';
 
 /// Asset path of the bundled bundle.
 const String kCatalogueAssetPath = 'assets/catalogue/catalogue_v1.json';

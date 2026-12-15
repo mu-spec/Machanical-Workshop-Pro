@@ -321,7 +321,7 @@ CatalogRecord? _parseRecord(
       ));
     }
   } else {
-    issues.add(const CatalogIssue(
+    issues.add(CatalogIssue(
         path: '$path.family', message: 'required string'));
   }
 
@@ -335,14 +335,14 @@ CatalogRecord? _parseRecord(
         message: 'unknown status "$statusRaw"',
       ));
     } else if (status == VerificationStatus.fixture && !allowFixtures) {
-      issues.add(const CatalogIssue(
+      issues.add(CatalogIssue(
         path: '$path.verificationStatus',
         message: 'fixture records may not enter the production catalogue',
       ));
       status = null;
     }
   } else {
-    issues.add(const CatalogIssue(
+    issues.add(CatalogIssue(
         path: '$path.verificationStatus', message: 'required string'));
   }
 
@@ -493,7 +493,7 @@ CatalogDimensions _parseDimensions(
           ? conventionRaw.trim()
           : null;
   if (lengthM != null && lengthConvention == null) {
-    issues.add(const CatalogIssue(
+    issues.add(CatalogIssue(
       path: '$path.lengthConvention',
       message: 'required whenever lengthMm is present — a length with no '
           'published convention cannot be compared honestly',
@@ -509,7 +509,7 @@ CatalogDimensions _parseDimensions(
   }
 
   if (outerM != null && boreM != null && outerM <= boreM) {
-    issues.add(const CatalogIssue(
+    issues.add(CatalogIssue(
       path: '$path.outerMm',
       message: 'outer diameter must exceed the bore',
     ));

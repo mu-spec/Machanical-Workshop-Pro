@@ -567,14 +567,13 @@ class AppDatabase extends _$AppDatabase {
   /// Whether a catalogue record is already saved (duplicate guard for the
   /// save button's honest disabled state).
   Future<bool> isPartSaved(String partId) async {
-    final int count = await (selectOnly(savedParts)
-          ..addColumns(<Expression<Object>>[
-            savedParts.id.count(),
-          ])
+    final Expression<int> count = savedParts.id.count();
+    final int value = await (selectOnly(savedParts)
+          ..addColumns(<Expression<Object>>[count])
           ..where(savedParts.partId.equals(partId)))
-        .map((TypedResult row) => row.read(savedParts.id.count()) ?? 0)
+        .map((TypedResult row) => row.read(count) ?? 0)
         .getSingle();
-    return count > 0;
+    return value > 0;
   }
 
   /// Saved references for the Library, newest first, optional family filter
@@ -664,7 +663,7 @@ class AppDatabase extends _$AppDatabase {
     required DateTime now,
   }) {
     return into(projectParts).insert(
-      ProjectPartLinkCompanion.insert(
+      ProjectPartsCompanion.insert(
         projectId: projectId,
         savedPartId: savedPartId,
         createdAt: now,
@@ -688,29 +687,26 @@ class AppDatabase extends _$AppDatabase {
   /// Saved references attached to one project, joined against live links —
   /// orphaned links (restored file without their project) are invisible.
   Stream<List<SavedPartRow>> watchSavedPartsForProject(String projectId) {
-    final JoinedSelectStatement<ResultSet, SavedPartRow> query =
-        select(savedParts).join(<Join<ResultSet>>[
+    final query = select(savedParts).join(<Join>[
       innerJoin(
         projectParts,
         projectParts.savedPartId.equalsExp(savedParts.id) &
             projectParts.projectId.equals(projectId),
       ),
     ])
-          ..orderBy(<OrderingTerm>[
-            OrderingTerm.asc(savedParts.designation),
-          ]);
+      ..orderBy(<OrderingTerm>[
+        OrderingTerm.asc(savedParts.designation),
+      ]);
     return query
         .watch()
         .map((List<TypedResult> rows) =>
-            rows.map((TypedResult r) => r.read(savedParts)).toList())
-        .where((List<SavedPartRow> rows) => rows.isNotEmpty);
+            rows.map((TypedResult r) => r.readTable(savedParts)).toList());
   }
 
   /// Projects a saved reference is attached to (for "attached to" display and
   /// the remove-association list).
   Stream<List<ProjectRow>> watchProjectsForSavedPart(String savedPartId) {
-    final JoinedSelectStatement<ResultSet, ProjectRow> query =
-        select(projects).join(<Join<ResultSet>>[
+    final query = select(projects).join(<Join>[
       innerJoin(
         projectParts,
         projectParts.projectId.equalsExp(projects.id) &
@@ -718,12 +714,12 @@ class AppDatabase extends _$AppDatabase {
       ),
       innerJoin(savedParts, savedParts.id.equalsExp(projectParts.savedPartId)),
     ])
-          ..where(projects.deletedAt.isNull())
-          ..orderBy(<OrderingTerm>[OrderingTerm.asc(projects.name)]);
+      ..where(projects.deletedAt.isNull())
+      ..orderBy(<OrderingTerm>[OrderingTerm.asc(projects.name)]);
     return query
         .watch()
         .map((List<TypedResult> rows) =>
-            rows.map((TypedResult r) => r.read(projects)).toList());
+            rows.map((TypedResult r) => r.readTable(projects)).toList());
   }
 
   /// Every saved reference, including note and snapshot — read once for a
@@ -777,7 +773,7 @@ class AppDatabase extends _$AppDatabase {
     required List<ProjectsCompanion> projectRows,
     required AppSettingsCompanion? settings,
     List<SavedPartsCompanion>? savedPartRows,
-    List<ProjectPartLinkCompanion>? projectPartRows,
+    List<ProjectPartsCompanion>? projectPartRows,
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -801,7 +797,7 @@ class AppDatabase extends _$AppDatabase {
 
       if (projectPartRows != null) {
         await delete(projectParts).go();
-        for (final ProjectPartLinkCompanion l in projectPartRows) {
+        for (final ProjectPartsCompanion l in projectPartRows) {
           await into(projectParts).insert(l);
         }
       }

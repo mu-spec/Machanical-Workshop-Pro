@@ -31,6 +31,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../home/domain/project.dart';
 import '../../identify/application/saved_parts.dart';
+import '../../../data/database/app_database.dart';
 import '../application/project_actions.dart';
 import '../domain/project_name.dart';
 import 'projects_screen.dart' show DeleteProjectDialog;
@@ -441,7 +442,7 @@ class _ProjectPartsSection extends ConsumerWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const Icon(Icons.parts_outlined,
+                const Icon(Icons.extension_rounded,
                     size: 18, color: AppColors.blue700),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(

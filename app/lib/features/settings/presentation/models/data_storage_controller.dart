@@ -153,6 +153,13 @@ String rejectionTitle(BackupRejection rejection) {
     case BackupRejection.countMismatch:
     case BackupRejection.checksumMismatch:
       return 'This backup file is damaged or invalid';
+    case BackupRejection.duplicateSavedId:
+      return 'The backup lists the same saved reference twice';
+    case BackupRejection.duplicateAssociation:
+      return 'The backup lists the same project association twice';
+    case BackupRejection.invalidSavedPart:
+    case BackupRejection.invalidAssociation:
+      return 'A record in the backup is not valid';
   }
 }
 
@@ -193,6 +200,19 @@ String rejectionBody(BackupRejection rejection) {
     case BackupRejection.checksumMismatch:
       return 'The file’s integrity checksum does not match its contents, so it '
           'has been altered or corrupted. Your data has not been changed.';
+    case BackupRejection.duplicateSavedId:
+      return 'Two saved references in the backup share the same id, so the '
+          'backup cannot be restored reliably. Your data has not been changed.';
+    case BackupRejection.duplicateAssociation:
+      return 'Two project associations in the backup share the same pair, so '
+          'the backup cannot be restored reliably. Your data has not been '
+          'changed.';
+    case BackupRejection.invalidSavedPart:
+      return 'A saved reference in the backup is not valid. Your data has not '
+          'been changed.';
+    case BackupRejection.invalidAssociation:
+      return 'A project association in the backup is not valid. Your data has '
+          'not been changed.';
   }
 }
 

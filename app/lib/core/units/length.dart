@@ -161,7 +161,7 @@ UnitResult<LengthUnit> parseLengthUnit(String raw) {
     'm' || 'meter' || 'metre' => const UnitOk(LengthUnit.metre),
     'in' || 'inch' || 'inches' || '"' || '″' || 'in.' => const UnitOk(LengthUnit.inch),
     'thou' || 'mil' || 'mils' || '0.001in' => const UnitOk(LengthUnit.thou),
-    _ => const UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised unit: $raw'),
+    _ => UnitErr(UnitErrorCode.unknownUnit, detail: 'unrecognised unit: $raw'),
   };
 }
 

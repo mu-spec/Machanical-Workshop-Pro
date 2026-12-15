@@ -54,7 +54,7 @@ class _BundleSource implements CandidateSource {
     double? pitchM,
     double? topWidthM,
     double? toleranceM,
-    required int limit,
+    int? limit,
   }) async {
     final double tol = toleranceM ?? 0;
     bool band(double? value, double centre) =>
@@ -73,7 +73,7 @@ class _BundleSource implements CandidateSource {
       if (topWidthM != null && !band(d.topWidthM, topWidthM)) return false;
       return true;
     }).toList(growable: false);
-    return hits.take(limit).toList(growable: false);
+    return hits.take(limit ?? 500).toList(growable: false);
   }
 
   @override
@@ -87,11 +87,11 @@ class _BundleSource implements CandidateSource {
   @override
   Future<List<CatalogRecord>> familyRecords(
     String family, {
-    int limit = 500,
+    int? limit,
   }) async {
     return _records
         .where((CatalogRecord r) => r.family.storageValue == family)
-        .take(limit)
+        .take(limit ?? 500)
         .toList(growable: false);
   }
 }

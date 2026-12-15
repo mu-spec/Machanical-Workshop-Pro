@@ -34,7 +34,7 @@ import '../../../core/units/display_rounding.dart';
 import '../../../core/units/length.dart';
 import '../../../core/units/unit_result.dart';
 import '../../../core/units/validation.dart';
-import '../../catalog/domain/catalog_import.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../settings/domain/unit_system.dart';
 import '../application/identify_controller.dart';
 import '../application/saved_parts.dart';
@@ -77,7 +77,7 @@ class _BearingFinderScreenState extends ConsumerState<BearingFinderScreen> {
 
   bool _byDesignation = false;
 
-  final Map<String, String> _errors = <String, String>{};
+  Map<String, String> _errors = <String, String>{};
 
   @override
   void initState() {
@@ -115,8 +115,8 @@ class _BearingFinderScreenState extends ConsumerState<BearingFinderScreen> {
 
   // ── Validation (units layer only — no guessing) ───────────────────────────
 
-  ({Length? bore, Length? outer, Length? width, Length tolerance})
-      ? _validateDimensions() {
+  ({Length bore, Length outer, Length width, LengthTolerance tolerance})?
+      _validateDimensions() {
     final Map<String, String> errors = <String, String>{};
 
     Length? parse(String field, TextEditingController c, LengthUnit unit,

@@ -28,7 +28,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/database/app_database.dart';
-import '../../catalog/domain/catalog_import.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_record.dart';
 import '../application/saved_parts.dart';
 import '../domain/identify_types.dart';
@@ -576,8 +576,8 @@ class _DimensionsTable extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          for (final (String label, double? value, String unit) in rows)
-            if (value != null)
+          for (final entry in rows)
+            if (entry.$2 != null)
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
@@ -586,16 +586,17 @@ class _DimensionsTable extends StatelessWidget {
                 child: Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(label, style: AppTypography.projectMeta),
+                      child: Text(
+                          entry.$1, style: AppTypography.projectMeta),
                     ),
                     Text(
-                      '${_fmt(value, unit)}',
+                      '${_fmt(entry.$2!, entry.$3)}',
                       style: AppTypography.projectTitle.copyWith(fontSize: 15),
                     ),
                   ],
                 ),
               ),
-          if (rows.every(((_, double? v, String __)) => v == null))
+          if (rows.every((entry) => entry.$2 == null))
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Text('No dimensions compiled for this record.',

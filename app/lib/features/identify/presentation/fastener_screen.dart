@@ -26,7 +26,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/units/decimal_input.dart';
 import '../../../core/units/length.dart';
 import '../../../core/units/unit_result.dart';
-import '../../catalog/domain/catalog_import.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../settings/domain/unit_system.dart';
 import '../application/identify_controller.dart';
 import '../application/saved_parts.dart';
@@ -48,7 +48,7 @@ class _FastenerScreenState extends ConsumerState<FastenerScreen> {
   LengthUnit _diameterUnit = LengthUnit.millimetre;
   bool _pitchIsTpi = false;
   String _standard = 'all'; // all | metric-coarse | metric-fine | unc | unf
-  final Map<String, String> _errors = <String, String>{};
+  Map<String, String> _errors = <String, String>{};
 
   @override
   void initState() {
@@ -95,15 +95,18 @@ class _FastenerScreenState extends ConsumerState<FastenerScreen> {
     }
 
     setState(() => _errors = errors);
-    if (errors.isNotEmpty) return;
+    if (errors.isNotEmpty || dia == null || pitchRaw == null) return;
 
-    final double? majorM = Length.inUnit(dia!, _diameterUnit).metres;
+    final double? majorM = Length.inUnit(dia, _diameterUnit).metres;
     final double? pitchM = _pitchIsTpi
-        ? (pitchRaw! > 0 ? 0.0254 / pitchRaw : null)
-        : Length.millimetres(pitchRaw!).metres;
+        ? (pitchRaw > 0 ? 0.0254 / pitchRaw : null)
+        : Length.millimetres(pitchRaw).metres;
+    // tpi is the matcher's display input in the TPI branch; in the metric
+    // branch it is never read (the matcher re-derives it from pitchM), so
+    // the formula here stays a true conversion just in case.
     final double? tpi = _pitchIsTpi
         ? pitchRaw
-        : (pitchRaw! > 0 ? 0.0254 / pitchRaw : null);
+        : (pitchRaw > 0 ? 25.4 / pitchRaw : null);
 
     if (majorM == null || pitchM == null) return;
 

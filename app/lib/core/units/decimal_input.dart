@@ -65,7 +65,7 @@ UnitResult<double> parseDecimal(String raw, {String? localeDecimalSeparator}) {
   if (value == null) {
     return UnitErr(UnitErrorCode.notANumber, detail: 'cannot read "$raw"');
   }
-  if (value.isNaN || value.isInfinite()) {
+  if (value.isNaN || value.isInfinite) {
     return const UnitErr(UnitErrorCode.notFinite,
         detail: 'parsed a non-finite value');
   }

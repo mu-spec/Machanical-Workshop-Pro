@@ -29,7 +29,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/repositories/catalog_repository.dart';
-import '../../catalog/domain/catalog_import.dart';
 import '../application/identify_controller.dart';
 import '../domain/bearing_matcher.dart';
 import '../domain/belt_matcher.dart';

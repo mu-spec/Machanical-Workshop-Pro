@@ -540,12 +540,12 @@ class BackupRepository {
                 updatedAt: Value<DateTime>(s.updatedAt),
               ),
           ];
-    final List<ProjectPartLinkCompanion>? linkRows =
+    final List<ProjectPartsCompanion>? linkRows =
         backup.projectParts == null
             ? null
-            : <ProjectPartLinkCompanion>[
+            : <ProjectPartsCompanion>[
                 for (final BackupProjectPart a in backup.projectParts!)
-                  ProjectPartLinkCompanion(
+                  ProjectPartsCompanion(
                     savedPartId: Value<String>(a.savedPartId),
                     projectId: Value<String>(a.projectId),
                     createdAt: Value<DateTime>(a.createdAt),
