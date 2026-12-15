@@ -28,6 +28,8 @@ import 'package:mwp_workshop/core/theme/app_typography.dart';
 import 'package:mwp_workshop/features/shell/presentation/app_bottom_nav.dart';
 import 'package:mwp_workshop/features/shell/presentation/app_shell.dart';
 import 'package:mwp_workshop/features/tools/domain/tool_module.dart';
+import 'package:mwp_workshop/features/tools/presentation/calculators/calculator_library_screen.dart';
+import 'package:mwp_workshop/features/tools/presentation/materials/materials_library_screen.dart';
 import 'package:mwp_workshop/features/tools/presentation/tool_module_screen.dart';
 import 'package:mwp_workshop/features/tools/presentation/tools_layout_metrics.dart';
 import 'package:mwp_workshop/features/tools/presentation/tools_screen.dart';
@@ -641,7 +643,34 @@ void main() {
         await tester.tap(_tile(module.id));
         await tester.pumpAndSettle();
 
-        // The shared component, carrying THIS module's data.
+        // Phase 03: Calculators and Materials open their real libraries —
+        // they are working systems now, not placeholder shells. The other
+        // four still open the shared component, carrying THIS module's data.
+        if (module.id == 'calculators' || module.id == 'materials') {
+          final Finder screen = module.id == 'calculators'
+              ? find.byType(CalculatorLibraryScreen)
+              : find.byType(MaterialsLibraryScreen);
+          expect(screen, findsOneWidget);
+          expect(find.text(module.name), findsOneWidget);
+
+          // Back navigation is a real control, not decoration.
+          expect(
+            find.byKey(
+              Key(
+                module.id == 'calculators'
+                    ? 'calculator-library-back'
+                    : 'materials-library-back',
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            _screenCopy(tester).toLowerCase(),
+            isNot(contains('rights')),
+          );
+          return;
+        }
+
         final Finder screen = find.byType(ToolModuleScreen);
         expect(screen, findsOneWidget);
         expect(tester.widget<ToolModuleScreen>(screen).module.id, module.id);
@@ -672,15 +701,16 @@ void main() {
         (WidgetTester tester) async {
       await _pumpApp(tester, width: 390, height: 1100);
 
-      // App bar arrow.
+      // App bar arrow — Phase 03: Calculators opens its own library, whose
+      // back control must return to the dashboard just the same.
       await tester.tap(_tile('calculators'));
       await tester.pumpAndSettle();
-      expect(find.byType(ToolModuleScreen), findsOneWidget);
+      expect(find.byType(CalculatorLibraryScreen), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('tool-module-back')));
+      await tester.tap(find.byKey(const Key('calculator-library-back')));
       await tester.pumpAndSettle();
       expect(find.byType(ToolsScreen), findsOneWidget);
-      expect(find.byType(ToolModuleScreen), findsNothing);
+      expect(find.byType(CalculatorLibraryScreen), findsNothing);
 
       // Inline button, on a different module.
       await tester.tap(_tile('viewer3d'));

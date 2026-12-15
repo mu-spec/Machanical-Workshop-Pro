@@ -41,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +90,23 @@ class AppDatabase extends _$AppDatabase {
             await m.createIndex(idxPartSpecsFamilySubtype);
             await m.createIndex(idxSavedPartsPart);
             await m.createIndex(idxSavedPartsDesignation);
+          }
+          if (from < 4) {
+            // 3 -> 4 adds the Phase 03 user-data tables: calculation history,
+            // calculator presets, user custom formulas and material links.
+            // Purely additive — four `CREATE TABLE IF NOT EXISTS` and three
+            // `CREATE INDEX IF NOT EXISTS`. Nothing existing is recreated,
+            // copied or altered, and no row of any kind is seeded (same rule
+            // as settings and catalogue state: the first write is the user's
+            // own action, not a version stamp).
+            await m.createTable(calculationHistory);
+            await m.createTable(calcPresets);
+            await m.createTable(customFormulas);
+            await m.createTable(materialLinks);
+
+            await m.createIndex(idxCalcHistoryCalculator);
+            await m.createIndex(idxCalcPresetsCalculator);
+            await m.createIndex(idxMaterialLinksMaterial);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -650,6 +667,12 @@ class AppDatabase extends _$AppDatabase {
       await (delete(projectParts)
             ..where(($ProjectPartsTable t) => t.savedPartId.equals(id)))
           .go();
+      // Phase 03: material links pointing at this part go with it — a link to
+      // a record that no longer exists would render as a broken row.
+      await (delete(materialLinks)
+            ..where(($MaterialLinksTable t) =>
+                t.kind.equals('part') & t.refId.equals(id)))
+          .go();
       await (delete(savedParts)..where(($SavedPartsTable t) => t.id.equals(id)))
           .go();
     });
@@ -769,11 +792,20 @@ class AppDatabase extends _$AppDatabase {
   /// old files. A v2 backup passes real lists (possibly empty) and those
   /// sections are replaced wholesale. The catalogue tables are never restored:
   /// they are reproducible from the bundled assets, not user data.
+  ///
+  /// **Phase 03 additions:** the four calculation/material sections follow the
+  /// same null rule — `null` means the backup predates them and the user's
+  /// current history, presets, formulas and links stay untouched; a v3 backup
+  /// passes real lists (possibly empty) and those sections replace wholesale.
   Future<void> replaceAllForRestore({
     required List<ProjectsCompanion> projectRows,
     required AppSettingsCompanion? settings,
     List<SavedPartsCompanion>? savedPartRows,
     List<ProjectPartsCompanion>? projectPartRows,
+    List<CalculationHistoryCompanion>? calculationRows,
+    List<CalcPresetsCompanion>? presetRows,
+    List<CustomFormulasCompanion>? formulaRows,
+    List<MaterialLinksCompanion>? materialLinkRows,
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -801,7 +833,258 @@ class AppDatabase extends _$AppDatabase {
           await into(projectParts).insert(l);
         }
       }
+
+      if (calculationRows != null) {
+        await delete(calculationHistory).go();
+        for (final CalculationHistoryCompanion r in calculationRows) {
+          await into(calculationHistory).insert(r);
+        }
+      }
+
+      if (presetRows != null) {
+        await delete(calcPresets).go();
+        for (final CalcPresetsCompanion r in presetRows) {
+          await into(calcPresets).insert(r);
+        }
+      }
+
+      if (formulaRows != null) {
+        await delete(customFormulas).go();
+        for (final CustomFormulasCompanion r in formulaRows) {
+          await into(customFormulas).insert(r);
+        }
+      }
+
+      if (materialLinkRows != null) {
+        await delete(materialLinks).go();
+        for (final MaterialLinksCompanion r in materialLinkRows) {
+          await into(materialLinks).insert(r);
+        }
+      }
+
+      // Projects were replaced wholesale: any history row exported to a
+      // project that is not in the restored set loses its link rather than
+      // pointing at a record that does not exist. The row itself — inputs,
+      // results, formula version — is kept; only the project reference goes.
+      // No DateTime is touched, so a statement (not the drift DSL) is safe.
+      await customStatement(
+        'UPDATE calculation_history SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
     });
+  }
+
+  // ── Phase 03: calculation history ───────────────────────────────────────
+
+  /// History, newest first. [calculatorId] null = every calculator.
+  Stream<List<CalculationHistoryRow>> watchCalculationHistory({
+    String? calculatorId,
+    int limit = 200,
+  }) {
+    final SelectStatement<$CalculationHistoryTable, CalculationHistoryRow>
+        query = select(calculationHistory)
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+          ])
+          ..limit(limit);
+    if (calculatorId != null) {
+      query.where(($CalculationHistoryTable t) =>
+          t.calculatorId.equals(calculatorId));
+    }
+    return query.watch();
+  }
+
+  /// One history row by id — used when reopening a saved result.
+  Future<CalculationHistoryRow?> getCalculationById(String id) {
+    return (select(calculationHistory)
+          ..where(($CalculationHistoryTable t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<void> insertCalculation(CalculationHistoryCompanion row) =>
+      into(calculationHistory).insert(row);
+
+  Future<void> deleteCalculation(String id) async {
+    await (delete(calculationHistory)
+          ..where(($CalculationHistoryTable t) => t.id.equals(id)))
+        .go();
+  }
+
+  /// Removes every history row that exported to [projectId] when that project
+  /// is hard-deleted by a restore. Soft delete keeps rows (the project may be
+  /// undeleted in a later phase), so this is only called from restore.
+  Future<void> detachCalculationsFromProject(String projectId) async {
+    await (update(calculationHistory)
+          ..where(($CalculationHistoryTable t) =>
+              t.projectId.equals(projectId)))
+        .write(const CalculationHistoryCompanion(projectId: Value(null)));
+  }
+
+  // ── Phase 03: calculator presets ────────────────────────────────────────
+
+  Stream<List<CalcPresetRow>> watchPresetsForCalculator(String calculatorId) {
+    return (select(calcPresets)
+          ..where(($CalcPresetsTable t) =>
+              t.calculatorId.equals(calculatorId))
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.name, mode: OrderingMode.asc),
+          ]))
+        .watch();
+  }
+
+  Future<void> insertPreset(CalcPresetsCompanion row) =>
+      into(calcPresets).insert(row);
+
+  Future<void> updatePreset({
+    required String id,
+    required String name,
+    required String inputsJson,
+    required String selectsJson,
+    required DateTime now,
+  }) async {
+    await (update(calcPresets)
+          ..where(($CalcPresetsTable t) => t.id.equals(id)))
+        .write(CalcPresetsCompanion(
+      name: Value(name),
+      inputsJson: Value(inputsJson),
+      selectsJson: Value(selectsJson),
+      updatedAt: Value(now),
+    ));
+  }
+
+  Future<void> deletePreset(String id) async {
+    await (delete(calcPresets)..where(($CalcPresetsTable t) => t.id.equals(id)))
+        .go();
+  }
+
+  // ── Phase 03: custom formulas ───────────────────────────────────────────
+
+  Stream<List<CustomFormulaRow>> watchCustomFormulas() {
+    return (select(customFormulas)
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.name, mode: OrderingMode.asc),
+          ]))
+        .watch();
+  }
+
+  Future<void> insertCustomFormula(CustomFormulasCompanion row) =>
+      into(customFormulas).insert(row);
+
+  Future<void> updateCustomFormula({
+    required String id,
+    required String name,
+    required String expression,
+    required String variablesJson,
+    required String outputLabel,
+    required String outputUnit,
+    required DateTime now,
+  }) async {
+    await (update(customFormulas)
+          ..where(($CustomFormulasTable t) => t.id.equals(id)))
+        .write(CustomFormulasCompanion(
+      name: Value(name),
+      expression: Value(expression),
+      variablesJson: Value(variablesJson),
+      outputLabel: Value(outputLabel),
+      outputUnit: Value(outputUnit),
+      updatedAt: Value(now),
+    ));
+  }
+
+  Future<void> deleteCustomFormula(String id) async {
+    await (delete(customFormulas)
+          ..where(($CustomFormulasTable t) => t.id.equals(id)))
+        .go();
+  }
+
+  // ── Phase 03: material links ────────────────────────────────────────────
+
+  /// Links for one material, newest first.
+  Stream<List<MaterialLinkRow>> watchLinksForMaterial(String materialId) {
+    return (select(materialLinks)
+          ..where(($MaterialLinksTable t) =>
+              t.materialId.equals(materialId))
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+          ]))
+        .watch();
+  }
+
+  /// All links pointing at one saved part or project (for cleanup and lists).
+  Stream<List<MaterialLinkRow>> watchLinksForRef({
+    required String kind,
+    required String refId,
+  }) {
+    return (select(materialLinks)
+          ..where(($MaterialLinksTable t) =>
+              t.kind.equals(kind) & t.refId.equals(refId)))
+        .watch();
+  }
+
+  /// Ids of materials linked to a given ref — used by list rows to show a
+  /// "linked" affordance without a join per row.
+  Future<List<String>> materialIdsLinkedTo({
+    required String kind,
+    required String refId,
+  }) async {
+    final List<MaterialLinkRow> rows = await (select(materialLinks)
+          ..where(($MaterialLinksTable t) =>
+              t.kind.equals(kind) & t.refId.equals(refId)))
+        .get();
+    return rows.map((MaterialLinkRow r) => r.materialId).toList();
+  }
+
+  Future<void> insertMaterialLink(MaterialLinksCompanion row) =>
+      into(materialLinks).insert(row);
+
+  Future<void> deleteMaterialLink({
+    required String materialId,
+    required String kind,
+    required String refId,
+  }) async {
+    await (delete(materialLinks)
+          ..where(($MaterialLinksTable t) =>
+              t.materialId.equals(materialId) &
+              t.kind.equals(kind) &
+              t.refId.equals(refId)))
+        .go();
+  }
+
+  // ── Phase 03: backup readers ────────────────────────────────────────────
+
+  Future<List<CalculationHistoryRow>> readAllCalculationsForBackup() {
+    return (select(calculationHistory)
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<CalcPresetRow>> readAllPresetsForBackup() {
+    return (select(calcPresets)
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<CustomFormulaRow>> readAllCustomFormulasForBackup() {
+    return (select(customFormulas)
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<MaterialLinkRow>> readAllMaterialLinksForBackup() {
+    return (select(materialLinks)
+          ..orderBy(<OrderingTerm>[
+            (t) => OrderingTerm(expression: t.materialId, mode: OrderingMode.asc),
+            (t) => OrderingTerm(expression: t.kind, mode: OrderingMode.asc),
+            (t) => OrderingTerm(expression: t.refId, mode: OrderingMode.asc),
+          ]))
+        .get();
   }
 }
 

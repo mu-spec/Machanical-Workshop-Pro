@@ -241,8 +241,9 @@ void main() {
     });
 
     test('a newer format version is refused, not guessed at', () {
-      // This build writes v2 and accepts v1; v3 from the future is refused.
-      final Map<String, Object?> doc = _doc()..['formatVersion'] = 3;
+      // This build writes v3 and accepts v1/v2; v4 from the future is
+      // refused rather than half-read.
+      final Map<String, Object?> doc = _doc()..['formatVersion'] = 4;
       expect(
         () => BackupFormat.parse(_bytes(doc)),
         rejects(BackupRejection.unsupportedFormatVersion),
@@ -258,9 +259,9 @@ void main() {
     });
 
     test('a newer schema version is refused', () {
-      // v2 files record schema 3; a schema this build does not have is refused
-      // rather than half-restored.
-      final Map<String, Object?> doc = _doc()..['schemaVersion'] = 4;
+      // v3 files record schema 4; a schema this build does not have is
+      // refused rather than half-restored.
+      final Map<String, Object?> doc = _doc()..['schemaVersion'] = 5;
       expect(
         () => BackupFormat.parse(_bytes(doc)),
         rejects(BackupRejection.unsupportedSchemaVersion),

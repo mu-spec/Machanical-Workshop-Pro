@@ -370,3 +370,49 @@ final AutoDisposeStreamProviderFamily<List<ProjectRow>, String>
       ref.watch(appDatabaseProvider).watchProjectsForSavedPart(savedPartId),
   name: 'projectsForSavedPart',
 );
+
+// ── Phase 03: calculators, presets, custom formulas, material links ────────
+//
+// Streams over the Phase 03 tables. The screens watch these and write
+// through the DAO on `appDatabaseProvider` — there is no second repository
+// layer for four tables whose every access is a single query.
+
+/// Calculation history for one calculator, newest first. The family key is
+/// the registry id (`c01-gear-ratio`); rows may dangle if a calculator is
+/// retired and then show an honest "no longer available".
+final AutoDisposeStreamProviderFamily<List<CalculationHistoryRow>, String>
+    calculationHistoryProvider =
+        StreamProvider.autoDispose.family<List<CalculationHistoryRow>, String>(
+  (Ref ref, String calculatorId) => ref
+      .watch(appDatabaseProvider)
+      .watchCalculationHistory(calculatorId: calculatorId),
+  name: 'calculationHistory',
+);
+
+/// Saved presets (reusable input sets) for one calculator.
+final AutoDisposeStreamProviderFamily<List<CalcPresetRow>, String>
+    presetsProvider =
+        StreamProvider.autoDispose.family<List<CalcPresetRow>, String>(
+  (Ref ref, String calculatorId) =>
+      ref.watch(appDatabaseProvider).watchPresetsForCalculator(calculatorId),
+  name: 'presets',
+);
+
+/// The user's custom formula library. Expressions are parsed by the
+/// sandboxed arithmetic evaluator in `custom_formula.dart` — validated and
+/// evaluated, never executed as code.
+final AutoDisposeStreamProvider<List<CustomFormulaRow>> customFormulasProvider =
+    StreamProvider.autoDispose<List<CustomFormulaRow>>(
+  (Ref ref) => ref.watch(appDatabaseProvider).watchCustomFormulas(),
+  name: 'customFormulas',
+);
+
+/// Links attaching one shipped material record to stock (a saved reference)
+/// or a project. Shipped records are code, not rows — hence materialId.
+final AutoDisposeStreamProviderFamily<List<MaterialLinkRow>, String>
+    materialLinksProvider =
+        StreamProvider.autoDispose.family<List<MaterialLinkRow>, String>(
+  (Ref ref, String materialId) =>
+      ref.watch(appDatabaseProvider).watchLinksForMaterial(materialId),
+  name: 'materialLinks',
+);

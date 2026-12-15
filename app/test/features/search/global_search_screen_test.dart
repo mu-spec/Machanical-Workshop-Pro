@@ -28,6 +28,7 @@ import 'package:mwp_workshop/features/search/presentation/global_search_screen.d
 import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 import 'package:mwp_workshop/features/settings/presentation/data_storage_screen.dart';
 import 'package:mwp_workshop/features/settings/presentation/settings_screen.dart';
+import 'package:mwp_workshop/features/tools/presentation/calculators/calculator_library_screen.dart';
 import 'package:mwp_workshop/features/tools/presentation/tool_module_screen.dart';
 
 class _MemoryProjectRepo implements ProjectRepository {
@@ -253,9 +254,14 @@ void main() {
         tester,
         initialLocation: '${AppRoutes.search}?q=calculator',
       );
+      // Phase 03: the Calculators module opens its real library — the
+      // placeholder shell is no longer behind this result. The registry
+      // entries precede the module row, so scroll it into view first.
+      await tester.ensureVisible(find.text('Calculators'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Calculators'));
       await tester.pumpAndSettle();
-      expect(find.byType(ToolModuleScreen), findsOneWidget);
+      expect(find.byType(CalculatorLibraryScreen), findsOneWidget);
     });
 
     testWidgets('a destination result opens the destination', (tester) async {

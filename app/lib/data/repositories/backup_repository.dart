@@ -50,6 +50,11 @@ class BackupSummary {
     required this.bytes,
     this.savedPartCount = 0,
     this.savedPartsSectionPresent = true,
+    this.calculationCount = 0,
+    this.presetCount = 0,
+    this.formulaCount = 0,
+    this.materialLinkCount = 0,
+    this.phase03SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -65,6 +70,16 @@ class BackupSummary {
   /// False for a v1 file — restoring it leaves the current favourites alone
   /// rather than replacing them with nothing.
   final bool savedPartsSectionPresent;
+
+  /// Phase 03 sections (0 for v1/v2 files).
+  final int calculationCount;
+  final int presetCount;
+  final int formulaCount;
+  final int materialLinkCount;
+
+  /// False for a v1/v2 file — restoring it leaves the current calculation
+  /// history, presets, formulas and material links untouched.
+  final bool phase03SectionPresent;
 }
 
 /// A rejected operation.
@@ -127,6 +142,11 @@ class RestoreOutcome {
     this.restoredSavedParts = 0,
     this.restoredAssociations = 0,
     this.savedPartsSectionPresent = true,
+    this.restoredCalculations = 0,
+    this.restoredPresets = 0,
+    this.restoredFormulas = 0,
+    this.restoredMaterialLinks = 0,
+    this.phase03SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -140,6 +160,15 @@ class RestoreOutcome {
   final int restoredSavedParts;
   final int restoredAssociations;
   final bool savedPartsSectionPresent;
+
+  /// Phase 03 sections written from the file. 0 with
+  /// [phase03SectionPresent] false means a v1/v2 file: the user's current
+  /// history, presets, formulas and links were preserved untouched.
+  final int restoredCalculations;
+  final int restoredPresets;
+  final int restoredFormulas;
+  final int restoredMaterialLinks;
+  final bool phase03SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -196,11 +225,19 @@ class BackupRepository {
     final AppSettingsRow? settings;
     final List<SavedPartRow> saved;
     final List<ProjectPartLinkRow> links;
+    final List<CalculationHistoryRow> calculations;
+    final List<CalcPresetRow> presets;
+    final List<CustomFormulaRow> formulas;
+    final List<MaterialLinkRow> materialLinks;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
       saved = await _db.readAllSavedPartsForBackup();
       links = await _db.readAllProjectPartsForBackup();
+      calculations = await _db.readAllCalculationsForBackup();
+      presets = await _db.readAllPresetsForBackup();
+      formulas = await _db.readAllCustomFormulasForBackup();
+      materialLinks = await _db.readAllMaterialLinksForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -253,6 +290,55 @@ class BackupRepository {
             createdAt: l.createdAt,
           ),
       ],
+      calculationHistory: <BackupCalculation>[
+        for (final CalculationHistoryRow c in calculations)
+          BackupCalculation(
+            id: c.id,
+            calculatorId: c.calculatorId,
+            title: c.title,
+            formulaVersion: c.formulaVersion,
+            inputsJson: c.inputsJson,
+            selectsJson: c.selectsJson,
+            outputsJson: c.outputsJson,
+            projectId: c.projectId,
+            createdAt: c.createdAt,
+          ),
+      ],
+      calcPresets: <BackupPreset>[
+        for (final CalcPresetRow pr in presets)
+          BackupPreset(
+            id: pr.id,
+            calculatorId: pr.calculatorId,
+            name: pr.name,
+            inputsJson: pr.inputsJson,
+            selectsJson: pr.selectsJson,
+            createdAt: pr.createdAt,
+            updatedAt: pr.updatedAt,
+          ),
+      ],
+      customFormulas: <BackupCustomFormula>[
+        for (final CustomFormulaRow f in formulas)
+          BackupCustomFormula(
+            id: f.id,
+            name: f.name,
+            expression: f.expression,
+            variablesJson: f.variablesJson,
+            outputLabel: f.outputLabel,
+            outputUnit: f.outputUnit,
+            createdAt: f.createdAt,
+            updatedAt: f.updatedAt,
+          ),
+      ],
+      materialLinks: <BackupMaterialLink>[
+        for (final MaterialLinkRow l in materialLinks)
+          BackupMaterialLink(
+            materialId: l.materialId,
+            kind: l.kind,
+            refId: l.refId,
+            note: l.note,
+            createdAt: l.createdAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -272,6 +358,11 @@ class BackupRepository {
         bytes: bytes.length,
         savedPartCount: saved.length,
         savedPartsSectionPresent: true,
+        calculationCount: calculations.length,
+        presetCount: presets.length,
+        formulaCount: formulas.length,
+        materialLinkCount: materialLinks.length,
+        phase03SectionPresent: true,
       ),
     );
   }
@@ -341,6 +432,11 @@ class BackupRepository {
       bytes: byteLength,
       savedPartCount: parsed.savedPartCount,
       savedPartsSectionPresent: parsed.savedParts != null,
+      calculationCount: parsed.calculationCount,
+      presetCount: parsed.calcPresets?.length ?? 0,
+      formulaCount: parsed.customFormulas?.length ?? 0,
+      materialLinkCount: parsed.materialLinks?.length ?? 0,
+      phase03SectionPresent: parsed.calculationHistory != null,
     );
   }
 
@@ -552,12 +648,80 @@ class BackupRepository {
                   ),
               ];
 
+    // Phase 03 sections: null only for a v1/v2 file — then history, presets,
+    // formulas and links are left untouched (never silently discarded). A v3
+    // file replaces wholesale, in the same transaction as everything else.
+    final List<CalculationHistoryCompanion>? calculationRows =
+        backup.calculationHistory == null
+            ? null
+            : <CalculationHistoryCompanion>[
+                for (final BackupCalculation c in backup.calculationHistory!)
+                  CalculationHistoryCompanion(
+                    id: Value<String>(c.id),
+                    calculatorId: Value<String>(c.calculatorId),
+                    title: Value<String>(c.title),
+                    formulaVersion: Value<String>(c.formulaVersion),
+                    inputsJson: Value<String>(c.inputsJson),
+                    selectsJson: Value<String>(c.selectsJson),
+                    outputsJson: Value<String>(c.outputsJson),
+                    projectId: Value<String?>(c.projectId),
+                    createdAt: Value<DateTime>(c.createdAt),
+                  ),
+              ];
+    final List<CalcPresetsCompanion>? presetRows = backup.calcPresets == null
+        ? null
+        : <CalcPresetsCompanion>[
+            for (final BackupPreset pr in backup.calcPresets!)
+              CalcPresetsCompanion(
+                id: Value<String>(pr.id),
+                calculatorId: Value<String>(pr.calculatorId),
+                name: Value<String>(pr.name),
+                inputsJson: Value<String>(pr.inputsJson),
+                selectsJson: Value<String>(pr.selectsJson),
+                createdAt: Value<DateTime>(pr.createdAt),
+                updatedAt: Value<DateTime>(pr.updatedAt),
+              ),
+          ];
+    final List<CustomFormulasCompanion>? formulaRows =
+        backup.customFormulas == null
+            ? null
+            : <CustomFormulasCompanion>[
+                for (final BackupCustomFormula f in backup.customFormulas!)
+                  CustomFormulasCompanion(
+                    id: Value<String>(f.id),
+                    name: Value<String>(f.name),
+                    expression: Value<String>(f.expression),
+                    variablesJson: Value<String>(f.variablesJson),
+                    outputLabel: Value<String>(f.outputLabel),
+                    outputUnit: Value<String>(f.outputUnit),
+                    createdAt: Value<DateTime>(f.createdAt),
+                    updatedAt: Value<DateTime>(f.updatedAt),
+                  ),
+              ];
+    final List<MaterialLinksCompanion>? materialLinkRows =
+        backup.materialLinks == null
+            ? null
+            : <MaterialLinksCompanion>[
+                for (final BackupMaterialLink l in backup.materialLinks!)
+                  MaterialLinksCompanion(
+                    materialId: Value<String>(l.materialId),
+                    kind: Value<String>(l.kind),
+                    refId: Value<String>(l.refId),
+                    note: Value<String?>(l.note),
+                    createdAt: Value<DateTime>(l.createdAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
         settings: settings,
         savedPartRows: savedRows,
         projectPartRows: linkRows,
+        calculationRows: calculationRows,
+        presetRows: presetRows,
+        formulaRows: formulaRows,
+        materialLinkRows: materialLinkRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -580,6 +744,11 @@ class BackupRepository {
       restoredSavedParts: backup.savedParts?.length ?? 0,
       restoredAssociations: backup.projectParts?.length ?? 0,
       savedPartsSectionPresent: backup.savedParts != null,
+      restoredCalculations: backup.calculationHistory?.length ?? 0,
+      restoredPresets: backup.calcPresets?.length ?? 0,
+      restoredFormulas: backup.customFormulas?.length ?? 0,
+      restoredMaterialLinks: backup.materialLinks?.length ?? 0,
+      phase03SectionPresent: backup.calculationHistory != null,
     );
   }
 }

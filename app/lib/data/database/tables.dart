@@ -399,3 +399,139 @@ class ProjectParts extends Table {
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{projectId, savedPartId};
 }
+
+// ── Phase 03: calculations, presets, custom formulas, material links ────────
+//
+// Same rules as the Phase 02 group above: additive, no SQL foreign keys,
+// restore decides what survives. Everything here is user data — a calculation
+// the user kept, a preset they named, a formula they wrote, a material they
+// linked. None of it is reproducible from bundled assets, so all of it rides
+// in backup sections.
+
+/// One saved calculation result — the history row that lets a result reopen
+/// with its original inputs, formula version and units.
+///
+/// `inputsJson` stores the **entered** strings and unit symbols verbatim
+/// (never re-derived canonical values), so reopening shows exactly what the
+/// user typed. `outputsJson` stores the canonical SI results plus the display
+/// unit chosen per output. `formulaVersion` pins the calculator version that
+/// produced the numbers: if the registry later ships a corrected formula, an
+/// old history row is distinguishable from a fresh one instead of silently
+/// reinterpreting old numbers.
+@TableIndex(name: 'idx_calc_history_calculator', columns: {#calculatorId})
+@DataClassName('CalculationHistoryRow')
+class CalculationHistory extends Table {
+  TextColumn get id => text()();
+
+  /// Registry id (e.g. `c01-gear-ratio`) — may dangle if a calculator is ever
+  /// retired; the history row then shows an honest "no longer available"
+  /// rather than vanishing.
+  TextColumn get calculatorId => text()();
+
+  /// Title at save time, for the list without a registry lookup.
+  TextColumn get title => text().withLength(min: 1, max: 120)();
+
+  /// Calculator formula version that produced this result.
+  TextColumn get formulaVersion => text().withLength(min: 1, max: 20)();
+
+  /// JSON object: `{ "<key>": { "value": "<entered>", "unit": "<symbol>" } }`.
+  TextColumn get inputsJson => text()();
+
+  /// JSON object: `{ "<selectKey>": "<chosen option>" }`.
+  TextColumn get selectsJson => text()();
+
+  /// JSON object: `{ "<outputKey>": { "value": <canonical double>,
+  /// "unit": "<display symbol>" } }`.
+  TextColumn get outputsJson => text()();
+
+  /// Set when the user exported/saved this calculation to a project. FK-free
+  /// like every other reference here.
+  TextColumn get projectId => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// A named preset for one calculator — inputs and selects, no results.
+@TableIndex(name: 'idx_calc_presets_calculator', columns: {#calculatorId})
+@DataClassName('CalcPresetRow')
+class CalcPresets extends Table {
+  TextColumn get id => text()();
+  TextColumn get calculatorId => text()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+
+  /// Same shape as [CalculationHistory.inputsJson].
+  TextColumn get inputsJson => text()();
+  TextColumn get selectsJson => text()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// A user-written custom formula — sandboxed arithmetic, never code.
+///
+/// `expression` is evaluated by the restricted parser in
+/// `features/tools/domain/formula/`: numbers, declared variables, `+ - * / ^`,
+/// parentheses and a fixed function whitelist. There is no statement
+/// separator, no assignment, no property access and no way to name a function,
+/// so nothing stored here can execute arbitrary code no matter what the user
+/// (or a restored file) puts in the column.
+@DataClassName('CustomFormulaRow')
+class CustomFormulas extends Table {
+  TextColumn get id => text()();
+
+  /// User-created label — how the formula is listed and searched.
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+
+  /// The arithmetic expression, bounded like the parser's own input limit.
+  TextColumn get expression => text().withLength(min: 1, max: 500)();
+
+  /// JSON array of variable declarations:
+  /// `{ "key","label","unit","min","max" }` — the parser only ever sees
+  /// numbers for these keys.
+  TextColumn get variablesJson => text()();
+
+  /// Label and display unit for the single numeric result.
+  TextColumn get outputLabel => text().withLength(min: 1, max: 80)();
+  TextColumn get outputUnit => text().withLength(min: 1, max: 20)();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// A material linked to a saved part ("stock") or to a project.
+///
+/// Composite primary key like [ProjectParts]: the link *is* the identity, so
+/// a duplicate association cannot exist and the backup can detect one.
+@TableIndex(name: 'idx_material_links_material', columns: {#materialId})
+@DataClassName('MaterialLinkRow')
+class MaterialLinks extends Table {
+  /// Id from the shipped material registry (e.g. `astm-a36`) — shipped
+  /// records are code, not rows, so this stays FK-free by design.
+  TextColumn get materialId => text()();
+
+  /// `part` (a saved reference = stock) or `project`.
+  TextColumn get kind => text().customConstraint(
+        "NOT NULL CHECK (kind IN ('part','project'))",
+      )();
+
+  /// `savedParts.id` when kind = `part`; `projects.id` when kind = `project`.
+  TextColumn get refId => text()();
+
+  /// Optional user note ("buy next batch", "check MTC").
+  TextColumn get note => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey =>
+      <Column<Object>>{materialId, kind, refId};
+}

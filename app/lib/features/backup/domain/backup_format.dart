@@ -18,11 +18,16 @@
 ///    has **no settings row**, and the file says so via `"settings": null` rather
 ///    than inventing a default to make a count line up.
 ///
-/// Deliberately absent: attachments, engineering artefacts, catalogue records,
-/// calculations. None of them exist in the database, so a format that listed them
-/// would be describing data the app cannot produce. The `contents` object is
-/// keyed so a future version can add a real category without changing the shape
-/// of this one.
+///  * **Calculation history / presets / custom formulas / material links** —
+///    the Phase 03 user data. v3 files always carry all four sections; v1 and
+///    v2 files never had them, and their absence is what "leave the current
+///    history alone" means on restore.
+///
+/// Deliberately absent: attachments, engineering artefacts, catalogue records.
+/// None of them exist in the database, so a format that listed them would be
+/// describing data the app cannot produce. The `contents` object is keyed so a
+/// future version can add a real category without changing the shape of this
+/// one.
 ///
 /// ## What a checksum does and does not prove
 ///
@@ -44,21 +49,26 @@ const String kBackupFormat = 'mwp-backup';
 
 /// The format version this build **writes**.
 ///
-/// v2 (Phase 02) adds the `savedParts` and `projectParts` contents sections —
-/// user data that must never be silently discarded. Reading still accepts v1:
-/// every file ever released was a v1 file, and refusing them would delete the
-/// user's ability to restore their own history. Each accepted version pins the
-/// exact schema it was written from ([kBackupSchemaVersion] for the v2 files
-/// this build writes; schema 2 for v1 files).
-const int kBackupFormatVersion = 2;
+/// v2 (Phase 02) added the `savedParts` and `projectParts` contents sections.
+/// v3 (Phase 03) adds the calculation-history, preset, custom-formula and
+/// material-link sections — user data that must never be silently discarded.
+/// Reading still accepts v1 and v2: every file ever released must stay
+/// restorable, and refusing one would delete the user's ability to restore
+/// their own history. Each accepted version pins the exact schema it was
+/// written from: v3 files → [kBackupSchemaVersion] (schema 4), v2 files →
+/// schema 3, v1 files → [kBackupLegacyV1SchemaVersion] (schema 2).
+const int kBackupFormatVersion = 3;
 
-/// The database schema a **version-2** backup was written from (drift
-/// `schemaVersion 3`: the Phase 02 additive tables). Version-1 files record
-/// schema 2 and are accepted with it — see [kBackupFormatVersion].
-const int kBackupSchemaVersion = 3;
+/// The database schema a **version-3** backup was written from (drift
+/// `schemaVersion 4`: the Phase 03 additive tables). Version-2 files record
+/// schema 3 and version-1 files schema 2 — see [kBackupFormatVersion].
+const int kBackupSchemaVersion = 4;
 
 /// Schema recorded in every v1 file this build still accepts.
 const int kBackupLegacyV1SchemaVersion = 2;
+
+/// Schema recorded in every v2 file this build still accepts.
+const int kBackupLegacyV2SchemaVersion = 3;
 
 /// The application identifier recorded in the file.
 const String kBackupAppId = 'com.mwp.workshop';
@@ -131,6 +141,30 @@ enum BackupRejection {
 
   /// A project-part association entry fails field validation.
   invalidAssociation,
+
+  /// A calculation history id repeats.
+  duplicateCalculationId,
+
+  /// A calculation history entry fails field validation.
+  invalidCalculation,
+
+  /// A preset id repeats.
+  duplicatePresetId,
+
+  /// A preset entry fails field validation.
+  invalidPreset,
+
+  /// A custom formula id repeats.
+  duplicateFormulaId,
+
+  /// A custom formula entry fails field validation.
+  invalidFormula,
+
+  /// The same material link appears twice.
+  duplicateMaterialLink,
+
+  /// A material link entry fails field validation.
+  invalidMaterialLink,
 
   /// The SHA-256 does not match the payload.
   checksumMismatch,
@@ -273,6 +307,141 @@ class BackupProjectPart {
       };
 }
 
+/// One saved calculation as it exists in the backup.
+///
+/// The JSON columns are stored as strings exactly as the row holds them —
+/// the backup validates that each parses as a JSON object, but does not
+/// re-interpret the calculator payload: the calculator layer owns that shape.
+class BackupCalculation {
+  const BackupCalculation({
+    required this.id,
+    required this.calculatorId,
+    required this.title,
+    required this.formulaVersion,
+    required this.inputsJson,
+    required this.selectsJson,
+    required this.outputsJson,
+    this.projectId,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String calculatorId;
+  final String title;
+  final String formulaVersion;
+  final String inputsJson;
+  final String selectsJson;
+  final String outputsJson;
+  final String? projectId;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'calculatorId': calculatorId,
+        'title': title,
+        'formulaVersion': formulaVersion,
+        'inputsJson': inputsJson,
+        'selectsJson': selectsJson,
+        'outputsJson': outputsJson,
+        'projectId': projectId,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One calculator preset as it exists in the backup.
+class BackupPreset {
+  const BackupPreset({
+    required this.id,
+    required this.calculatorId,
+    required this.name,
+    required this.inputsJson,
+    required this.selectsJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String calculatorId;
+  final String name;
+  final String inputsJson;
+  final String selectsJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'calculatorId': calculatorId,
+        'name': name,
+        'inputsJson': inputsJson,
+        'selectsJson': selectsJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One user-written custom formula as it exists in the backup.
+///
+/// The expression is validated only for length and JSON-ness here — the
+/// sandboxed parser in the calculator layer is what decides whether it can
+/// ever evaluate, and a file cannot make the parser execute code.
+class BackupCustomFormula {
+  const BackupCustomFormula({
+    required this.id,
+    required this.name,
+    required this.expression,
+    required this.variablesJson,
+    required this.outputLabel,
+    required this.outputUnit,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String expression;
+  final String variablesJson;
+  final String outputLabel;
+  final String outputUnit;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'name': name,
+        'expression': expression,
+        'variablesJson': variablesJson,
+        'outputLabel': outputLabel,
+        'outputUnit': outputUnit,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One material ↔ stock/project link as it exists in the backup.
+class BackupMaterialLink {
+  const BackupMaterialLink({
+    required this.materialId,
+    required this.kind,
+    required this.refId,
+    this.note,
+    required this.createdAt,
+  });
+
+  final String materialId;
+  final String kind;
+  final String refId;
+  final String? note;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'materialId': materialId,
+        'kind': kind,
+        'refId': refId,
+        'note': note,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
 /// A fully validated backup. Constructing one is only possible through
 /// [BackupFormat.parse], so holding one means the file passed every check.
 class ParsedBackup {
@@ -282,6 +451,10 @@ class ParsedBackup {
     required this.settings,
     this.savedParts,
     this.projectParts,
+    this.calculationHistory,
+    this.calcPresets,
+    this.customFormulas,
+    this.materialLinks,
   });
 
   final DateTime createdAt;
@@ -302,6 +475,15 @@ class ParsedBackup {
   /// [savedParts].
   final List<BackupProjectPart>? projectParts;
 
+  /// Phase 03 sections — null when the file is a v1 or v2 backup that
+  /// predates them (same null-vs-empty rule as [savedParts]: null leaves the
+  /// user's current history/presets/formulas/links untouched; an empty list
+  /// means the file genuinely recorded "nothing" and replaces with nothing).
+  final List<BackupCalculation>? calculationHistory;
+  final List<BackupPreset>? calcPresets;
+  final List<BackupCustomFormula>? customFormulas;
+  final List<BackupMaterialLink>? materialLinks;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -309,6 +491,7 @@ class ParsedBackup {
       projects.where((BackupProject p) => p.deletedAt != null).length;
 
   int get savedPartCount => savedParts?.length ?? 0;
+  int get calculationCount => calculationHistory?.length ?? 0;
 }
 
 /// Canonical JSON, hashing and parsing for `.mwp` files.
@@ -326,6 +509,10 @@ abstract final class BackupFormat {
     required DateTime createdAt,
     List<BackupSavedPart> savedParts = const <BackupSavedPart>[],
     List<BackupProjectPart> projectParts = const <BackupProjectPart>[],
+    List<BackupCalculation> calculationHistory = const <BackupCalculation>[],
+    List<BackupPreset> calcPresets = const <BackupPreset>[],
+    List<BackupCustomFormula> customFormulas = const <BackupCustomFormula>[],
+    List<BackupMaterialLink> materialLinks = const <BackupMaterialLink>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -352,6 +539,31 @@ abstract final class BackupFormat {
                     : a.projectId.compareTo(b.projectId)))
           .map((BackupProjectPart a) => a.toJson())
           .toList(),
+      // Phase 03 user data. Sorted by id (links by their composite key) for
+      // the same determinism reason as every section above.
+      'calculationHistory': (calculationHistory.toList()
+            ..sort((BackupCalculation a, BackupCalculation b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupCalculation c) => c.toJson())
+          .toList(),
+      'calcPresets': (calcPresets.toList()
+            ..sort((BackupPreset a, BackupPreset b) => a.id.compareTo(b.id)))
+          .map((BackupPreset c) => c.toJson())
+          .toList(),
+      'customFormulas': (customFormulas.toList()
+            ..sort((BackupCustomFormula a, BackupCustomFormula b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupCustomFormula c) => c.toJson())
+          .toList(),
+      'materialLinks': (materialLinks.toList()
+            ..sort((BackupMaterialLink a, BackupMaterialLink b) =>
+                a.materialId.compareTo(b.materialId) != 0
+                    ? a.materialId.compareTo(b.materialId)
+                    : a.kind.compareTo(b.kind) != 0
+                        ? a.kind.compareTo(b.kind)
+                        : a.refId.compareTo(b.refId)))
+          .map((BackupMaterialLink l) => l.toJson())
+          .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -370,6 +582,10 @@ abstract final class BackupFormat {
         'settingsRecords': settings == null ? 0 : 1,
         'savedPartCount': savedParts.length,
         'associationCount': projectParts.length,
+        'calculationCount': calculationHistory.length,
+        'presetCount': calcPresets.length,
+        'formulaCount': customFormulas.length,
+        'materialLinkCount': materialLinks.length,
       },
       'contents': contents,
     };
@@ -497,10 +713,12 @@ abstract final class BackupFormat {
         'formatVersion is not an integer',
       );
     }
-    // Exactly the released versions: v1 (schema 2) and v2 (schema 3). A
-    // version from the future is refused rather than half-read.
+    // Exactly the released versions: v1 (schema 2), v2 (schema 3) and
+    // v3 (schema 4). A version from the future is refused rather than
+    // half-read.
     if (formatVersion != kBackupFormatVersion &&
-        formatVersion != 1) {
+        formatVersion != 1 &&
+        formatVersion != 2) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -516,7 +734,9 @@ abstract final class BackupFormat {
     }
     final int expectedSchema = formatVersion == 1
         ? kBackupLegacyV1SchemaVersion
-        : kBackupSchemaVersion;
+        : formatVersion == 2
+            ? kBackupLegacyV2SchemaVersion
+            : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -568,6 +788,32 @@ abstract final class BackupFormat {
     // Phase 02 counts are optional only because v1 files never had them.
     final int? savedPartCount = _optionalInt(manifestRaw, 'savedPartCount');
     final int? associationCount = _optionalInt(manifestRaw, 'associationCount');
+    // Phase 03 counts are optional only because v1/v2 files never had them.
+    final int? calculationCount = _optionalInt(manifestRaw, 'calculationCount');
+    final int? presetCount = _optionalInt(manifestRaw, 'presetCount');
+    final int? formulaCount = _optionalInt(manifestRaw, 'formulaCount');
+    final int? materialLinkCount = _optionalInt(manifestRaw, 'materialLinkCount');
+    // A count for sections this file version cannot carry is a lie about the
+    // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
+    // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
+    // mismatch (the claimed sections were found to be zero).
+    if (formatVersion == 1 &&
+        (savedPartCount != null || associationCount != null)) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1 manifest claims Phase 02 sections',
+      );
+    }
+    if (formatVersion < 3 &&
+        (calculationCount != null ||
+            presetCount != null ||
+            formulaCount != null ||
+            materialLinkCount != null)) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1/v2 manifest claims Phase 03 sections',
+      );
+    }
 
     // ── contents ─────────────────────────────────────────────────────────────
     final Object? contentsRaw = doc['contents'];
@@ -575,6 +821,29 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'contents is missing',
+      );
+    }
+
+    // Sections a file version cannot carry must be absent, not merely
+    // ignored: a genuine v1 file never had Phase 02 sections, and a genuine
+    // v1/v2 file never had Phase 03 sections. Presence means the file was
+    // hand-assembled from parts of different builds.
+    if (formatVersion == 1 &&
+        (contentsRaw.containsKey('savedParts') ||
+            contentsRaw.containsKey('projectParts'))) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1 contents carry Phase 02 sections',
+      );
+    }
+    if (formatVersion < 3 &&
+        (contentsRaw.containsKey('calculationHistory') ||
+            contentsRaw.containsKey('calcPresets') ||
+            contentsRaw.containsKey('customFormulas') ||
+            contentsRaw.containsKey('materialLinks'))) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1/v2 contents carry Phase 03 sections',
       );
     }
 
@@ -624,13 +893,13 @@ abstract final class BackupFormat {
     // Phase 01 backup must not silently discard favourites" is implemented.
     List<BackupSavedPart>? savedParts;
     List<BackupProjectPart>? projectParts;
-    if (formatVersion == kBackupFormatVersion) {
+    if (formatVersion >= 2) {
       final Object? savedRaw = contentsRaw['savedParts'];
       final Object? assocRaw = contentsRaw['projectParts'];
       if (savedRaw == null || assocRaw == null) {
         throw const BackupFormatException(
           BackupRejection.invalidStructure,
-          'contents.savedParts and contents.projectParts are required in v2',
+          'contents.savedParts and contents.projectParts are required from v2 on',
         );
       }
       if (savedRaw is! List || assocRaw is! List) {
@@ -695,6 +964,118 @@ abstract final class BackupFormat {
       }
     }
 
+    // ── Phase 03 sections ─────────────────────────────────────────────
+    // Only v3 files carry them. v1 and v2 files are left null on all four —
+    // never parsed, never written — which is how "an older backup must not
+    // silently discard calculation history" is implemented.
+    List<BackupCalculation>? calculationHistory;
+    List<BackupPreset>? calcPresets;
+    List<BackupCustomFormula>? customFormulas;
+    List<BackupMaterialLink>? materialLinks;
+    if (formatVersion >= 3) {
+      final Object? calcRaw = contentsRaw['calculationHistory'];
+      final Object? presetRaw = contentsRaw['calcPresets'];
+      final Object? formulaRaw = contentsRaw['customFormulas'];
+      final Object? linkRaw = contentsRaw['materialLinks'];
+      if (calcRaw == null ||
+          presetRaw == null ||
+          formulaRaw == null ||
+          linkRaw == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the four Phase 03 sections are required in v3',
+        );
+      }
+      if (calcRaw is! List ||
+          presetRaw is! List ||
+          formulaRaw is! List ||
+          linkRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'Phase 03 sections must be lists',
+        );
+      }
+
+      calculationHistory = <BackupCalculation>[];
+      final Set<String> calcIds = <String>{};
+      for (final Object? entry in calcRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a calculation entry is not an object',
+          );
+        }
+        final BackupCalculation c = _parseCalculation(entry);
+        if (!calcIds.add(c.id)) {
+          throw BackupFormatException(
+            BackupRejection.duplicateCalculationId,
+            c.id,
+          );
+        }
+        // Exported-to-project must point at a project in this file — the same
+        // rule as associations: a link that points nowhere is a lie.
+        if (c.projectId != null && !seenIds.contains(c.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCalculation,
+            'unknown project "${c.projectId}"',
+          );
+        }
+        calculationHistory.add(c);
+      }
+
+      calcPresets = <BackupPreset>[];
+      final Set<String> presetIds = <String>{};
+      for (final Object? entry in presetRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a preset entry is not an object',
+          );
+        }
+        final BackupPreset pr = _parsePreset(entry);
+        if (!presetIds.add(pr.id)) {
+          throw BackupFormatException(BackupRejection.duplicatePresetId, pr.id);
+        }
+        calcPresets.add(pr);
+      }
+
+      customFormulas = <BackupCustomFormula>[];
+      final Set<String> formulaIds = <String>{};
+      for (final Object? entry in formulaRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a formula entry is not an object',
+          );
+        }
+        final BackupCustomFormula f = _parseCustomFormula(entry);
+        if (!formulaIds.add(f.id)) {
+          throw BackupFormatException(BackupRejection.duplicateFormulaId, f.id);
+        }
+        customFormulas.add(f);
+      }
+
+      materialLinks = <BackupMaterialLink>[];
+      final Set<String> linkKeys = <String>{};
+      for (final Object? entry in linkRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a material link entry is not an object',
+          );
+        }
+        final BackupMaterialLink l = _parseMaterialLink(entry);
+        final String key = '${l.materialId}|${l.kind}|${l.refId}';
+        if (!linkKeys.add(key)) {
+          throw BackupFormatException(
+            BackupRejection.duplicateMaterialLink,
+            key,
+          );
+        }
+        materialLinks.add(l);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -709,13 +1090,13 @@ abstract final class BackupFormat {
         'manifest says $settingsRecords settings records, found $actualSettings',
       );
     }
-    if (formatVersion == kBackupFormatVersion) {
-      // v2 files must record the Phase 02 counts; a file that does not is
-      // not a file this build wrote.
+    if (formatVersion >= 2) {
+      // v2 and v3 files must record the Phase 02 counts; a file that does not
+      // is not a file this build wrote.
       if (savedPartCount == null || associationCount == null) {
         throw const BackupFormatException(
           BackupRejection.invalidStructure,
-          'manifest savedPartCount/associationCount are required in v2',
+          'manifest savedPartCount/associationCount are required from v2 on',
         );
       }
       if (savedPartCount != savedParts!.length) {
@@ -731,6 +1112,42 @@ abstract final class BackupFormat {
         );
       }
     }
+    if (formatVersion >= 3) {
+      // v3 files must record the Phase 03 counts — same rule as above.
+      if (calculationCount == null ||
+          presetCount == null ||
+          formulaCount == null ||
+          materialLinkCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest Phase 03 counts are required in v3',
+        );
+      }
+      if (calculationCount != calculationHistory!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $calculationCount calculations, found ${calculationHistory.length}',
+        );
+      }
+      if (presetCount != calcPresets!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $presetCount presets, found ${calcPresets.length}',
+        );
+      }
+      if (formulaCount != customFormulas!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $formulaCount formulas, found ${customFormulas.length}',
+        );
+      }
+      if (materialLinkCount != materialLinks!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $materialLinkCount material links, found ${materialLinks.length}',
+        );
+      }
+    }
 
     return ParsedBackup(
       createdAt: createdAt,
@@ -738,6 +1155,10 @@ abstract final class BackupFormat {
       settings: settings,
       savedParts: savedParts,
       projectParts: projectParts,
+      calculationHistory: calculationHistory,
+      calcPresets: calcPresets,
+      customFormulas: customFormulas,
+      materialLinks: materialLinks,
     );
   }
 
@@ -939,6 +1360,260 @@ abstract final class BackupFormat {
       createdAt:
           _requireTimestamp(entry['createdAt'], 'projectParts.createdAt'),
     );
+  }
+
+  static BackupCalculation _parseCalculation(Map<String, Object?> entry) {
+    String requireId(String key) {
+      final Object? v = entry[key];
+      if (v is! String || v.isEmpty || v.trim() != v || v.length > 64) {
+        throw BackupFormatException(BackupRejection.invalidCalculation, key);
+      }
+      return v;
+    }
+
+    final String id = requireId('id');
+    final String calculatorId = requireId('calculatorId');
+    final Object? title = entry['title'];
+    if (title is! String || title.trim().isEmpty || title.length > 120) {
+      throw const BackupFormatException(
+        BackupRejection.invalidCalculation,
+        'title',
+      );
+    }
+    final Object? formulaVersion = entry['formulaVersion'];
+    if (formulaVersion is! String ||
+        formulaVersion.trim().isEmpty ||
+        formulaVersion.length > 20) {
+      throw const BackupFormatException(
+        BackupRejection.invalidCalculation,
+        'formulaVersion',
+      );
+    }
+    final String inputsJson = _requireJsonObjectString(
+      entry['inputsJson'],
+      BackupRejection.invalidCalculation,
+      'inputsJson',
+    );
+    final String selectsJson = _requireJsonObjectString(
+      entry['selectsJson'],
+      BackupRejection.invalidCalculation,
+      'selectsJson',
+    );
+    final String outputsJson = _requireJsonObjectString(
+      entry['outputsJson'],
+      BackupRejection.invalidCalculation,
+      'outputsJson',
+    );
+    final Object? projectId = entry['projectId'];
+    if (projectId != null &&
+        (projectId is! String ||
+            projectId.isEmpty ||
+            projectId.trim() != projectId ||
+            projectId.length > 64)) {
+      throw const BackupFormatException(
+        BackupRejection.invalidCalculation,
+        'projectId',
+      );
+    }
+    return BackupCalculation(
+      id: id,
+      calculatorId: calculatorId,
+      title: title as String,
+      formulaVersion: formulaVersion as String,
+      inputsJson: inputsJson,
+      selectsJson: selectsJson,
+      outputsJson: outputsJson,
+      projectId: projectId as String?,
+      createdAt: _requireTimestamp(entry['createdAt'], 'calculationHistory.createdAt'),
+    );
+  }
+
+  static BackupPreset _parsePreset(Map<String, Object?> entry) {
+    String requireId(String key) {
+      final Object? v = entry[key];
+      if (v is! String || v.isEmpty || v.trim() != v || v.length > 64) {
+        throw BackupFormatException(BackupRejection.invalidPreset, key);
+      }
+      return v;
+    }
+
+    final String id = requireId('id');
+    final String calculatorId = requireId('calculatorId');
+    final Object? name = entry['name'];
+    if (name is! String || name.trim().isEmpty || name.length > 80) {
+      throw const BackupFormatException(BackupRejection.invalidPreset, 'name');
+    }
+    final String inputsJson = _requireJsonObjectString(
+      entry['inputsJson'],
+      BackupRejection.invalidPreset,
+      'inputsJson',
+    );
+    final String selectsJson = _requireJsonObjectString(
+      entry['selectsJson'],
+      BackupRejection.invalidPreset,
+      'selectsJson',
+    );
+    return BackupPreset(
+      id: id,
+      calculatorId: calculatorId,
+      name: name as String,
+      inputsJson: inputsJson,
+      selectsJson: selectsJson,
+      createdAt: _requireTimestamp(entry['createdAt'], 'calcPresets.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'calcPresets.updatedAt'),
+    );
+  }
+
+  static BackupCustomFormula _parseCustomFormula(Map<String, Object?> entry) {
+    String requireId(String key) {
+      final Object? v = entry[key];
+      if (v is! String || v.isEmpty || v.trim() != v || v.length > 64) {
+        throw BackupFormatException(BackupRejection.invalidFormula, key);
+      }
+      return v;
+    }
+
+    final String id = requireId('id');
+    final Object? name = entry['name'];
+    if (name is! String || name.trim().isEmpty || name.length > 80) {
+      throw const BackupFormatException(BackupRejection.invalidFormula, 'name');
+    }
+    final Object? expression = entry['expression'];
+    if (expression is! String ||
+        expression.trim().isEmpty ||
+        expression.length > 500) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFormula,
+        'expression',
+      );
+    }
+    // variablesJson must parse as a JSON array of objects — the parser layer
+    // validates the declarations themselves, the backup validates the shape.
+    final Object? variables = entry['variablesJson'];
+    if (variables is! String || variables.length > 16 * 1024) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFormula,
+        'variablesJson',
+      );
+    }
+    Object? decodedVariables;
+    try {
+      decodedVariables = jsonDecode(variables);
+    } on FormatException {
+      throw const BackupFormatException(
+        BackupRejection.invalidFormula,
+        'variablesJson is not JSON',
+      );
+    }
+    if (decodedVariables is! List) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFormula,
+        'variablesJson is not an array',
+      );
+    }
+    for (final Object? v in decodedVariables) {
+      if (v is! Map<String, Object?>) {
+        throw const BackupFormatException(
+          BackupRejection.invalidFormula,
+          'a variable declaration is not an object',
+        );
+      }
+    }
+    final Object? outputLabel = entry['outputLabel'];
+    if (outputLabel is! String ||
+        outputLabel.trim().isEmpty ||
+        outputLabel.length > 80) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFormula,
+        'outputLabel',
+      );
+    }
+    final Object? outputUnit = entry['outputUnit'];
+    if (outputUnit is! String ||
+        outputUnit.trim().isEmpty ||
+        outputUnit.length > 20) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFormula,
+        'outputUnit',
+      );
+    }
+    return BackupCustomFormula(
+      id: id,
+      name: name as String,
+      expression: expression as String,
+      variablesJson: variables,
+      outputLabel: outputLabel as String,
+      outputUnit: outputUnit as String,
+      createdAt: _requireTimestamp(entry['createdAt'], 'customFormulas.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'customFormulas.updatedAt'),
+    );
+  }
+
+  static BackupMaterialLink _parseMaterialLink(Map<String, Object?> entry) {
+    final Object? materialId = entry['materialId'];
+    if (materialId is! String ||
+        materialId.isEmpty ||
+        materialId.trim() != materialId ||
+        materialId.length > 64) {
+      throw const BackupFormatException(
+        BackupRejection.invalidMaterialLink,
+        'materialId',
+      );
+    }
+    final Object? kind = entry['kind'];
+    if (kind is! String || (kind != 'part' && kind != 'project')) {
+      throw BackupFormatException(
+        BackupRejection.invalidMaterialLink,
+        'kind $kind',
+      );
+    }
+    final Object? refId = entry['refId'];
+    if (refId is! String ||
+        refId.isEmpty ||
+        refId.trim() != refId ||
+        refId.length > 64) {
+      throw const BackupFormatException(
+        BackupRejection.invalidMaterialLink,
+        'refId',
+      );
+    }
+    final Object? note = entry['note'];
+    if (note != null && (note is! String || note.length > 4000)) {
+      throw const BackupFormatException(
+        BackupRejection.invalidMaterialLink,
+        'note',
+      );
+    }
+    return BackupMaterialLink(
+      materialId: materialId,
+      kind: kind,
+      refId: refId,
+      note: note as String?,
+      createdAt: _requireTimestamp(entry['createdAt'], 'materialLinks.createdAt'),
+    );
+  }
+
+  /// A JSON column that must hold a JSON **object** string (the shape every
+  /// calculator payload uses). Parsed here so a corrupt column is refused as
+  /// an invalid file, never half-restored.
+  static String _requireJsonObjectString(
+    Object? value,
+    BackupRejection reason,
+    String field,
+  ) {
+    if (value is! String || value.length > 64 * 1024) {
+      throw BackupFormatException(reason, field);
+    }
+    Object? decoded;
+    try {
+      decoded = jsonDecode(value);
+    } on FormatException {
+      throw BackupFormatException(reason, '$field is not JSON');
+    }
+    if (decoded is! Map<String, Object?>) {
+      throw BackupFormatException(reason, '$field is not an object');
+    }
+    return value;
   }
 
   /// Parses a timestamp and refuses anything that is not a plausible date.

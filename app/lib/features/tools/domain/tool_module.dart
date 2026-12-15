@@ -142,10 +142,12 @@ class ToolModule {
         'Weight, volume and pressure',
         'Fits and tolerances',
       ],
-      availability: 'Every calculator needs an independent reference fixture and '
-          'a technical reviewer sign-off on its formula. That review has not '
-          'happened, so no calculation is offered here. Showing an unchecked '
-          'result would be worse than showing none.',
+      availability: 'Fourteen calculators are open, each with its own cited '
+          'formula, stated assumptions and an independent reference fixture. '
+          'Everything here is source-reviewed, not signed off by a named '
+          'reviewer, and results that rest on idealisations say so next to '
+          'the number. Presets and history keep the inputs, units and '
+          'formula version that produced a result.',
     ),
     ToolModule(
       id: 'part-identifier',
@@ -218,9 +220,12 @@ class ToolModule {
         'Temperature limits and caveats',
         'Compare grades side by side',
       ],
-      availability: 'Material grades and their properties must come from a '
-          'licensed source. Generating a technical table from an AI guess is '
-          'prohibited, so no grade data is listed here.',
+      availability: 'Seven source-reviewed grade records with per-figure '
+          'basis — a minimum is never shown as a typical value and a typical '
+          'never as a minimum — each with cited sources and usage caveats. '
+          'Compare up to three grades side by side and link a grade to saved '
+          'stock or a project. This is reference data, not signed-off design '
+          'allowables.',
     ),
     ToolModule(
       id: 'viewer3d',

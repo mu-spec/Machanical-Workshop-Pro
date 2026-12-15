@@ -1,11 +1,14 @@
 /// Backup format v2: the Phase 02 sections, v1 compatibility, and every
 /// refusal that keeps a bad file from touching user data.
 ///
-/// Pure Dart — no database, no file I/O. The v1 fixture is produced by
-/// taking a real v2 document, removing the Phase 02 sections and rewriting
-/// the version fields — the checksum is recomputed with the same public
-/// canonical-JSON + SHA-256 path the writer uses, so the fixture is exactly
-/// what a Phase 01 build would have written.
+/// Pure Dart — no database, no file I/O. This build writes v3 (see
+/// backup_v3_format_test.dart), so the v2 fixture here is produced by taking
+/// a real v3 document, removing the Phase 03 sections and counts, pinning
+/// the version fields back and recomputing the checksum with the same public
+/// canonical-JSON + SHA-256 path the writer uses — exactly what a Phase 02
+/// build would have written. The v1 fixture strips the Phase 02 sections
+/// from that on top, which is exactly what a Phase 01 build would have
+/// written.
 library;
 
 import 'dart:convert';
@@ -50,7 +53,7 @@ Map<String, Object?> _v2Doc({
   List<BackupSavedPart> savedParts = const <BackupSavedPart>[],
   List<BackupProjectPart> projectParts = const <BackupProjectPart>[],
 }) {
-  return BackupFormat.build(
+  final Map<String, Object?> built = BackupFormat.build(
     projects: <BackupProject>[
       BackupProject(
         id: 'p-1',
@@ -70,20 +73,52 @@ Map<String, Object?> _v2Doc({
     savedParts: savedParts,
     projectParts: projectParts,
   );
+  // A genuine v2 document: this build's v3 output with the Phase 03
+  // sections and counts removed and the versions pinned back, re-signed
+  // with the same public path the writer uses.
+  final Map<String, Object?> contents =
+      Map<String, Object?>.from(built['contents'] as Map<String, Object?>)
+        ..remove('calculationHistory')
+        ..remove('calcPresets')
+        ..remove('customFormulas')
+        ..remove('materialLinks');
+  final Map<String, Object?> manifest =
+      Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
+        ..remove('calculationCount')
+        ..remove('presetCount')
+        ..remove('formulaCount')
+        ..remove('materialLinkCount');
+  final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
+    ..remove('checksum')
+    ..['formatVersion'] = 2
+    ..['schemaVersion'] = kBackupLegacyV2SchemaVersion
+    ..['contents'] = contents
+    ..['manifest'] = manifest;
+  return _signed(unsigned);
 }
 
-/// A genuine Phase 01-shaped document: v1 format, schema 2, no Phase 02
-/// sections and no new manifest counts.
+/// A genuine Phase 01-shaped document: v1 format, schema 2, no Phase 02 or
+/// Phase 03 sections and none of their manifest counts.
 Map<String, Object?> _v1Doc() {
   final Map<String, Object?> v2 = _v2Doc();
   final Map<String, Object?> contents =
       Map<String, Object?>.from(v2['contents'] as Map<String, Object?>)
         ..remove('savedParts')
-        ..remove('projectParts');
+        ..remove('projectParts')
+        // Already absent after the v2 downgrade; removed anyway so this
+        // fixture stays genuine if that ever changes.
+        ..remove('calculationHistory')
+        ..remove('calcPresets')
+        ..remove('customFormulas')
+        ..remove('materialLinks');
   final Map<String, Object?> manifest =
       Map<String, Object?>.from(v2['manifest'] as Map<String, Object?>)
         ..remove('savedPartCount')
-        ..remove('associationCount');
+        ..remove('associationCount')
+        ..remove('calculationCount')
+        ..remove('presetCount')
+        ..remove('formulaCount')
+        ..remove('materialLinkCount');
   final Map<String, Object?> unsigned = Map<String, Object?>.from(v2)
     ..remove('checksum')
     ..['formatVersion'] = 1
@@ -106,23 +141,78 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v2 writing and round trip', () {
-    test('build writes format 2 / schema 3 with both sections', () {
-      final Map<String, Object?> doc = _v2Doc(
+    test('build writes format 3 / schema 4 with every section', () {
+      final Map<String, Object?> doc = BackupFormat.build(
+        projects: <BackupProject>[
+          BackupProject(
+            id: 'p-1',
+            name: 'Pump rebuild',
+            createdAt: DateTime.utc(2026, 1, 1),
+            updatedAt: DateTime.utc(2026, 1, 2),
+            deletedAt: null,
+          ),
+        ],
+        settings: BackupSettings(
+          unitSystem: 'metric',
+          onboardingCompleted: true,
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1),
+        ),
+        createdAt: DateTime.utc(2026, 12, 12),
         savedParts: <BackupSavedPart>[_saved()],
         projectParts: <BackupProjectPart>[_assoc()],
       );
       expect(doc['formatVersion'], kBackupFormatVersion);
-      expect(doc['formatVersion'], 2);
+      expect(doc['formatVersion'], 3);
       expect(doc['schemaVersion'], kBackupSchemaVersion);
-      expect(doc['schemaVersion'], 3);
+      expect(doc['schemaVersion'], 4);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['savedParts'], hasLength(1));
       expect(contents['projectParts'], hasLength(1));
+      expect(contents['calculationHistory'], isEmpty);
+      expect(contents['calcPresets'], isEmpty);
+      expect(contents['customFormulas'], isEmpty);
+      expect(contents['materialLinks'], isEmpty);
       final Map<String, Object?> manifest =
           doc['manifest'] as Map<String, Object?>;
       expect(manifest['savedPartCount'], 1);
       expect(manifest['associationCount'], 1);
+      expect(manifest['calculationCount'], 0);
+      expect(manifest['presetCount'], 0);
+      expect(manifest['formulaCount'], 0);
+      expect(manifest['materialLinkCount'], 0);
+    });
+
+    test('the v2 fixture is a genuine v2 document', () {
+      final Map<String, Object?> doc = _v2Doc(
+        savedParts: <BackupSavedPart>[_saved()],
+        projectParts: <BackupProjectPart>[_assoc()],
+      );
+      expect(doc['formatVersion'], 2);
+      expect(doc['schemaVersion'], kBackupLegacyV2SchemaVersion);
+      final Map<String, Object?> contents =
+          doc['contents'] as Map<String, Object?>;
+      expect(contents.containsKey('calculationHistory'), isFalse);
+      expect(contents.containsKey('calcPresets'), isFalse);
+      expect(contents.containsKey('customFormulas'), isFalse);
+      expect(contents.containsKey('materialLinks'), isFalse);
+      expect(contents['savedParts'], hasLength(1));
+      final Map<String, Object?> manifest =
+          doc['manifest'] as Map<String, Object?>;
+      expect(manifest.containsKey('calculationCount'), isFalse);
+      expect(manifest.containsKey('presetCount'), isFalse);
+      expect(manifest.containsKey('formulaCount'), isFalse);
+      expect(manifest.containsKey('materialLinkCount'), isFalse);
+      final ParsedBackup parsed = BackupFormat.parse(
+        Uint8List.fromList(utf8.encode(BackupFormat.canonicalJson(doc))),
+      );
+      expect(parsed.savedParts, hasLength(1));
+      expect(parsed.calculationHistory, isNull,
+          reason: 'a v2 file never carries Phase 03 — restore keeps current');
+      expect(parsed.calcPresets, isNull);
+      expect(parsed.customFormulas, isNull);
+      expect(parsed.materialLinks, isNull);
     });
 
     test('round-trip preserves the snapshot and note exactly', () {
@@ -163,6 +253,12 @@ void main() {
       expect(parsed.projectParts, isNotNull);
       expect(parsed.projectParts, isEmpty);
       expect(parsed.savedPartCount, 0);
+      // Phase 03 did not exist in v2: null (leave current data alone), never
+      // an empty list, which would mean "replace with nothing".
+      expect(parsed.calculationHistory, isNull);
+      expect(parsed.calcPresets, isNull);
+      expect(parsed.customFormulas, isNull);
+      expect(parsed.materialLinks, isNull);
     });
   });
 
@@ -177,6 +273,10 @@ void main() {
       expect(parsed.savedParts, isNull);
       expect(parsed.projectParts, isNull);
       expect(parsed.savedPartCount, 0);
+      expect(parsed.calculationHistory, isNull);
+      expect(parsed.calcPresets, isNull);
+      expect(parsed.customFormulas, isNull);
+      expect(parsed.materialLinks, isNull);
     });
 
     test('v1 with schema 3 is refused — versions stay pinned in pairs', () {
@@ -193,13 +293,13 @@ void main() {
       expectRejection(_signed(doc), BackupRejection.unsupportedSchemaVersion);
     });
 
-    test('format versions outside {1, 2} are refused', () {
+    test('format versions outside {1, 2, 3} are refused', () {
       final Map<String, Object?> older = _v1Doc()
         ..['formatVersion'] = 0
         ..remove('checksum');
       expectRejection(_signed(older), BackupRejection.unsupportedFormatVersion);
       final Map<String, Object?> newer = _v2Doc()
-        ..['formatVersion'] = 3
+        ..['formatVersion'] = 4
         ..remove('checksum');
       expectRejection(_signed(newer), BackupRejection.unsupportedFormatVersion);
     });

@@ -49,6 +49,13 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/units_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/tools/domain/tool_module.dart';
+import '../../features/tools/presentation/calculators/calculator_detail_screen.dart';
+import '../../features/tools/presentation/calculators/calculator_library_screen.dart';
+import '../../features/tools/presentation/calculators/calculation_history_screen.dart';
+import '../../features/tools/presentation/formula/formula_library_screen.dart';
+import '../../features/tools/presentation/materials/material_compare_screen.dart';
+import '../../features/tools/presentation/materials/material_detail_screen.dart';
+import '../../features/tools/presentation/materials/materials_library_screen.dart';
 import '../../features/tools/presentation/tool_module_screen.dart';
 import '../../features/tools/presentation/tools_screen.dart';
 import '../providers/app_providers.dart';
@@ -221,18 +228,71 @@ GoRouter _buildRouter({
             // `tool-<id>` and each screen is built from the matching
             // [ToolModule] record, so the title, artwork, capabilities and
             // availability text can never disagree with the tile that opened it.
+            //
+            // Phase 02/03 exceptions open their real systems instead of the
+            // shared placeholder shell: Part Identifier → Identify (task §6),
+            // Calculators → the grouped library, Materials → the record
+            // library. Everything else keeps [ToolModuleScreen].
             for (final ToolModule module in ToolModule.all)
               GoRoute(
                 path: _modulePath(module.id),
                 name: 'tool-${module.id}',
                 builder: (BuildContext context, GoRouterState state) =>
-                    // Phase 02: Part Identifier opens the shared Identify
-                    // system instead of the placeholder — one system, every
-                    // entry point (task §6).
-                    module.id == 'part-identifier'
-                        ? const IdentifyScreen()
-                        : ToolModuleScreen(module: module),
+                    switch (module.id) {
+                      'part-identifier' => const IdentifyScreen(),
+                      'calculators' => const CalculatorLibraryScreen(),
+                      'materials' => const MaterialsLibraryScreen(),
+                      _ => ToolModuleScreen(module: module),
+                    },
               ),
+
+            // ── Phase 03: the calculator template and its siblings ─────
+            //
+            // Registered after the module loop; the deeper paths are listed
+            // most-specific first so `history` is never swallowed by `:id`,
+            // and `materials-library/compare` precedes `materials-library/:id`
+            // so a static path is never captured as a material id.
+            GoRoute(
+              path: 'calculators/:id/history',
+              name: 'tool-calculator-history',
+              builder: (BuildContext context, GoRouterState state) =>
+                  CalculationHistoryScreen(
+                calculatorId: state.pathParameters['id']!,
+              ),
+            ),
+            GoRoute(
+              path: 'calculators/:id',
+              name: 'tool-calculator',
+              builder: (BuildContext context, GoRouterState state) =>
+                  CalculatorDetailScreen(
+                calculatorId: state.pathParameters['id']!,
+                // Reopen support: history rows push `?run=<id>` so the
+                // template restores the original inputs, units and version.
+                runId: state.uri.queryParameters['run'],
+              ),
+            ),
+            GoRoute(
+              path: 'formulas',
+              name: 'tool-formulas',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const FormulaLibraryScreen(),
+            ),
+            GoRoute(
+              path: 'materials-library/compare',
+              name: 'tool-material-compare',
+              builder: (BuildContext context, GoRouterState state) =>
+                  MaterialCompareScreen(
+                initialFocus: state.uri.queryParameters['focus'],
+              ),
+            ),
+            GoRoute(
+              path: 'materials-library/:id',
+              name: 'tool-material',
+              builder: (BuildContext context, GoRouterState state) =>
+                  MaterialDetailScreen(
+                materialId: state.pathParameters['id']!,
+              ),
+            ),
           ],
         ),
         // ── Phase 02: the shared Mechanical Parts Finder system ─────────────

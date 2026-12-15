@@ -3,20 +3,24 @@
 /// **Search only what the app actually has.** Today that is three things:
 ///
 ///  * **Projects** — the user's own saved records, from SQLite.
-///  * **Tools** — the six module destinations, which are real navigable screens
-///    even though their content is still to be built.
+///  * **Tools** — the six module destinations (const, below) plus the
+///    Phase 03 calculator, formula and material records, which the caller
+///    contributes through `buildSearchIndex(extraEntries: …)` because
+///    those registries are code, not constants.
 ///  * **Destinations** — Home, Tools, Projects, Library, Settings and the
 ///    Settings sub-screens: real, reachable places.
 ///
-/// It is **not** a parts catalogue. There are no bearings, no material grades, no
-/// standards, no calculator index — those are Phase 02 and 03 and nothing exists
-/// to search. The `Parts` filter segment is kept because the approved design has
-/// it, and it returns a truthful explanation rather than a fabricated list.
+/// It is **not** a parts catalogue. There are no bearings and no standards
+/// records — those are Phase 02 catalogue data and belong to the Identify
+/// system, not this index. The `Parts` filter segment is kept because the
+/// approved design has it, and it returns a truthful explanation rather
+/// than a fabricated list.
 ///
-/// The index is a plain, augmentable list rather than a switch statement: a later
-/// phase adds a catalogue source by adding entries to [SearchSource] and nothing
-/// else changes. That extensibility is the point — search must not need
-/// re-architecting when the first real catalogue lands.
+/// The static half is a plain, augmentable list rather than a switch
+/// statement: a later phase adds a source by adding entries to
+/// [SearchSource] and nothing else changes. That extensibility is the
+/// point — search must not need re-architecting when the next real
+/// catalogue lands.
 library;
 
 /// Which group a result belongs to.
@@ -26,7 +30,8 @@ library;
 /// destinations. "Settings" is a reachable place, not a tool and not a project,
 /// and filing it under Tools would make the Tools segment lie about what is in
 /// it. Destinations therefore appear under **All** only, under their own heading.
-/// Tools means the six tool modules and nothing else.
+/// Tools means the tool modules and the Phase 03 calculator and material
+/// records — navigable tool content and nothing else.
 enum SearchCategory {
   tools,
   parts,
@@ -252,11 +257,18 @@ class SearchResults {
   bool get isEmpty => total == 0;
 }
 
-/// Builds the search index from the static entries plus [projects].
+/// Builds the search index from the static entries, [projects] and the
+/// caller's [extraEntries].
 ///
-/// Projects are the only dynamic entries. Their subtitle shows a status derived
-/// from the record itself, never a fabricated one.
-List<SearchEntry> buildSearchIndex(List<SearchableProject> projects) {
+/// Projects are the only database-backed entries. Their subtitle shows a
+/// status derived from the record itself, never a fabricated one.
+/// [extraEntries] carries the Phase 03 registry entries (see
+/// `features/tools/domain/search_entries.dart`); it defaults to empty so
+/// the static half can be tested on its own.
+List<SearchEntry> buildSearchIndex(
+  List<SearchableProject> projects, {
+  List<SearchEntry> extraEntries = const <SearchEntry>[],
+}) {
   final List<SearchEntry> projectEntries = projects.map((SearchableProject p) {
     return SearchEntry(
       category: SearchCategory.projects,
@@ -269,7 +281,11 @@ List<SearchEntry> buildSearchIndex(List<SearchableProject> projects) {
     );
   }).toList();
 
-  return <SearchEntry>[...projectEntries, ...kStaticSearchEntries];
+  return <SearchEntry>[
+    ...projectEntries,
+    ...extraEntries,
+    ...kStaticSearchEntries,
+  ];
 }
 
 /// Filters [index] by [query] and [category].

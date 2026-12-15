@@ -96,6 +96,32 @@ abstract final class AppRoutes {
   static const String toolMaterials = '/tools/materials-library';
   static const String toolViewer3d = '/tools/3d-viewer';
 
+  // ── Phase 03: engineering tools & materials ───────────────────────────────
+  //
+  // Children of the Tools routes above: the one calculator template, its
+  // history, the custom formula library, and the material record screens.
+  // Ids are path parameters so a bookmark to a calculator or a grade lands
+  // on the right record. `compare` is a static path and must be registered
+  // before `:id` so it is never captured as a material id.
+
+  static const String toolCalculatorDetail = '/tools/calculators/:id';
+  static const String toolCalculatorHistory =
+      '/tools/calculators/:id/history';
+  static const String toolFormulas = '/tools/formulas';
+  static const String toolMaterialCompare =
+      '/tools/materials-library/compare';
+  static const String toolMaterialDetail = '/tools/materials-library/:id';
+
+  /// Absolute detail path for a calculator id.
+  static String calculatorDetail(String id) => '/tools/calculators/$id';
+
+  /// Absolute history path for a calculator id.
+  static String calculatorHistory(String id) =>
+      '/tools/calculators/$id/history';
+
+  /// Absolute detail path for a material record id.
+  static String materialDetail(String id) => '/tools/materials-library/$id';
+
   // ── Batch 3: Projects ─────────────────────────────────────────────────────
   //
   // The dashboard reuses the Batch 1 path, so an existing bookmark to

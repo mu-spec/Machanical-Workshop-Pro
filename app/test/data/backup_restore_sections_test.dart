@@ -56,19 +56,27 @@ class _FakeGateway implements BackupFileGateway {
   }
 }
 
-/// Strips the Phase 02 sections and rewrites a document into the exact
-/// Phase 01 shape (format 1 / schema 2 / no counts), re-signing it with the
-/// same canonical-JSON + SHA-256 rule the writer uses.
-Uint8List _asV1File(Map<String, Object?> v2) {
+/// Strips the Phase 02 and Phase 03 sections and rewrites a document into
+/// the exact Phase 01 shape (format 1 / schema 2 / neither era's counts),
+/// re-signing it with the same canonical-JSON + SHA-256 rule the writer uses.
+Uint8List _asV1File(Map<String, Object?> built) {
   final Map<String, Object?> contents =
-      Map<String, Object?>.from(v2['contents'] as Map<String, Object?>)
+      Map<String, Object?>.from(built['contents'] as Map<String, Object?>)
         ..remove('savedParts')
-        ..remove('projectParts');
+        ..remove('projectParts')
+        ..remove('calculationHistory')
+        ..remove('calcPresets')
+        ..remove('customFormulas')
+        ..remove('materialLinks');
   final Map<String, Object?> manifest =
-      Map<String, Object?>.from(v2['manifest'] as Map<String, Object?>)
+      Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
         ..remove('savedPartCount')
-        ..remove('associationCount');
-  final Map<String, Object?> unsigned = Map<String, Object?>.from(v2)
+        ..remove('associationCount')
+        ..remove('calculationCount')
+        ..remove('presetCount')
+        ..remove('formulaCount')
+        ..remove('materialLinkCount');
+  final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
     ..remove('checksum')
     ..['formatVersion'] = 1
     ..['schemaVersion'] = kBackupLegacyV1SchemaVersion

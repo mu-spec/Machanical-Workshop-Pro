@@ -28,6 +28,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../home/domain/project.dart';
+import '../../tools/domain/search_entries.dart';
 import '../domain/search_index.dart';
 
 class GlobalSearchScreen extends ConsumerStatefulWidget {
@@ -92,7 +93,12 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
 
     final String query = _controller.text;
     final SearchResults results = runSearch(
-      buildSearchIndex(searchable),
+      // Phase 03: registry-derived calculator, formula and material
+      // entries, contributed here because those registries are code.
+      buildSearchIndex(
+        searchable,
+        extraEntries: phase03SearchEntries(),
+      ),
       query: query,
       category: _category,
     );
