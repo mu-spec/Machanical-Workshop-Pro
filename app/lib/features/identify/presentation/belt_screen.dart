@@ -1,12 +1,12 @@
 /// m27 — Belt Finder: profile + top width, with the length-convention
-/// selector the reference requires and the honest length limitation.
+/// selector the reference requires and the ISO 4184 length conversion.
 ///
 /// The convention dropdown exists because the approved form has it — and
 /// because choosing a convention is how the user *declares* what they
-/// measured. This build never converts between conventions: length series
-/// and conversion constants are not compiled (blocker B-CAT-BELT), so a
-/// supplied length is preserved, echoed and annotated as unverified rather
-/// than silently reinterpreted.
+/// measured. A length is echoed exactly as entered (never silently reinterpreted);
+/// when a compiled profile is chosen, the match result states what that length
+/// means on each of the published bases for that profile — as the documented
+/// ISO 4184 convention factors, never as an exact physical measurement.
 library;
 
 // ignore: deprecated_member_use
@@ -298,10 +298,13 @@ class _BeltScreenState extends ConsumerState<BeltScreen> {
         PrimaryActionButton(label: 'Find candidates', onPressed: _find),
         const SizedBox(height: AppSpacing.md),
         Text(
-          'A length entered here is preserved exactly as measured — this '
-          'catalogue holds profile geometry only, and length conventions '
-          'are never converted without a verified family relationship '
-          '(blocker B-CAT-BELT).',
+          'A length entered here is echoed exactly as measured — choose the '
+          'convention that matches how you took it. When a profile is selected '
+          'and the catalogue includes its length relationship, the result '
+          'states what the length means on all four bases — the ISO 4184 '
+          'length factors are documented conventions from the standard and '
+          'the cited manufacturer tables, not a guarantee of any particular '
+          'belt\'s construction; verify the maker\'s own table before ordering.',
           style: AppTypography.projectMeta.copyWith(color: AppColors.ink500),
         ),
       ],

@@ -30,8 +30,8 @@ void main() {
     });
 
     test('parses with the documented counts', () {
-      expect(bundle.version, 1);
-      expect(bundle.sources, hasLength(12));
+      expect(bundle.version, 2);
+      expect(bundle.sources, hasLength(15));
       expect(bundle.records, hasLength(114));
       expect(bundle.countsByFamily[PartFamily.bearing], 25);
       expect(bundle.countsByFamily[PartFamily.fastener], 34);
@@ -106,12 +106,22 @@ void main() {
       );
     });
 
-    test('belt family honestly has no length records', () {
+    test('belt family carries ISO 4183 cross-sections, no per-record lengths', () {
       final List<CatalogRecord> belts = bundle.records
           .where((CatalogRecord r) => r.family == PartFamily.belt)
           .toList(growable: false);
       expect(belts, isNotEmpty);
+      final Map<String, double> expectedHeightsM = <String, double>{
+        'SPZ': 0.008, 'SPA': 0.010, 'SPB': 0.013, 'SPC': 0.018,
+        'A': 0.008, 'B': 0.011, 'C': 0.014,
+      };
       for (final CatalogRecord b in belts) {
+        expect(b.dimensions.profileHeightM,
+            expectedHeightsM[b.designation],
+            reason: b.designation);
+        expect(b.dimensions.grooveAngleDeg, 40, reason: b.designation);
+        // Cross-sections are geometry; a per-record length is not data (the
+        // length conversion lives in the belt-length module, per ISO 4184).
         expect(b.dimensions.lengthM, isNull, reason: b.designation);
         expect(b.dimensions.lengthConvention, isNull, reason: b.designation);
       }

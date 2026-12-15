@@ -31,6 +31,10 @@ enum MatchQuality {
 
   /// A suffix variant of an exactly-matched base designation.
   related,
+
+  /// Only a designation prefix — dimensions were NOT compared. Never
+  /// present this as a dimensional or exact match.
+  partialDesignation,
 }
 
 /// One verified candidate, with its measured evidence.
@@ -99,7 +103,7 @@ class MatchResult {
 
 /// Deterministic, documented ordering (the "explainable ranking" requirement):
 ///
-///  1. quality — exact before dimensional before related;
+///  1. quality — exact before dimensional before related before partial designation;
 ///  2. measured delta (mm), ascending — closest dimensions first;
 ///  3. designation cluster — a base record and its variants stay together,
 ///     base first (`6204`, `6204-2RS`, `6204-ZZ` before `NU204` when all

@@ -1,17 +1,17 @@
-/// Belt identification: profile geometry from the compiled standards.
+/// Belt identification: profile geometry from the compiled standards, with
+/// ISO 4184 length conversion for the compiled profiles.
 ///
-/// The honest boundary (blocker B-CAT-BELT, documented in the source
-/// register): this bundle contains **profile records only** — top width,
-/// section height, groove angle. Individual belt length series and the
-/// inside/outside/effective/pitch conversion constants are not compiled, so:
+/// The catalogue holds **profile records only** — top width, section height,
+/// groove angle — and there are no per-profile length series (the conversion
+/// constants are part of the length module, not of the records). What that
+/// means:
 ///
-///  * a length the user enters is preserved, shown and *never converted* —
-///    converting without a verified family relationship would fabricate a
-///    dimension;
-///  * when a length is supplied, the result carries an explicit note that
-///    length could not be verified against this catalogue;
+///  * a length the user enters is echoed exactly as entered — it is never
+///    silently reinterpreted through an unverified basis;
+///  * when a profile is selected, the result carries a note stating what that
+///    length means on each of the published bases for that profile (ISO 4184);
 ///  * a length-only search (no profile, no top width) cannot honestly match
-///    anything and says so, returning the input untouched for editing.
+///    a profile — a length is valid on every profile — and says so.
 ///
 /// Profiles are matched on top width (± tolerance) or exactly on designation
 /// (`SPZ`, `A`, …). No pulley/drive calculations — Phase 03.
@@ -21,6 +21,7 @@ library;
 
 import '../../catalog/domain/catalog_record.dart';
 import 'candidate_source.dart';
+import 'belt_lengths.dart';
 import 'identify_types.dart';
 
 /// One belt search.
@@ -39,7 +40,8 @@ class BeltQuery {
   /// Measured belt top width (canonical metres).
   final double? topWidthM;
 
-  /// Measured length as entered — never converted here.
+  /// Measured length as entered. The matcher does not rewrite it; it only
+  /// echoes it and (when a profile is compiled) states its conversions.
   final double? lengthM;
 
   /// Which published convention the length was measured against
@@ -60,11 +62,9 @@ class BeltMatcher {
 
   static const String family = 'belt';
   static const String lengthNote =
-      'Belt length could not be verified: this catalogue holds profile '
-      'geometry only, and length conventions (inside / outside / effective / '
-      'pitch) are never converted without a verified family relationship. '
-      'Check the length against the belt maker\'s table for the matched '
-      'profile.';
+      'Length is echoed exactly as you entered it (the convention you chose); '
+      'the catalogue holds profile geometry, not a length series. Conversion '
+      'between the published bases for the chosen profile is shown below.';
 
   Future<MatchResult> find(BeltQuery query) async {
     if (!query.hasProfile && !query.hasWidth) {
@@ -72,10 +72,9 @@ class BeltMatcher {
         return const MatchResult(
           candidates: <RankedCandidate>[],
           noMatchExplanation:
-              'A length alone cannot identify a belt in this catalogue: '
-              'length series are not compiled and conventions are never '
-              'converted without a verified source. Choose a profile or '
-              'enter the measured top width to identify the section.',
+              'A length alone cannot identify a profile: the same length is valid on every '
+              'profile. Choose a profile or enter the measured top width — '
+              'if a profile is chosen, the length is then converted on screen.',
         );
       }
       return const MatchResult(
@@ -153,14 +152,42 @@ class BeltMatcher {
       );
     }
 
+    final List<String> notes = <String>[
+      if (query.hasLength) lengthNote,
+      'Matched on profile geometry — pulley transmission calculations are '
+          'not part of identification.',
+    ];
+
+    if (query.hasLength) {
+      final BeltLengthConvention? from =
+          BeltLengthConvention.tryParse(query.lengthConvention);
+      if (from != null && query.hasProfile &&
+          BeltLengthConversion.isConvertible(query.profileDesignation!)) {
+        final String profile = query.profileDesignation!.trim().toUpperCase();
+        final List<String> converted = <String>[];
+        for (final BeltLengthConvention to in BeltLengthConvention.values) {
+          final double? v = BeltLengthConversion.convert(
+            profile: profile,
+            from: from,
+            to: to,
+            valueM: query.lengthM!,
+          );
+          if (v == null) continue;
+          final String note = to == from ? '(you entered this one)' : '';
+          converted.add('${to.shortLabel} ${_mm(v)} mm $note'.trim());
+        }
+        if (converted.isNotEmpty) {
+          notes.add(
+              'Length as entered: ${_mm(query.lengthM!)} mm (${from.shortLabel}). '
+              'For profile $profile — ${converted.join(', ')}.');
+        }
+      }
+    }
+
     return MatchResult(
       candidates: ranked,
       truncated: pool.length >= 500,
-      notes: <String>[
-        if (query.hasLength) lengthNote,
-        'Matched on profile geometry — pulley transmission calculations are '
-            'not part of identification.',
-      ],
+      notes: notes,
     );
   }
 }

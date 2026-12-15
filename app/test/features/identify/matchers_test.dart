@@ -223,6 +223,19 @@ void main() {
       expect(r.candidates, isEmpty);
       expect(r.noMatchExplanation, isNotNull);
     });
+
+    test('a designation prefix is labelled partial, never dimensional',
+        () async {
+      // The prefix fallback only exists so the user can correct toward a
+      // real record; it must not claim the measurements were compared.
+      final MatchResult r = await BearingMatcher(source)
+          .find(BearingQuery.byDesignation(designation: '620'));
+      expect(r.candidates, isNotEmpty);
+      for (final RankedCandidate c in r.candidates) {
+        expect(c.quality, MatchQuality.partialDesignation);
+      }
+      expect(r.candidates.first.reasons.join(' '), contains('Designation starts with'));
+    });
   });
 
   group('thread identification', () {
@@ -386,9 +399,10 @@ void main() {
     });
 
     test('top width alone identifies the profile by dimension', () async {
+      // SPZ top width as compiled: 9.7 mm (ISO 4183).
       final MatchResult r = await BeltMatcher(source)
           .find(const BeltQuery(
-        topWidthM: 0.010, // SPZ top width as compiled (10 mm)
+        topWidthM: 0.0097,
         toleranceM: 0.00005,
       ));
       expect(r.candidates, isNotEmpty);

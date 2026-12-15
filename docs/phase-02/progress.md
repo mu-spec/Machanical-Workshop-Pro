@@ -30,6 +30,7 @@ Read this first after any session interruption. Update at each stage completion.
 | 8 | Results, comparison, favorites, notes | DONE — m22/m23/m24, compare cap 3, snapshots |
 | 9 | Project / Global Search / Library / backup | DONE — m59 parts section, parts search, library rows, backup format v2 |
 | 10 | Comprehensive tests + source review + push + report | DONE — 480 tests written (never run), source-inspected, pushed (see report) |
+| 11 | Phase 02 corrections (backup parser, tap drills, belt geometry/lengths, scan family-awareness, catalogue sources) | DONE — reports pending owner run (see correction list below) |
 
 ## Key decisions (recorded so they are not re-derived)
 
@@ -59,6 +60,18 @@ Read this first after any session interruption. Update at each stage completion.
 - **Artwork**: no approved bearing/bolt/seal/belt artwork exists beyond
   `assets/images/tools/part-identifier.webp` (open ball bearing) and the tool tiles;
   finder screens reuse existing artwork with data-bound overlays. No artwork generated.
+
+## Phase 02 corrections (stage 11) — honest ledger
+
+- **Backup v2 parser** — restores favourites/associations: the parser now fills `savedParts`/`projectParts` from v2 files and validates the manifest counts, so a v2 round-trip is a real match (v1 files still leave both null → restore leaves favourites untouched; no regression).
+- **Tap drills** — every compiled fastener (metric coarse, metric fine, inch UNC/UNF) now carries its `tappingDrillM` except `fast-m6x075`: the published drill charts for M6×0.75 disagree (5.2 vs 5.3 mm), so the record is deliberately honest-absent (`tappingDrillM` null, source locator states the absence, reviewNote names the exact disagreement). No drill is invented at the cost of honesty.
+- **Belt geometry + lengths** — classical A height 0.010 → **0.008 m** (profile A as compiled is 13×8, not 13×10); SPZ top width 9.7 mm + height 8 mm; all narrow profiles (SPZ/SPA/SPB/SPC) now carry `profileHeightM`; classical B/C carry 0.011/0.014; D/E absent (honest); classical A/B/C and narrow profiles each carry the published ISO 4184 length-conversion constants (classical: Ld = Li + 30/43/56 mm; Lo = Li + 50/69/88 mm; narrow: Lw = Li + 38/45/60/83 mm; Lo = Li + 51/63/82/113 mm) implemented in `belt_lengths.dart`. The belt reviewNotes in the bundle carry these constants; the iso-4184 source notes now match the implemented constants.
+- **Scan screen family-aware** — `scan_screen.dart` now has a family selector (Bearing/Fastener/Seal/Belt/Fitting). Routing: bearing → BearingMatcher; belt → BeltMatcher; the other families → new `DesignationMatcher` (exact designation key + suffix variants inside the picked family, honest cross-family refusal, honest no-match). The scanner never searches a family the user did not pick and never returns cross-family or partial matches as exact.
+- **Catalogue provenance/titles/sources** — source titles/purpose dates and notes corrected: iso-261 = ISO general purpose metric screw threads (general plan), iso-724 = basic dimensions (2023), iso-2306 = drills for use prior to tapping (1972); iso-4183 = classical/narrow V-belt pulley grooves, iso-4184 = classical/narrow V-belt lengths in datum system (2025); iso-273 = clearance holes for bolts and screws; iso-6194 = radial lip seals; iso-4183's review notes updated. iso-4183 title/purpose and iso-261/iso-724 purpose are kept distinct (both metric screw threads but different stages); iso-2306 is cited for tap-drill geometry.
+- **Tests** — `belt_lengths_test.dart` (8 tests, published constants, exact inversion, honest refusal) and `designation_matcher_test.dart` (5 tests: exact/suffix/cross-family/prefix/empty) added. `catalog_bundle_test.dart` now expects 0.008 for A/B/C heights; `matchers_test.dart` and the bundle JSON agree (SPZ top width 9.7 mm). Static expectation: 494 declarations / 1232 expects across 45 files (owner run pending — never executed here).
+- **Final consolidation (partial-designation terminology)** — a designation-prefix match was labelled `MatchQuality.dimensional` even though no dimensions were compared; a new `MatchQuality.partialDesignation` tier now labels it honestly (never presented as dimensional/exact), in the bearing and designation matchers, with test coverage. The enum sorts weakest-first-last (after exact/dimensional/related).
+- **Final consolidation (belt length honesty)** — the conversion factors in `belt_lengths.dart` and the UI are framed as the documented ISO 4184:2025 / DIN 7753 / cited-manufacturer-table convention factors for the compiled profiles — not universal law and not a guarantee of any particular belt's construction. No approximate manufacturer-dependent relationships are presented as universally exact.
+- No flutter/dart/test/build_runner run here — all corrections are code-read-level verified only; see the report.
 
 ## Test counts
 

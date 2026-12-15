@@ -618,6 +618,83 @@ abstract final class BackupFormat {
       settings = _parseSettings(settingsRaw);
     }
 
+    // ── Phase 02 sections ────────────────────────────────────────────────────
+    // Only v2 files carry the saved-part / association sections. A v1 file is
+    // left null on both — never parsed, never written — which is how "a
+    // Phase 01 backup must not silently discard favourites" is implemented.
+    List<BackupSavedPart>? savedParts;
+    List<BackupProjectPart>? projectParts;
+    if (formatVersion == kBackupFormatVersion) {
+      final Object? savedRaw = contentsRaw['savedParts'];
+      final Object? assocRaw = contentsRaw['projectParts'];
+      if (savedRaw == null || assocRaw == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'contents.savedParts and contents.projectParts are required in v2',
+        );
+      }
+      if (savedRaw is! List || assocRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'contents.savedParts and contents.projectParts must be lists',
+        );
+      }
+
+      savedParts = <BackupSavedPart>[];
+      final Set<String> savedIds = <String>{};
+      for (final Object? entry in savedRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a saved part entry is not an object',
+          );
+        }
+        final BackupSavedPart s = _parseSavedPart(entry);
+        if (!savedIds.add(s.id)) {
+          throw BackupFormatException(
+            BackupRejection.duplicateSavedId,
+            s.id,
+          );
+        }
+        savedParts.add(s);
+      }
+
+      projectParts = <BackupProjectPart>[];
+      final Set<String> assocPairs = <String>{};
+      final Set<String> savedIdSet = savedIds;
+      final Set<String> projectIdSet = seenIds;
+      for (final Object? entry in assocRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a project-part entry is not an object',
+          );
+        }
+        final BackupProjectPart a = _parseAssociation(entry);
+        final String pair = '${a.savedPartId}|${a.projectId}';
+        if (!assocPairs.add(pair)) {
+          throw BackupFormatException(
+            BackupRejection.duplicateAssociation,
+            pair,
+          );
+        }
+        // An association that points nowhere is a lie; refuse the file.
+        if (!savedIdSet.contains(a.savedPartId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidAssociation,
+            'unknown saved part "${a.savedPartId}"',
+          );
+        }
+        if (!projectIdSet.contains(a.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidAssociation,
+            'unknown project "${a.projectId}"',
+          );
+        }
+        projectParts.add(a);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -632,11 +709,35 @@ abstract final class BackupFormat {
         'manifest says $settingsRecords settings records, found $actualSettings',
       );
     }
+    if (formatVersion == kBackupFormatVersion) {
+      // v2 files must record the Phase 02 counts; a file that does not is
+      // not a file this build wrote.
+      if (savedPartCount == null || associationCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest savedPartCount/associationCount are required in v2',
+        );
+      }
+      if (savedPartCount != savedParts!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $savedPartCount saved parts, found ${savedParts.length}',
+        );
+      }
+      if (associationCount != projectParts!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $associationCount associations, found ${projectParts.length}',
+        );
+      }
+    }
 
     return ParsedBackup(
       createdAt: createdAt,
       projects: projects,
       settings: settings,
+      savedParts: savedParts,
+      projectParts: projectParts,
     );
   }
 

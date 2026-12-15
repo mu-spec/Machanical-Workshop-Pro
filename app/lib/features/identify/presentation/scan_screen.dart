@@ -1,7 +1,10 @@
 /// m29 / mcapture — Confirm scanned part number.
 ///
 /// The flow the specification requires, with the honest OCR boundary
-/// (blocker B-OCR-1, see `ocr_reader.dart`):
+/// (blocker B-OCR-1, see `ocr_reader.dart`). The scanner is family-aware:
+/// the family selector picks the family, and the confirmed marking is
+/// searched through that family's dedicated route (bearing/belt) or the
+/// family-scoped designation matcher — never a cross-family guess:
 ///
 ///   * capture/select region exists as a real, user-initiated action wired
 ///     to the [OcrReader] port — the default adapter returns
@@ -25,11 +28,14 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_import.dart';
 import '../application/identify_controller.dart';
 import '../domain/bearing_matcher.dart';
-import '../domain/identify_types.dart';
+import '../domain/belt_matcher.dart';
+import '../domain/designation_matcher.dart';
 import '../domain/ocr_reader.dart';
+import '../domain/identify_types.dart';
 import 'identify_widgets.dart';
 
 class ScanScreen extends ConsumerStatefulWidget {
@@ -46,6 +52,24 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   OcrOutcome? _outcome;
   bool _busy = false;
   final Map<String, String> _errors = <String, String>{};
+  String _family = 'bearing';
+
+  static const List<String> _families = <String>[
+    'bearing',
+    'fastener',
+    'seal',
+    'belt',
+    'fitting',
+  ];
+
+  static String _familyLabel(String family) => switch (family) {
+        'bearing' => 'Bearing',
+        'fastener' => 'Fastener',
+        'seal' => 'Seal',
+        'belt' => 'Belt',
+        'fitting' => 'Fitting',
+        _ => 'Bearing',
+      };
 
   @override
   void initState() {
@@ -81,6 +105,32 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     }
   }
 
+  /// Routes the confirmed marking to the right family — the scanner is not
+  /// a bearing-only tool. The bearing and belt paths are their dedicated
+  /// matchers (which handle suffix variants and profile matching
+  /// honestly); the other families use [DesignationMatcher], an exact
+  /// designation-key route with suffix variants, scoped to the family the
+  /// user picked — never a cross-family or partial-fuzzy guess.
+  Future<MatchResult> _searchFamilies(String raw) async {
+    final CatalogRepository repo =
+        ref.read(catalogRepositoryProvider);
+    switch (_family) {
+      case 'bearing':
+        return BearingMatcher(repo).find(
+          BearingQuery.byDesignation(designation: raw, suffix: null),
+        );
+      case 'belt':
+        return BeltMatcher(repo).find(
+          BeltQuery(
+            profileDesignation: raw,
+            toleranceM: 0.00005,
+          ),
+        );
+      default:
+        return DesignationMatcher(repo, family: _family).find(raw);
+    }
+  }
+
   Future<void> _search() async {
     _errors.clear();
     final String raw = _recognized.text.trim();
@@ -92,20 +142,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     setState(() {});
     if (_errors.isNotEmpty) return;
 
-    final BearingMatcher matcher =
-        BearingMatcher(ref.read(catalogRepositoryProvider));
-    final MatchResult result = await matcher.find(
-      BearingQuery.byDesignation(
-        designation: raw,
-        suffix: null,
-      ),
-    );
+    final MatchResult result = await _searchFamilies(raw);
     if (!mounted) return;
     final String suffix =
         _manufacturer.text.trim().isEmpty ? '' : ' · ${_manufacturer.text.trim()}';
     ref.read(identifyControllerProvider.notifier).publishResult(
           result: result,
-          family: 'bearing',
+          family: _family,
           lookupLabel: '$raw$suffix',
           query: EnteredQuery(summary: 'Confirmed marking "$raw"$suffix'),
         );
@@ -252,6 +295,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             ),
           ],
         ),
+        IdentifySectionTitle('Family'),
+        const SizedBox(height: AppSpacing.xs),
+        _familyChips(),
+        const SizedBox(height: AppSpacing.lg),
         const IdentifySectionTitle('Recognized text'),
         TextFormField(
           controller: _recognized,
@@ -330,6 +377,21 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     );
   }
 
+  Widget _familyChips() {
+    return Wrap(
+      spacing: AppSpacing.smm,
+      runSpacing: AppSpacing.smm,
+      children: <Widget>[
+        for (final String family in _families)
+          _FamilyChip(
+            label: _familyLabel(family),
+            selected: family == _family,
+            onTap: () => setState(() => _family = family),
+          ),
+      ],
+    );
+  }
+
   ButtonStyle _outlineStyle() => OutlinedButton.styleFrom(
         foregroundColor: AppColors.blue700,
         side: const BorderSide(color: AppColors.blue600),
@@ -338,4 +400,52 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
         ),
       );
+}
+
+/// One selectable family chip. Honest affordance: it reports the family
+/// the scan will search, nothing more.
+class _FamilyChip extends StatelessWidget {
+  const _FamilyChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: AppSpacing.smm,
+        ),
+        decoration: BoxDecoration(
+          gradient: selected
+              ? const LinearGradient(
+                  colors: <Color>[AppColors.actionTop, AppColors.actionBottom],
+                )
+              : null,
+          color: selected ? null : AppColors.surface100,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? AppColors.actionBottom : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.projectTitle.copyWith(
+            color: selected ? AppColors.white : AppColors.ink700,
+            fontSize: 13,
+          ),
+        ),
+      ),
+    );
+  }
 }

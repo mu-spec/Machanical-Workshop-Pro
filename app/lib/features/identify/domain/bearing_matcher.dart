@@ -173,8 +173,9 @@ class BearingMatcher {
     );
 
     if (exact == null) {
-      // Partial fallback: prefix matches give the user something honest to
-      // correct toward, clearly labelled as not-exact.
+      // Prefix fallback: a designation prefix gives the user something
+      // honest to correct toward, labelled as partial — dimensions were NOT
+      // compared, so this is never a dimensional or exact match.
       final List<CatalogRecord> records =
           await _source.familyRecords(family, limit: 500);
       final String prefix = designationKeyForLookup(raw);
@@ -183,7 +184,7 @@ class BearingMatcher {
           if (record.designationKey.startsWith(prefix))
             RankedCandidate(
               record: record,
-              quality: MatchQuality.dimensional,
+              quality: MatchQuality.partialDesignation,
               deltaMm: 0,
               reasons: <String>['Designation starts with "$raw"'],
             ),
