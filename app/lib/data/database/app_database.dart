@@ -37,6 +37,12 @@ part 'app_database.g.dart';
     StockMovements,
     CutJobs,
     CutPlans,
+    Customers,
+    Quotations,
+    QuoteLines,
+    Invoices,
+    Attachments,
+    ProjectServiceLinks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -51,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -137,6 +143,54 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(stockMovements);
             await m.createTable(cutJobs);
             await m.createTable(cutPlans);
+          }
+          if (from < 7) {
+            // 6 -> 7 adds the Phase 06 advanced workspace: customers,
+            // quotations + quote lines, invoice/receipt records, attachment
+            // metadata and project service links, plus the additive metadata
+            // columns on `projects`, `app_settings` and `stock_items`.
+            // Purely additive — six `CREATE TABLE IF NOT EXISTS`, one
+            // `CREATE INDEX IF NOT EXISTS` for the unique job number, and
+            // `addColumn` for every new column (all nullable or defaulted,
+            // so no existing row changes meaning and no value is rewritten).
+            await m.createTable(customers);
+            await m.createTable(quotations);
+            await m.createTable(quoteLines);
+            await m.createTable(invoices);
+            await m.createTable(attachments);
+            await m.createTable(projectServiceLinks);
+            await m.createIndex(idxProjectsJobNumber);
+
+            await m.addColumn(projects, projects.jobNumber);
+            await m.addColumn(projects, projects.customerId);
+            await m.addColumn(projects, projects.status);
+            await m.addColumn(projects, projects.priority);
+            await m.addColumn(projects, projects.dueDate);
+            await m.addColumn(projects, projects.notes);
+
+            await m.addColumn(appSettings, appSettings.workshopName);
+            await m.addColumn(appSettings, appSettings.workshopLogoPath);
+            await m.addColumn(appSettings, appSettings.workshopAddress);
+            await m.addColumn(appSettings, appSettings.workshopPhone);
+            await m.addColumn(appSettings, appSettings.workshopEmail);
+            await m.addColumn(appSettings, appSettings.workshopTaxId);
+            await m.addColumn(appSettings, appSettings.defaultCurrency);
+            await m.addColumn(appSettings, appSettings.quotationTerms);
+            await m.addColumn(appSettings, appSettings.quoteValidityDays);
+            await m.addColumn(appSettings, appSettings.paymentInstructions);
+            await m.addColumn(appSettings, appSettings.docQuotePrefix);
+            await m.addColumn(appSettings, appSettings.docInvoicePrefix);
+            await m.addColumn(appSettings, appSettings.docReceiptPrefix);
+            await m.addColumn(appSettings, appSettings.docQuoteSeq);
+            await m.addColumn(appSettings, appSettings.docInvoiceSeq);
+            await m.addColumn(appSettings, appSettings.docReceiptSeq);
+
+            await m.addColumn(stockItems, stockItems.category);
+            await m.addColumn(stockItems, stockItems.supplier);
+            await m.addColumn(stockItems, stockItems.binLocation);
+            await m.addColumn(stockItems, stockItems.minStock);
+            await m.addColumn(stockItems, stockItems.unit);
+            await m.addColumn(stockItems, stockItems.notes);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -841,6 +895,14 @@ class AppDatabase extends _$AppDatabase {
     List<CutPlansCompanion>? cutPlanRows,
     List<StockItemsCompanion>? stockItemRows,
     List<StockMovementsCompanion>? stockMovementRows,
+    List<CustomersCompanion>? customerRows,
+    List<QuotationsCompanion>? quotationRows,
+    List<QuoteLinesCompanion>? quoteLineRows,
+    List<InvoicesCompanion>? invoiceRows,
+    List<ProjectServiceLinksCompanion>? serviceLinkRows,
+    // Attachments are intentionally absent: files are never stored inside a
+    // backup archive, so a restore must not replace attachment rows either
+    // (the table is simply left untouched). Disclosed in the ledger.
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -936,6 +998,77 @@ class AppDatabase extends _$AppDatabase {
           await into(stockMovements).insert(r);
         }
       }
+
+      // Phase 06: null means the backup predates the section and the user's
+      // current customers, quotes, invoices and links stay untouched; a v6
+      // backup passes real lists (possibly empty) and each table replaces
+      // wholesale — same rule as every Phase 02-05 section. Attachment rows
+      // are never replaced (files are not in the archive).
+      if (customerRows != null) {
+        await delete(customers).go();
+        for (final CustomersCompanion r in customerRows) {
+          await into(customers).insert(r);
+        }
+      }
+      if (serviceLinkRows != null) {
+        await delete(projectServiceLinks).go();
+        for (final ProjectServiceLinksCompanion r in serviceLinkRows) {
+          await into(projectServiceLinks).insert(r);
+        }
+      }
+      if (quotationRows != null) {
+        await delete(quotations).go();
+        for (final QuotationsCompanion r in quotationRows) {
+          await into(quotations).insert(r);
+        }
+      }
+      if (quoteLineRows != null) {
+        await delete(quoteLines).go();
+        for (final QuoteLinesCompanion r in quoteLineRows) {
+          await into(quoteLines).insert(r);
+        }
+      }
+      if (invoiceRows != null) {
+        await delete(invoices).go();
+        for (final InvoicesCompanion r in invoiceRows) {
+          await into(invoices).insert(r);
+        }
+      }
+
+      // Same keep-the-row, drop-the-link rule as calculations above: a
+      // customer or project id that is not in the restored set becomes NULL
+      // rather than dangling. Issued quotes keep their frozen JSON snapshots,
+      // so an issued document still shows the customer it was issued to even
+      // when the live customer row is gone.
+      await customStatement(
+        'UPDATE projects SET customer_id = NULL '
+        'WHERE customer_id IS NOT NULL '
+        'AND customer_id NOT IN (SELECT id FROM customers)',
+      );
+      await customStatement(
+        'UPDATE quotations SET customer_id = NULL, project_id = NULL '
+        'WHERE (customer_id IS NOT NULL AND customer_id NOT IN (SELECT id FROM customers)) '
+        'OR (project_id IS NOT NULL AND project_id NOT IN (SELECT id FROM projects))',
+      );
+      await customStatement(
+        'UPDATE invoices SET customer_id = NULL, project_id = NULL, quote_id = NULL '
+        'WHERE (customer_id IS NOT NULL AND customer_id NOT IN (SELECT id FROM customers)) '
+        'OR (project_id IS NOT NULL AND project_id NOT IN (SELECT id FROM projects)) '
+        'OR (quote_id IS NOT NULL AND quote_id NOT IN (SELECT id FROM quotations))',
+      );
+      // Attachment and service-link rows have no non-null "orphan" state to
+      // fall back to (their project id is required), so a project missing
+      // from the restored set drops those rows outright — the same rule the
+      // backup validator applies to dangling designs. Attachment *files*
+      // survive on disk; AttachmentManager.pruneOrphanFiles() removes files
+      // whose row is gone, and the ledger discloses both halves.
+      await customStatement(
+        'DELETE FROM attachments WHERE project_id NOT IN (SELECT id FROM projects)',
+      );
+      await customStatement(
+        'DELETE FROM project_service_links '
+        'WHERE project_id NOT IN (SELECT id FROM projects)',
+      );
 
       // Projects were replaced wholesale: any history row exported to a
       // project that is not in the restored set loses its link rather than
@@ -1194,6 +1327,53 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteCutJobCascade(String id) async {
     await (delete(cutPlans)..where((CutPlans t) => t.cutJobId.equals(id))).go();
     await (delete(cutJobs)..where((CutJobs t) => t.id.equals(id))).go();
+  }
+
+  // ── Phase 06 backup readers (same shape as every section above) ──────────
+
+  Future<List<CustomerRow>> readAllCustomersForBackup() {
+    return (select(customers)
+          ..orderBy([
+            (Customers t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<QuotationRow>> readAllQuotationsForBackup() {
+    return (select(quotations)
+          ..orderBy([
+            (Quotations t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<QuoteLineRow>> readAllQuoteLinesForBackup() {
+    return (select(quoteLines)
+          ..orderBy([
+            (QuoteLines t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<InvoiceRow>> readAllInvoicesForBackup() {
+    return (select(invoices)
+          ..orderBy([
+            (Invoices t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<ProjectServiceLinkRow>> readAllServiceLinksForBackup() {
+    return (select(projectServiceLinks)
+          ..orderBy([
+            (ProjectServiceLinks t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
   }
 
   Future<List<CutJobRow>> readAllCutJobsForBackup() {

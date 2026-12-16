@@ -47,6 +47,21 @@ import '../../features/placeholder/presentation/not_available_screen.dart';
 import '../../features/settings/presentation/data_storage_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/units_screen.dart';
+import '../../features/customers/presentation/customers_screen.dart';
+import '../../features/customers/presentation/customer_edit_screen.dart';
+import '../../features/customers/presentation/customer_detail_screen.dart';
+import '../../features/projects/presentation/project_edit_screen.dart';
+import '../../features/workshop/presentation/workshop_profile_screen.dart';
+import '../../features/workshop/presentation/quotations_screen.dart';
+import '../../features/workshop/presentation/quotation_preview_screen.dart';
+import '../../features/workshop/presentation/quote_builder_screen.dart';
+import '../../features/workshop/presentation/quote_line_editor_screen.dart';
+import '../../features/workshop/presentation/invoice_editor_screen.dart';
+import '../../features/workshop/presentation/inventory_screen.dart';
+import '../../features/workshop/presentation/stock_item_screen.dart';
+import '../../features/workshop/presentation/stock_edit_screen.dart';
+import '../../features/workshop/presentation/stock_move_screen.dart';
+import '../../features/workshop/presentation/reports_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
 import '../../features/tools/domain/tool_module.dart';
 import '../../features/tools/presentation/calculators/calculator_detail_screen.dart';
@@ -527,11 +542,13 @@ GoRouter _buildRouter({
                   path: 'edit',
                   name: 'projectEdit',
                   builder: (BuildContext context, GoRouterState state) =>
-                      ProjectFormScreen(
-                    // The id, not a hydrated object: this route is addressable
-                    // by URL, so the screen loads the row itself and can say
-                    // honestly that a deleted project no longer exists.
-                    existingId: state.pathParameters['id'],
+                      ProjectEditScreen(
+                    // The id, not a hydrated object: this route is
+                    // addressable by URL, so the screen loads the row
+                    // itself and can say honestly that a deleted project
+                    // no longer exists. (Phase 06 m59: the full metadata
+                    // form replaces the Phase 02 rename-only form.)
+                    projectId: state.pathParameters['id'] ?? '',
                   ),
                 ),
               ],
@@ -595,6 +612,18 @@ GoRouter _buildRouter({
           ),
         ),
         GoRoute(
+          path: 'workshop',
+          name: 'settingsWorkshop',
+          builder: (BuildContext context, GoRouterState state) =>
+              const WorkshopProfileScreen(),
+        ),
+        GoRoute(
+          path: 'reports',
+          name: 'settingsReports',
+          builder: (BuildContext context, GoRouterState state) =>
+              const ReportsScreen(),
+        ),
+        GoRoute(
           path: 'about',
           name: 'settingsAbout',
           builder: (BuildContext context, GoRouterState state) =>
@@ -626,6 +655,123 @@ GoRouter _buildRouter({
             'bell in the header carries no unread count.',
         icon: Icons.notifications_none_rounded,
       ),
+    ),
+    // ── Phase 06: management destinations (pushed, no new nav) ──────────────
+    GoRoute(
+      path: AppRoutes.customers,
+      name: 'customers',
+      builder: (BuildContext context, GoRouterState state) =>
+          const CustomersScreen(),
+      routes: <RouteBase>[
+        GoRoute(
+          path: 'new',
+          name: 'customerNew',
+          builder: (BuildContext context, GoRouterState state) =>
+              const CustomerEditScreen(),
+        ),
+        GoRoute(
+          path: ':id',
+          name: 'customerDetail',
+          builder: (BuildContext context, GoRouterState state) =>
+              CustomerDetailScreen(
+            customerId: state.pathParameters['id'] ?? '',
+          ),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'edit',
+              name: 'customerEdit',
+              builder: (BuildContext context, GoRouterState state) =>
+                  CustomerEditScreen(
+                customerId: state.pathParameters['id'],
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: AppRoutes.quotes,
+      name: 'quotes',
+      builder: (BuildContext context, GoRouterState state) =>
+          const QuotationsScreen(),
+      routes: <RouteBase>[
+        GoRoute(
+          path: ':id',
+          name: 'quotePreview',
+          builder: (BuildContext context, GoRouterState state) =>
+              QuotationPreviewScreen(
+            quotationId: state.pathParameters['id'] ?? '',
+          ),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'edit',
+              name: 'quoteBuilder',
+              builder: (BuildContext context, GoRouterState state) =>
+                  QuoteBuilderScreen(
+                quotationId: state.pathParameters['id'] ?? '',
+              ),
+            ),
+            GoRoute(
+              path: 'line',
+              name: 'quoteLineEditor',
+              builder: (BuildContext context, GoRouterState state) =>
+                  QuoteLineEditorScreen(
+                quotationId: state.pathParameters['id'] ?? '',
+                lineIndex:
+                    int.tryParse(state.uri.queryParameters['index'] ?? ''),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: AppRoutes.invoiceEditPath,
+      name: 'invoiceEditor',
+      builder: (BuildContext context, GoRouterState state) =>
+          InvoiceEditorScreen(
+        invoiceId: state.pathParameters['id'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.inventory,
+      name: 'inventory',
+      builder: (BuildContext context, GoRouterState state) =>
+          const InventoryScreen(),
+      routes: <RouteBase>[
+        GoRoute(
+          path: 'new',
+          name: 'stockNew',
+          builder: (BuildContext context, GoRouterState state) =>
+              const StockEditScreen(),
+        ),
+        GoRoute(
+          path: ':id',
+          name: 'stockItem',
+          builder: (BuildContext context, GoRouterState state) =>
+              StockItemScreen(
+            stockItemId: state.pathParameters['id'] ?? '',
+          ),
+          routes: <RouteBase>[
+            GoRoute(
+              path: 'edit',
+              name: 'stockEdit',
+              builder: (BuildContext context, GoRouterState state) =>
+                  StockEditScreen(
+                stockItemId: state.pathParameters['id'],
+              ),
+            ),
+            GoRoute(
+              path: 'move',
+              name: 'stockMove',
+              builder: (BuildContext context, GoRouterState state) =>
+                  StockMoveScreen(
+                stockItemId: state.pathParameters['id'] ?? '',
+              ),
+            ),
+          ],
+        ),
+      ],
     ),
     // Two of the three task cards remain honest placeholders — no fake
     // calculator, no simulated diagnosis. Find a Part moved into the shell

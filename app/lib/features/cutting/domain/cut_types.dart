@@ -9,6 +9,14 @@ library;
 
 enum CutMode { cut1d, cut2d }
 
+/// What kind of stock a specification describes. The setup screen, the
+/// CSV/PDF exporters and the tests all tag specs with it; the solvers
+/// themselves run on [CutMode] and geometry. (Phase 06 additive fix:
+/// the enum and the [StockSpec.kind] field were referenced by every
+/// call site but missing from this file — same gap as
+/// [CutJobInput.name]/[units].)
+enum StockKind { bar, rod, pipe, tube, sheet, plate }
+
 /// One stock specification — a bar/rod/pipe/tube length (1D) or a sheet
 /// (2D). Also represents a reusable offcut when [isOffcut] is true
 /// (geometry taken from the consumed stock it came from).
@@ -16,6 +24,7 @@ class StockSpec {
   const StockSpec({
     required this.id,
     required this.label,
+    required this.kind,
     this.materialId = '',
     this.profileType = '',
     this.lengthM = 0,
@@ -31,6 +40,10 @@ class StockSpec {
 
   final String id;
   final String label;
+
+  /// Which family this spec belongs to — displayed and exported, never
+  /// used to pick a solver (that is [CutJobInput.mode]).
+  final StockKind kind;
 
   /// Material compatibility key (`astm-a36`, …) or '' for any.
   final String materialId;
@@ -78,6 +91,7 @@ class StockSpec {
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
         'label': label,
+        'kind': kind.name,
         'materialId': materialId,
         'profileType': profileType,
         'lengthM': lengthM,
@@ -94,6 +108,18 @@ class StockSpec {
   factory StockSpec.fromJson(Map<String, Object?> j) => StockSpec(
         id: j['id']! as String,
         label: (j['label'] ?? '') as String,
+        // Legacy payloads never stored `kind` — derive it the same way the
+        // UI always distinguished the two shapes (a length means bar).
+        kind: j['kind'] is String
+            ? StockKind.values.firstWhere(
+                (StockKind k) => k.name == j['kind'],
+                orElse: () => ((j['lengthM'] as num?)?.toDouble() ?? 0) > 0
+                    ? StockKind.bar
+                    : StockKind.sheet,
+              )
+            : ((j['lengthM'] as num?)?.toDouble() ?? 0) > 0
+                ? StockKind.bar
+                : StockKind.sheet,
         materialId: (j['materialId'] ?? '') as String,
         profileType: (j['profileType'] ?? '') as String,
         lengthM: (j['lengthM'] as num?)?.toDouble() ?? 0,
@@ -230,6 +256,8 @@ class CutJobInput {
     required this.stocks,
     required this.pieces,
     this.constraints = const CutConstraints(),
+    this.name = '',
+    this.units = 'mm',
   });
 
   final CutMode mode;
@@ -237,8 +265,19 @@ class CutJobInput {
   final List<PieceSpec> pieces;
   final CutConstraints constraints;
 
+  /// Job label and display units — captured at setup and carried with the
+  /// payload so a reopen shows the same caption the run did. Both were
+  /// always written by `savePlan` into the `cut_jobs` row; this fields
+  /// pair closes the gap where the payload itself lost them (Phase 06
+  /// additive fix: `plan_service`, `solver_layout_painter` and the
+  /// setup controller all already read/write them).
+  final String name;
+  final String units;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'mode': mode == CutMode.cut1d ? '1d' : '2d',
+        'name': name,
+        'units': units,
         'stocks': stocks.map((StockSpec s) => s.toJson()).toList(),
         'pieces': pieces.map((PieceSpec p) => p.toJson()).toList(),
         'constraints': constraints.toJson(),
@@ -246,6 +285,11 @@ class CutJobInput {
 
   factory CutJobInput.fromJson(Map<String, Object?> j) => CutJobInput(
         mode: (j['mode'] as String?) == '2d' ? CutMode.cut2d : CutMode.cut1d,
+        // Legacy payloads (Phase 05) never carried these — the default
+        // keeps them decodable; `savePlan` guards an empty name before it
+        // ever reaches the `cut_jobs` min-length check.
+        name: (j['name'] as String?) ?? '',
+        units: (j['units'] as String?) ?? 'mm',
         stocks: <StockSpec>[
           for (final Object? s in (j['stocks'] as List<Object?>? ?? const <Object?>[]))
             StockSpec.fromJson(s! as Map<String, Object?>),

@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../data/database/app_database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -81,6 +82,16 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<List<Project>> projects =
         ref.watch(allProjectsForSearchProvider);
+    // Phase 06: quotations, customers and stock are searched from their
+    // live rows — real documents and records, never fabricated suggestions.
+    final List<QuotationRow> quotes =
+        ref.watch(quotationListProvider).valueOrNull ??
+            const <QuotationRow>[];
+    final List<CustomerRow> customers =
+        ref.watch(customerListProvider).valueOrNull ??
+            const <CustomerRow>[];
+    final List<StockItemRow> stock =
+        ref.watch(stockListProvider).valueOrNull ?? const <StockItemRow>[];
     final List<SearchableProject> searchable = projects.valueOrNull
             ?.map(
               (Project p) => SearchableProject(
@@ -101,6 +112,52 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
         extraEntries: <SearchEntry>[
           ...phase03SearchEntries(),
           ...phase04SearchEntries(),
+          ...<SearchEntry>[
+            for (final QuotationRow q in quotes)
+              SearchEntry(
+                category: SearchCategory.destinations,
+                title: q.number ??
+                    (q.title.isEmpty ? 'Untitled draft' : q.title),
+                subtitle: 'Quotation · ${q.status}',
+                keywords: <String>[
+                  'quote', 'quotation', q.status, 'rev ${q.revision}',
+                  if (q.sourceOutdated) 'source changed',
+                ],
+                route: '/quotes/${q.id}',
+                routeName: 'quotePreview',
+                pathParameters: <String, String>{'id': q.id},
+              ),
+            for (final CustomerRow c in customers)
+              SearchEntry(
+                category: SearchCategory.destinations,
+                title: c.name,
+                subtitle: c.businessName == null || c.businessName!.isEmpty
+                    ? 'Customer'
+                    : 'Customer · ${c.businessName}',
+                keywords: <String>[
+                  'customer', c.name,
+                  if (c.phone != null) c.phone!,
+                  if (c.email != null) c.email!,
+                ],
+                route: '/customers/${c.id}',
+                routeName: 'customerDetail',
+                pathParameters: <String, String>{'id': c.id},
+              ),
+            for (final StockItemRow item in stock)
+              SearchEntry(
+                category: SearchCategory.destinations,
+                title: item.name,
+                subtitle: 'Stock · ${item.quantity} ${item.unit}',
+                keywords: <String>[
+                  'stock', 'inventory', item.category, item.name,
+                  if (item.supplier != null) item.supplier!,
+                  if (item.binLocation != null) item.binLocation!,
+                ],
+                route: '/inventory/${item.id}',
+                routeName: 'stockItem',
+                pathParameters: <String, String>{'id': item.id},
+              ),
+          ],
         ],
       ),
       query: query,

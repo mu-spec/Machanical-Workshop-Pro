@@ -177,6 +177,31 @@ abstract final class AppRoutes {
   static String fabricationDrawing(String familyId) =>
       fabricationSubPath(familyId, 'drawing');
 
+  // ── Phase 06: quotations, customers, inventory, reports ───────────────────
+  //
+  // Pushed on top of the shell (no new nav tabs — decision: management
+  // destinations are reached from Settings, Home and global search).
+
+  static const String customers = '/customers';
+  static const String customerNew = '/customers/new';
+  static const String customerDetail = '/customers/:id';
+  static const String customerEditPath = '/customers/:id/edit';
+
+  static const String quotes = '/quotes';
+  static const String quotePreviewPath = '/quotes/:id';
+  static const String quoteEditPath = '/quotes/:id/edit';
+  static const String quoteLinePath = '/quotes/:id/line';
+
+  static const String invoiceEditPath = '/invoices/:id';
+
+  static const String inventory = '/inventory';
+  static const String inventoryNew = '/inventory/new';
+  static const String stockItemPath = '/inventory/:id';
+  static const String stockMovePath = '/inventory/:id/move';
+
+  static const String settingsWorkshop = '/settings/workshop';
+  static const String settingsReports = '/settings/reports';
+
   // ── Still reserved, still unregistered ────────────────────────────────────
   //
   // Nothing navigates to these and no screen is registered for them, so they

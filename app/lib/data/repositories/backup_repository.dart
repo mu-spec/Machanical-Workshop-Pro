@@ -62,6 +62,12 @@ class BackupSummary {
     this.stockItemCount = 0,
     this.stockMovementCount = 0,
     this.phase05SectionPresent = true,
+    this.customerCount = 0,
+    this.quotationCount = 0,
+    this.quoteLineCount = 0,
+    this.invoiceCount = 0,
+    this.serviceLinkCount = 0,
+    this.phase06SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -104,6 +110,18 @@ class BackupSummary {
   /// False for a v1…v4 file — restoring it leaves the current cutting
   /// jobs, plans and stock untouched.
   final bool phase05SectionPresent;
+
+  /// Phase 06 sections (0 for v1…v5 files).
+  final int customerCount;
+  final int quotationCount;
+  final int quoteLineCount;
+  final int invoiceCount;
+  final int serviceLinkCount;
+
+  /// False for a v1…v5 file — restoring it leaves the current customers,
+  /// quotations, invoices and service links untouched. Attachment rows are
+  /// never part of any backup version (files never enter the archive).
+  final bool phase06SectionPresent;
 }
 
 /// A rejected operation.
@@ -178,6 +196,12 @@ class RestoreOutcome {
     this.restoredStockItems = 0,
     this.restoredStockMovements = 0,
     this.phase05SectionPresent = true,
+    this.restoredCustomers = 0,
+    this.restoredQuotations = 0,
+    this.restoredQuoteLines = 0,
+    this.restoredInvoices = 0,
+    this.restoredServiceLinks = 0,
+    this.phase06SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -215,6 +239,16 @@ class RestoreOutcome {
   final int restoredStockItems;
   final int restoredStockMovements;
   final bool phase05SectionPresent;
+
+  /// Phase 06 sections written from the file. 0 with
+  /// [phase06SectionPresent] false means a v1…v5 file: the user's current
+  /// customers, quotations, invoices and links were preserved untouched.
+  final int restoredCustomers;
+  final int restoredQuotations;
+  final int restoredQuoteLines;
+  final int restoredInvoices;
+  final int restoredServiceLinks;
+  final bool phase06SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -280,6 +314,11 @@ class BackupRepository {
     final List<CutPlanRow> cutPlans;
     final List<StockItemRow> stockItems;
     final List<StockMovementRow> stockMovements;
+    final List<CustomerRow> customers;
+    final List<QuotationRow> quotations;
+    final List<QuoteLineRow> quoteLines;
+    final List<InvoiceRow> invoices;
+    final List<ProjectServiceLinkRow> serviceLinks;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
@@ -294,6 +333,11 @@ class BackupRepository {
       cutPlans = await _db.readAllCutPlansForBackup();
       stockItems = await _db.readAllStockItemsForBackup();
       stockMovements = await _db.readAllStockMovementsForBackup();
+      customers = await _db.readAllCustomersForBackup();
+      quotations = await _db.readAllQuotationsForBackup();
+      quoteLines = await _db.readAllQuoteLinesForBackup();
+      invoices = await _db.readAllInvoicesForBackup();
+      serviceLinks = await _db.readAllServiceLinksForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -478,6 +522,110 @@ class BackupRepository {
             createdAt: mv.createdAt,
           ),
       ],
+      customers: <BackupCustomer>[
+        for (final CustomerRow c in customers)
+          BackupCustomer(
+            id: c.id,
+            name: c.name,
+            businessName: c.businessName,
+            phone: c.phone,
+            email: c.email,
+            address: c.address,
+            notes: c.notes,
+            createdAt: c.createdAt,
+            updatedAt: c.updatedAt,
+            archivedAt: c.archivedAt,
+          ),
+      ],
+      quotations: <BackupQuotation>[
+        for (final QuotationRow q in quotations)
+          BackupQuotation(
+            id: q.id,
+            projectId: q.projectId,
+            customerId: q.customerId,
+            groupId: q.groupId,
+            supersedesId: q.supersedesId,
+            number: q.number,
+            revision: q.revision,
+            status: q.status,
+            title: q.title,
+            currency: q.currency,
+            taxRatePpm: q.taxRatePpm,
+            discountRatePpm: q.discountRatePpm,
+            overheadMinor: q.overheadMinor,
+            markupPpm: q.markupPpm,
+            validityDays: q.validityDays,
+            terms: q.terms,
+            subtotalMinor: q.subtotalMinor,
+            discountMinor: q.discountMinor,
+            taxMinor: q.taxMinor,
+            totalMinor: q.totalMinor,
+            costMinor: q.costMinor,
+            sourceOutdated: q.sourceOutdated,
+            issuedAt: q.issuedAt,
+            customerSnapshotJson: q.customerSnapshotJson,
+            workshopSnapshotJson: q.workshopSnapshotJson,
+            projectSnapshotJson: q.projectSnapshotJson,
+            createdAt: q.createdAt,
+            updatedAt: q.updatedAt,
+          ),
+      ],
+      quoteLines: <BackupQuoteLine>[
+        for (final QuoteLineRow l in quoteLines)
+          BackupQuoteLine(
+            id: l.id,
+            quoteId: l.quoteId,
+            kind: l.kind,
+            description: l.description,
+            quantityMicros: l.quantityMicros,
+            unit: l.unit,
+            unitPriceMinor: l.unitPriceMinor,
+            unitCostMinor: l.unitCostMinor,
+            discountRatePpm: l.discountRatePpm,
+            currency: l.currency,
+            sourceKind: l.sourceKind,
+            sourceRefId: l.sourceRefId,
+            sourceRevision: l.sourceRevision,
+            sortOrder: l.sortOrder,
+            createdAt: l.createdAt,
+            updatedAt: l.updatedAt,
+          ),
+      ],
+      invoices: <BackupInvoice>[
+        for (final InvoiceRow v in invoices)
+          BackupInvoice(
+            id: v.id,
+            kind: v.kind,
+            number: v.number,
+            quoteId: v.quoteId,
+            projectId: v.projectId,
+            customerId: v.customerId,
+            status: v.status,
+            amountMinor: v.amountMinor,
+            currency: v.currency,
+            issuedDate: v.issuedDate,
+            dueDate: v.dueDate,
+            paidDate: v.paidDate,
+            reference: v.reference,
+            notes: v.notes,
+            sourceQuoteSnapshotJson: v.sourceQuoteSnapshotJson,
+            customerSnapshotJson: v.customerSnapshotJson,
+            workshopSnapshotJson: v.workshopSnapshotJson,
+            createdAt: v.createdAt,
+            updatedAt: v.updatedAt,
+          ),
+      ],
+      serviceLinks: <BackupServiceLink>[
+        for (final ProjectServiceLinkRow l in serviceLinks)
+          BackupServiceLink(
+            id: l.id,
+            projectId: l.projectId,
+            kind: l.kind,
+            label: l.label,
+            refId: l.refId,
+            createdAt: l.createdAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -509,6 +657,12 @@ class BackupRepository {
         stockItemCount: stockItems.length,
         stockMovementCount: stockMovements.length,
         phase05SectionPresent: true,
+        customerCount: customers.length,
+        quotationCount: quotations.length,
+        quoteLineCount: quoteLines.length,
+        invoiceCount: invoices.length,
+        serviceLinkCount: serviceLinks.length,
+        phase06SectionPresent: true,
       ),
     );
   }
@@ -590,6 +744,12 @@ class BackupRepository {
       stockItemCount: parsed.stockItemCount,
       stockMovementCount: parsed.stockMovementCount,
       phase05SectionPresent: parsed.cutJobs != null,
+      customerCount: parsed.customerCount,
+      quotationCount: parsed.quotationCount,
+      quoteLineCount: parsed.quoteLineCount,
+      invoiceCount: parsed.invoiceCount,
+      serviceLinkCount: parsed.serviceLinkCount,
+      phase06SectionPresent: parsed.customers != null,
     );
   }
 
@@ -759,15 +919,71 @@ class BackupRepository {
         ),
     ];
 
-    final AppSettingsCompanion? settings = backup.settings == null
-        ? null
-        : AppSettingsCompanion(
-            id: const Value<String>(kAppSettingsRowId),
-            unitSystem: Value<String>(backup.settings!.unitSystem),
-            onboardingCompleted: Value<bool>(backup.settings!.onboardingCompleted),
-            createdAt: Value<DateTime>(backup.settings!.createdAt),
-            updatedAt: Value<DateTime>(backup.settings!.updatedAt),
-          );
+    // Workshop profile merge: a v1…v5 file carries no profile keys
+    // (workshopPresent false) → the current profile survives the restore
+    // untouched. A v6 file carries them all → they replace, including an
+    // explicitly cleared logo/address. Missing non-null columns fall back
+    // to the current row, then the schema default — never to an invented
+    // identity.
+    final AppSettingsRow? currentSettings =
+        backup.settings == null ? null : await _db.readSettingsRowForBackup();
+    final BackupSettings? bset = backup.settings;
+    final AppSettingsCompanion? settings;
+    if (bset == null) {
+      settings = null;
+    } else if (!bset.workshopPresent) {
+      settings = AppSettingsCompanion(
+        id: const Value<String>(kAppSettingsRowId),
+        unitSystem: Value<String>(bset.unitSystem),
+        onboardingCompleted: Value<bool>(bset.onboardingCompleted),
+        createdAt: Value<DateTime>(bset.createdAt),
+        updatedAt: Value<DateTime>(bset.updatedAt),
+        workshopName: Value<String>(currentSettings?.workshopName ?? ''),
+        workshopLogoPath: Value<String?>(currentSettings?.workshopLogoPath),
+        workshopAddress: Value<String?>(currentSettings?.workshopAddress),
+        workshopPhone: Value<String?>(currentSettings?.workshopPhone),
+        workshopEmail: Value<String?>(currentSettings?.workshopEmail),
+        workshopTaxId: Value<String?>(currentSettings?.workshopTaxId),
+        defaultCurrency: Value<String>(currentSettings?.defaultCurrency ?? ''),
+        quotationTerms: Value<String>(currentSettings?.quotationTerms ?? ''),
+        quoteValidityDays:
+            Value<int>(currentSettings?.quoteValidityDays ?? 30),
+        paymentInstructions:
+            Value<String>(currentSettings?.paymentInstructions ?? ''),
+        docQuotePrefix: Value<String>(currentSettings?.docQuotePrefix ?? 'Q'),
+        docInvoicePrefix:
+            Value<String>(currentSettings?.docInvoicePrefix ?? 'INV'),
+        docReceiptPrefix:
+            Value<String>(currentSettings?.docReceiptPrefix ?? 'RC'),
+        docQuoteSeq: Value<int>(currentSettings?.docQuoteSeq ?? 0),
+        docInvoiceSeq: Value<int>(currentSettings?.docInvoiceSeq ?? 0),
+        docReceiptSeq: Value<int>(currentSettings?.docReceiptSeq ?? 0),
+      );
+    } else {
+      settings = AppSettingsCompanion(
+        id: const Value<String>(kAppSettingsRowId),
+        unitSystem: Value<String>(bset.unitSystem),
+        onboardingCompleted: Value<bool>(bset.onboardingCompleted),
+        createdAt: Value<DateTime>(bset.createdAt),
+        updatedAt: Value<DateTime>(bset.updatedAt),
+        workshopName: Value<String>(bset.workshopName ?? ''),
+        workshopLogoPath: Value<String?>(bset.workshopLogoPath),
+        workshopAddress: Value<String?>(bset.workshopAddress),
+        workshopPhone: Value<String?>(bset.workshopPhone),
+        workshopEmail: Value<String?>(bset.workshopEmail),
+        workshopTaxId: Value<String?>(bset.workshopTaxId),
+        defaultCurrency: Value<String>(bset.defaultCurrency ?? ''),
+        quotationTerms: Value<String>(bset.quotationTerms ?? ''),
+        quoteValidityDays: Value<int>(bset.quoteValidityDays ?? 30),
+        paymentInstructions: Value<String>(bset.paymentInstructions ?? ''),
+        docQuotePrefix: Value<String>(bset.docQuotePrefix ?? 'Q'),
+        docInvoicePrefix: Value<String>(bset.docInvoicePrefix ?? 'INV'),
+        docReceiptPrefix: Value<String>(bset.docReceiptPrefix ?? 'RC'),
+        docQuoteSeq: Value<int>(bset.docQuoteSeq ?? 0),
+        docInvoiceSeq: Value<int>(bset.docInvoiceSeq ?? 0),
+        docReceiptSeq: Value<int>(bset.docReceiptSeq ?? 0),
+      );
+    }
 
     // Phase 02 sections: null only for a v1 file — then favourites are left
     // untouched (never silently discarded). A v2 file replaces wholesale, in
@@ -965,6 +1181,127 @@ class BackupRepository {
                   ),
               ];
 
+    final List<CustomersCompanion>? customerRows = backup.customers == null
+        ? null
+        : <CustomersCompanion>[
+            for (final BackupCustomer c in backup.customers!)
+              CustomersCompanion(
+                id: Value<String>(c.id),
+                name: Value<String>(c.name),
+                businessName: Value<String?>(c.businessName),
+                phone: Value<String?>(c.phone),
+                email: Value<String?>(c.email),
+                address: Value<String?>(c.address),
+                notes: Value<String>(c.notes),
+                createdAt: Value<DateTime>(c.createdAt),
+                updatedAt: Value<DateTime>(c.updatedAt),
+                archivedAt: Value<DateTime?>(c.archivedAt),
+              ),
+          ];
+
+    final List<QuotationsCompanion>? quotationRows = backup.quotations == null
+        ? null
+        : <QuotationsCompanion>[
+            for (final BackupQuotation q in backup.quotations!)
+              QuotationsCompanion(
+                id: Value<String>(q.id),
+                projectId: Value<String?>(q.projectId),
+                customerId: Value<String?>(q.customerId),
+                groupId: Value<String>(q.groupId),
+                supersedesId: Value<String?>(q.supersedesId),
+                number: Value<String?>(q.number),
+                revision: Value<int>(q.revision),
+                status: Value<String>(q.status),
+                title: Value<String>(q.title),
+                currency: Value<String>(q.currency),
+                taxRatePpm: Value<int>(q.taxRatePpm),
+                discountRatePpm: Value<int>(q.discountRatePpm),
+                overheadMinor: Value<int>(q.overheadMinor),
+                markupPpm: Value<int>(q.markupPpm),
+                validityDays: Value<int>(q.validityDays),
+                terms: Value<String>(q.terms),
+                subtotalMinor: Value<int>(q.subtotalMinor),
+                discountMinor: Value<int>(q.discountMinor),
+                taxMinor: Value<int>(q.taxMinor),
+                totalMinor: Value<int>(q.totalMinor),
+                costMinor: Value<int>(q.costMinor),
+                sourceOutdated: Value<bool>(q.sourceOutdated),
+                issuedAt: Value<DateTime?>(q.issuedAt),
+                customerSnapshotJson: Value<String?>(q.customerSnapshotJson),
+                workshopSnapshotJson: Value<String?>(q.workshopSnapshotJson),
+                projectSnapshotJson: Value<String?>(q.projectSnapshotJson),
+                createdAt: Value<DateTime>(q.createdAt),
+                updatedAt: Value<DateTime>(q.updatedAt),
+              ),
+          ];
+
+    final List<QuoteLinesCompanion>? quoteLineRows = backup.quoteLines == null
+        ? null
+        : <QuoteLinesCompanion>[
+            for (final BackupQuoteLine l in backup.quoteLines!)
+              QuoteLinesCompanion(
+                id: Value<String>(l.id),
+                quoteId: Value<String>(l.quoteId),
+                kind: Value<String>(l.kind),
+                description: Value<String>(l.description),
+                quantityMicros: Value<int>(l.quantityMicros),
+                unit: Value<String>(l.unit),
+                unitPriceMinor: Value<int>(l.unitPriceMinor),
+                unitCostMinor: Value<int?>(l.unitCostMinor),
+                discountRatePpm: Value<int>(l.discountRatePpm),
+                currency: Value<String>(l.currency),
+                sourceKind: Value<String?>(l.sourceKind),
+                sourceRefId: Value<String?>(l.sourceRefId),
+                sourceRevision: Value<String?>(l.sourceRevision),
+                sortOrder: Value<int>(l.sortOrder),
+                createdAt: Value<DateTime>(l.createdAt),
+                updatedAt: Value<DateTime>(l.updatedAt),
+              ),
+          ];
+
+    final List<InvoicesCompanion>? invoiceRows = backup.invoices == null
+        ? null
+        : <InvoicesCompanion>[
+            for (final BackupInvoice v in backup.invoices!)
+              InvoicesCompanion(
+                id: Value<String>(v.id),
+                kind: Value<String>(v.kind),
+                number: Value<String>(v.number),
+                quoteId: Value<String?>(v.quoteId),
+                projectId: Value<String?>(v.projectId),
+                customerId: Value<String?>(v.customerId),
+                status: Value<String>(v.status),
+                amountMinor: Value<int>(v.amountMinor),
+                currency: Value<String>(v.currency),
+                issuedDate: Value<DateTime>(v.issuedDate),
+                dueDate: Value<DateTime?>(v.dueDate),
+                paidDate: Value<DateTime?>(v.paidDate),
+                reference: Value<String>(v.reference),
+                notes: Value<String>(v.notes),
+                sourceQuoteSnapshotJson:
+                    Value<String?>(v.sourceQuoteSnapshotJson),
+                customerSnapshotJson: Value<String?>(v.customerSnapshotJson),
+                workshopSnapshotJson: Value<String?>(v.workshopSnapshotJson),
+                createdAt: Value<DateTime>(v.createdAt),
+                updatedAt: Value<DateTime>(v.updatedAt),
+              ),
+          ];
+
+    final List<ProjectServiceLinksCompanion>? serviceLinkRows =
+        backup.serviceLinks == null
+            ? null
+            : <ProjectServiceLinksCompanion>[
+                for (final BackupServiceLink l in backup.serviceLinks!)
+                  ProjectServiceLinksCompanion(
+                    id: Value<String>(l.id),
+                    projectId: Value<String>(l.projectId),
+                    kind: Value<String>(l.kind),
+                    label: Value<String>(l.label),
+                    refId: Value<String?>(l.refId),
+                    createdAt: Value<DateTime>(l.createdAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
@@ -980,6 +1317,11 @@ class BackupRepository {
         cutPlanRows: cutPlanRows,
         stockItemRows: stockItemRows,
         stockMovementRows: stockMovementRows,
+        customerRows: customerRows,
+        quotationRows: quotationRows,
+        quoteLineRows: quoteLineRows,
+        invoiceRows: invoiceRows,
+        serviceLinkRows: serviceLinkRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -1014,6 +1356,12 @@ class BackupRepository {
       restoredStockItems: backup.stockItems?.length ?? 0,
       restoredStockMovements: backup.stockMovements?.length ?? 0,
       phase05SectionPresent: backup.cutJobs != null,
+      restoredCustomers: backup.customers?.length ?? 0,
+      restoredQuotations: backup.quotations?.length ?? 0,
+      restoredQuoteLines: backup.quoteLines?.length ?? 0,
+      restoredInvoices: backup.invoices?.length ?? 0,
+      restoredServiceLinks: backup.serviceLinks?.length ?? 0,
+      phase06SectionPresent: backup.customers != null,
     );
   }
 }

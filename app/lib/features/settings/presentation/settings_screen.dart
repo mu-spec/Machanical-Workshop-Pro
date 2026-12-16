@@ -65,6 +65,24 @@ class SettingsScreen extends ConsumerWidget {
                 child: _Card(
                   children: <Widget>[
                     SettingsRow(
+                      icon: Icons.factory_outlined,
+                      title: 'Workshop',
+                      subtitle: 'Identity, quotation defaults, numbering',
+                      onTap: () => context.push(AppRoutes.settingsWorkshop),
+                    ),
+                    SettingsRow(
+                      icon: Icons.people_outline_rounded,
+                      title: 'Customers',
+                      subtitle: 'Local records used by projects and quotes',
+                      onTap: () => context.push(AppRoutes.customers),
+                    ),
+                    SettingsRow(
+                      icon: Icons.warehouse_outlined,
+                      title: 'Inventory',
+                      subtitle: 'Stock items, thresholds, movement ledger',
+                      onTap: () => context.push(AppRoutes.inventory),
+                    ),
+                    SettingsRow(
                       icon: Icons.straighten_rounded,
                       title: 'Units',
                       subtitle: unitsSubtitle,
@@ -81,8 +99,8 @@ class SettingsScreen extends ConsumerWidget {
                     SettingsRow(
                       icon: Icons.picture_as_pdf_outlined,
                       title: 'Export & Reports',
-                      subtitle: 'PDF, drawings and cut plans are not built yet',
-                      onTap: () => context.push(AppRoutes.settingsExport),
+                      subtitle: 'PDF and CSV reports from saved data',
+                      onTap: () => context.push(AppRoutes.settingsReports),
                     ),
                     const _RowDivider(),
                     SettingsRow(

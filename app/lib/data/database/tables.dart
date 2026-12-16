@@ -18,6 +18,7 @@ import 'package:drift/drift.dart';
 ///
 /// `deletedAt` implements soft deletion so a future undo or archive feature has
 /// something to work with; the Home query filters on `deletedAt IS NULL`.
+@TableIndex(name: 'idx_projects_job_number', columns: {#jobNumber}, unique: true)
 @DataClassName('ProjectRow')
 class Projects extends Table {
   /// UUID v4 generated at creation time, not an autoincrement int, so records
@@ -29,8 +30,38 @@ class Projects extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
-  /// Soft-delete marker. Null means live.
+  /// Soft-delete marker. Null means live. Phase 06 reuses it as the archive
+  /// flag: archive = set, reopen = clear. No second flag that could disagree.
   DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  // ---- Phase 06: workspace metadata (all nullable/defaulted, additive) ----
+
+  /// User-visible job number (e.g. `JOB-2026-014`); unique when set —
+  /// SQLite unique indexes allow multiple NULLs, so projects without a job
+  /// number never collide. Enforced by `idx_projects_job_number`.
+  TextColumn get jobNumber => text().nullable()();
+
+  /// Customer at the time of writing; validated in Dart (no SQL FK, matching
+  /// the rest of the schema). Issued quotations snapshot their customer, so
+  /// changing this later never alters issued documents.
+  TextColumn get customerId => text().nullable()();
+
+  /// draft | active | on-hold | completed | cancelled.
+  TextColumn get status => text().withDefault(const Constant('draft')).customConstraint(
+            "NOT NULL CHECK (status IN ('draft','active','on-hold','completed','cancelled'))",
+          )();
+
+  /// low | normal | high | urgent — shown on the edit form and as the
+  /// workspace chip, where the approved designs carry a priority affordance.
+  TextColumn get priority => text().withDefault(const Constant('normal')).customConstraint(
+            "NOT NULL CHECK (priority IN ('low','normal','high','urgent'))",
+          )();
+
+  DateTimeColumn get dueDate => dateTime().nullable()();
+
+  /// Free-form job notes; empty string, never null, so the edit form and the
+  /// workspace read one type.
+  TextColumn get notes => text().withDefault(const Constant(''))();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
@@ -94,6 +125,36 @@ class AppSettings extends Table {
   /// Defaults to false, which is also what an absent row means.
   BoolColumn get onboardingCompleted =>
       boolean().withDefault(const Constant(false))();
+
+  // ---- Phase 06: workshop profile (user-entered only; no invented
+  // identity, no country tax assumptions. Empty string / null = not set —
+  // the UI shows "Not set" rather than fabricating details.) ----
+
+  TextColumn get workshopName => text().withDefault(const Constant(''))();
+  /// Absolute path to an optional logo image the user picked; null = none.
+  TextColumn get workshopLogoPath => text().nullable()();
+  TextColumn get workshopAddress => text().nullable()();
+  TextColumn get workshopPhone => text().nullable()();
+  TextColumn get workshopEmail => text().nullable()();
+  /// Registration / tax identifier the user enters themselves; the app makes
+  /// no claim about what it means in any jurisdiction.
+  TextColumn get workshopTaxId => text().nullable()();
+  /// ISO currency code used as the default when creating quotations. Empty =
+  /// unset; the quotation builder then requires an explicit choice. Never
+  /// invented from locale.
+  TextColumn get defaultCurrency => text().withDefault(const Constant(''))();
+  TextColumn get quotationTerms => text().withDefault(const Constant(''))();
+  IntColumn get quoteValidityDays => integer().withDefault(const Constant(30))();
+  TextColumn get paymentInstructions => text().withDefault(const Constant(''))();
+  TextColumn get docQuotePrefix => text().withDefault(const Constant('Q'))();
+  TextColumn get docInvoicePrefix => text().withDefault(const Constant('INV'))();
+  TextColumn get docReceiptPrefix => text().withDefault(const Constant('RC'))();
+  /// Number issued so far; the next document is value + 1. Advanced inside a
+  /// transaction at issue/creation time so two documents cannot claim one
+  /// number even if two screens save at once.
+  IntColumn get docQuoteSeq => integer().withDefault(const Constant(0))();
+  IntColumn get docInvoiceSeq => integer().withDefault(const Constant(0))();
+  IntColumn get docReceiptSeq => integer().withDefault(const Constant(0))();
 
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -568,6 +629,27 @@ class StockItems extends Table {
   TextColumn get projectId => text().nullable()();
   DateTimeColumn get createdAt => dateTime();
 
+  // ---- Phase 06: inventory metadata (m55/m56). Balances stay exactly where
+  // Phase 05 put them — `quantity` and `reserved` are the only numbers that
+  // ever matter; these columns classify and locate the row. ----
+
+  /// raw | spare | consumable | offcut | other (m55's sections). `offcut`
+  /// mirrors `isOffcut` for rows created by the stock service; both are set
+  /// together, never independently.
+  TextColumn get category => text().withDefault(const Constant('raw')).customConstraint(
+            "NOT NULL CHECK (category IN ('raw','spare','consumable','offcut','other'))",
+          )();
+  TextColumn get supplier => text().nullable()();
+  /// Bin / shelf location label, free text.
+  TextColumn get binLocation => text().nullable()();
+  /// Minimum-stock threshold in [quantity]'s unit. Null = not configured —
+  /// the row never appears in "Low stock" until the user sets a real number.
+  RealColumn get minStock => real().nullable()();
+  /// Display unit for the quantity ("ea", "m", "kg", "sheet"...). `ea` keeps
+  /// Phase 05 rows rendering exactly as before.
+  TextColumn get unit => text().withDefault(const Constant('ea'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -580,7 +662,9 @@ class StockMovements extends Table {
   /// Operation id (stable, generated once by the stock service).
   TextColumn get id => text()();
   TextColumn get stockItemId => text()();
-  /// reserve | release | consume | reverse | receive
+  /// reserve | release | consume | reverse | receive | return | adjust |
+  /// transfer (Phase 06). A transfer is two movements sharing one op-id
+  /// prefix so the ledger stays append-only and each row keeps its own id.
   TextColumn get kind => text()();
   IntColumn get deltaQty => integer()();
   TextColumn get cutJobId => text().nullable()();
@@ -674,6 +758,229 @@ class FabricationDesigns extends Table {
   DateTimeColumn get createdAt => dateTime()();
 
   DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+// ---------------------------------------------------------------------------
+// Phase 06 — Advanced Project Workspace, Quotations & Inventory.
+//
+// All additive. Existing tables gain nullable/defaulted columns through the
+// v6 -> v7 migration; every new link is validated in Dart (and by the backup
+// checks) rather than by a SQL FK, matching the Phase 04/05 style.
+// ---------------------------------------------------------------------------
+
+/// Local customer records. Name required; everything else optional. No cloud
+/// sync, no contact scraping — user-entered rows only. `archivedAt` keeps the
+/// soft-delete pattern: archived customers stay attached to historical quotes
+/// and projects, and only *unreferenced* customers can be hard-deleted.
+@TableIndex(name: 'idx_customers_name', columns: {#name})
+@DataClassName('CustomerRow')
+class Customers extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 120)();
+  TextColumn get businessName => text().nullable()();
+  TextColumn get phone => text().nullable()();
+  TextColumn get email => text().nullable()();
+  TextColumn get address => text().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Quotations. Draft rows are editable; issued/accepted/rejected/superseded
+/// rows are content-frozen snapshots (the repository refuses content writes
+/// unless status = 'draft'). Revisions are new rows sharing `groupId` with
+/// `revision + 1`. `number` is assigned at issue from the settings sequence
+/// and is unique across revisions of every quote.
+///
+/// Money columns are exact minor units; rates are ppm; `currency` is the
+/// quote's single currency — lines in another currency are validation
+/// errors, never converted.
+@TableIndex(name: 'idx_quotations_project', columns: {#projectId})
+@TableIndex(name: 'idx_quotations_customer', columns: {#customerId})
+@DataClassName('QuotationRow')
+class Quotations extends Table {
+  TextColumn get id => text()();
+  /// Null = standalone draft (no project yet).
+  TextColumn get projectId => text().nullable()();
+  /// Null = customer not chosen yet; issued quotes snapshot the customer
+  /// JSON so later edits cannot alter an issued document.
+  TextColumn get customerId => text().nullable()();
+  /// All revisions of one quotation share this id; `supersedesId` points at
+  /// the previous revision row.
+  TextColumn get groupId => text()();
+  TextColumn get supersedesId => text().nullable()();
+  /// Assigned at issue (e.g. `Q-0001`); null while a draft.
+  TextColumn get number => text().nullable()();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+  /// draft | issued | accepted | rejected | superseded
+  TextColumn get status =>
+      text().withDefault(const Constant('draft')).customConstraint(
+            "NOT NULL CHECK (status IN ('draft','issued','accepted','rejected','superseded'))",
+          )();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  TextColumn get currency => text().withDefault(const Constant(''))();
+  IntColumn get taxRatePpm => integer().withDefault(const Constant(0))();
+  IntColumn get discountRatePpm => integer().withDefault(const Constant(0))();
+  IntColumn get overheadMinor => integer().withDefault(const Constant(0))();
+  IntColumn get markupPpm => integer().withDefault(const Constant(0))();
+  IntColumn get validityDays => integer().withDefault(const Constant(30))();
+  TextColumn get terms => text().withDefault(const Constant(''))();
+  // Totals snapshot (documented order in quotation_totals.dart) — recomputed
+  // on every draft save, frozen at issue.
+  IntColumn get subtotalMinor => integer().withDefault(const Constant(0))();
+  IntColumn get discountMinor => integer().withDefault(const Constant(0))();
+  IntColumn get taxMinor => integer().withDefault(const Constant(0))();
+  IntColumn get totalMinor => integer().withDefault(const Constant(0))();
+  IntColumn get costMinor => integer().withDefault(const Constant(0))();
+  /// True when a linked design/cut plan changed since a draft's import —
+  /// the builder offers an explicit snapshot refresh; issued rows never
+  /// re-evaluate.
+  BoolColumn get sourceOutdated =>
+      boolean().withDefault(const Constant(false))();
+  DateTimeColumn get issuedAt => dateTime().nullable()();
+  /// Frozen JSON at issue: customer record, workshop profile, project name +
+  /// job number. Present only on issued rows.
+  TextColumn get customerSnapshotJson => text().nullable()();
+  TextColumn get workshopSnapshotJson => text().nullable()();
+  TextColumn get projectSnapshotJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Editable line items. `sourceKind` + `sourceRefId` + `sourceRevision`
+/// record where an imported quantity came from (fabrication BOM, cut plan,
+/// stock item) so the builder can detect staleness without re-entering
+/// geometry. `unitPriceMinor` is the selling price; `unitCostMinor` is the
+/// optional estimated cost feeding margin/markup analysis — never summed
+/// into the selling total.
+@TableIndex(name: 'idx_quote_lines_quote', columns: {#quoteId})
+@DataClassName('QuoteLineRow')
+class QuoteLines extends Table {
+  TextColumn get id => text()();
+  TextColumn get quoteId => text()();
+  /// material | labour | machine | consumables | finishing | service |
+  /// other | overhead
+  TextColumn get kind => text().customConstraint(
+        "NOT NULL CHECK (kind IN ('material','labour','machine','consumables','finishing','service','other','overhead'))",
+      )();
+  TextColumn get description => text().withLength(min: 1, max: 300)();
+  IntColumn get quantityMicros => integer().withDefault(const Constant(0))();
+  TextColumn get unit => text().withDefault(const Constant('ea'))();
+  IntColumn get unitPriceMinor => integer().withDefault(const Constant(0))();
+  IntColumn get unitCostMinor => integer().nullable()();
+  IntColumn get discountRatePpm => integer().withDefault(const Constant(0))();
+  /// Must equal the quote's currency; the builder enforces this so totals
+  /// never mix currencies.
+  TextColumn get currency => text().withDefault(const Constant(''))();
+  /// manual | fabrication_bom | cut_plan | stock_item | saved_part
+  TextColumn get sourceKind => text().nullable()();
+  TextColumn get sourceRefId => text().nullable()();
+  /// Source fingerprint at import time (design `inputFingerprint`, plan
+  /// `fingerprint`, stock item `updatedAt`) — compared on reopen to set
+  /// `quotations.sourceOutdated`.
+  TextColumn get sourceRevision => text().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Invoice and receipt records created from accepted quotations or completed
+/// jobs. A *record*, not a payment instrument: no banking, no tax filing, no
+/// accounting. Monetary snapshot columns keep the numbers that were recorded
+/// even if the source quote later gains a new revision (issued quotes never
+/// change, but a snapshot makes the independence explicit).
+@TableIndex(name: 'idx_invoices_quote', columns: {#quoteId})
+@TableIndex(name: 'idx_invoices_project', columns: {#projectId})
+@DataClassName('InvoiceRow')
+class Invoices extends Table {
+  TextColumn get id => text()();
+  /// invoice | receipt
+  TextColumn get kind => text().customConstraint(
+        "NOT NULL CHECK (kind IN ('invoice','receipt'))",
+      )();
+  /// Assigned at creation (e.g. `INV-0001`, `RC-0001`).
+  TextColumn get number => text()();
+  TextColumn get quoteId => text().nullable()();
+  TextColumn get projectId => text().nullable()();
+  TextColumn get customerId => text().nullable()();
+  /// recorded | partial | paid
+  TextColumn get status => text().withDefault(const Constant('recorded')).customConstraint(
+            "NOT NULL CHECK (status IN ('recorded','partial','paid'))",
+          )();
+  IntColumn get amountMinor => integer()();
+  TextColumn get currency => text().withDefault(const Constant(''))();
+  /// Record dates as entered (day precision) — date-only strings kept as
+  /// DateTime at midnight for storage.
+  DateTimeColumn get issuedDate => dateTime()();
+  DateTimeColumn get dueDate => dateTime().nullable()();
+  DateTimeColumn get paidDate => dateTime().nullable()();
+  TextColumn get reference => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  /// Snapshot of the source quote's totals at record time (JSON) so the
+  /// printed document shows what was recorded, not what a later view says.
+  TextColumn get sourceQuoteSnapshotJson => text().nullable()();
+  TextColumn get customerSnapshotJson => text().nullable()();
+  TextColumn get workshopSnapshotJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Files saved with a project, in the app-private attachments directory.
+/// Deliberately NOT part of the backup payload: files are never copied into
+/// a backup archive, so restore must not touch this table either (rows left
+/// in place keep pointing at files that are still there). Disclosed in the
+/// completion ledger.
+@TableIndex(name: 'idx_attachments_project', columns: {#projectId})
+@DataClassName('AttachmentRow')
+class Attachments extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text()();
+  /// Original user file name, sanitised to a safe basename (<= 120 chars).
+  TextColumn get fileName => text()();
+  /// Path relative to the app's attachments directory; unique — a collision
+  /// gets a generated stem rather than an overwrite.
+  TextColumn get storedPath => text().unique()();
+  TextColumn get mimeType => text().withDefault(const Constant(''))();
+  IntColumn get sizeBytes => integer().withDefault(const Constant(0))();
+  /// image | document | other (derived from extension; validation whitelist)
+  TextColumn get kind => text().withDefault(const Constant('other'))();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Links from a project to future Phase 07 services (machine records,
+/// maintenance, fault history). Phase 06 renders the real list and the add
+/// form; Phase 07 attaches its own records to `refId`. Rows survive archive.
+@DataClassName('ProjectServiceLinkRow')
+class ProjectServiceLinks extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text()();
+  /// machine | maintenance | fault | other — the Phase 07 record family.
+  TextColumn get kind => text().withDefault(const Constant('other'))();
+  TextColumn get label => text().withLength(min: 1, max:120)();
+  /// Phase 07 record id when linked; null = a link created before Phase 07
+  /// has a record to point at (shown honestly as "not linked yet").
+  TextColumn get refId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};

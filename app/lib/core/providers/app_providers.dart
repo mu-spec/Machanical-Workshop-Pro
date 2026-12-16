@@ -13,9 +13,12 @@ import '../../data/repositories/android_backup_file_gateway.dart';
 import '../../data/repositories/backup_file_gateway.dart';
 import '../../data/repositories/backup_repository.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/customer_repository.dart';
+import '../../data/repositories/quotation_repository.dart';
 import '../../data/repositories/fabrication_repository.dart';
 import '../../data/repositories/project_repository.dart';
 import '../../data/repositories/settings_repository.dart';
+import '../../features/attachments/attachment_service.dart';
 import '../../features/home/domain/project.dart';
 import '../../features/identify/application/identify_controller.dart';
 import '../../features/identify/domain/ocr_reader.dart';
@@ -24,6 +27,7 @@ import '../../features/cutting/application/stock_service.dart';
 import '../../features/projects/application/project_actions.dart';
 import '../../features/search/domain/search_index.dart';
 import '../../features/settings/domain/unit_system.dart';
+import '../../features/workshop/domain/workshop_profile.dart';
 
 /// The database handle. `keepAlive` because opening a SQLite connection is
 /// expensive and there is exactly one per isolate.
@@ -441,4 +445,102 @@ final AutoDisposeStreamProviderFamily<List<MaterialLinkRow>, String>
   (Ref ref, String materialId) =>
       ref.watch(appDatabaseProvider).watchLinksForMaterial(materialId),
   name: 'materialLinks',
+);
+
+// ── Phase 06: customers, quotations, attachments, workshop profile ──────────
+
+/// Local customer records (no cloud, no contact scraping).
+final Provider<CustomerRepository> customerRepositoryProvider =
+    Provider<CustomerRepository>(
+  (Ref ref) => DriftCustomerRepository(ref.watch(appDatabaseProvider)),
+  name: 'customerRepository',
+);
+
+/// Quotations + invoice/receipt records. Built on the settings repository so
+/// document numbering stays in one place.
+final Provider<QuotationRepository> quotationRepositoryProvider =
+    Provider<QuotationRepository>(
+  (Ref ref) => DriftQuotationRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(settingsRepositoryProvider),
+  ),
+  name: 'quotationRepository',
+);
+
+/// App-private project attachments.
+final Provider<AttachmentService> attachmentServiceProvider =
+    Provider<AttachmentService>(
+  (Ref ref) =>
+      AttachmentService(ref.watch(appDatabaseProvider)),
+  name: 'attachmentService',
+);
+
+/// The workshop profile, live (name, contact, terms, numbering prefixes).
+/// Emits an all-defaults profile until the user fills it in — reads never
+/// write.
+/// Every stock row, for global search and management lists. One system —
+/// the Phase 05 stock items are the inventory.
+final AutoDisposeStreamProvider<List<StockItemRow>> stockListProvider =
+    AutoDisposeStreamProvider<List<StockItemRow>>(
+  (Ref ref) => ref.watch(stockServiceProvider).watchStock(),
+);
+
+final StreamProvider<WorkshopProfile> workshopProfileProvider =
+    StreamProvider<WorkshopProfile>(
+  (Ref ref) =>
+      ref.watch(settingsRepositoryProvider).watchWorkshopProfile(),
+  name: 'workshopProfile',
+);
+
+/// Customer search text for the m57 list.
+final StateProvider<String> customerSearchProvider =
+    StateProvider<String>((Ref ref) => '', name: 'customerSearch');
+
+/// Include archived customers in the m57 list.
+final StateProvider<bool> customerIncludeArchivedProvider =
+    StateProvider<bool>((Ref ref) => false, name: 'customerIncludeArchived');
+
+/// Live customer list for m57 and every customer picker.
+final AutoDisposeStreamProvider<List<CustomerRow>> customerListProvider =
+    StreamProvider.autoDispose<List<CustomerRow>>(
+  (Ref ref) => ref.watch(customerRepositoryProvider).watchList(
+        search: ref.watch(customerSearchProvider),
+        includeArchived: ref.watch(customerIncludeArchivedProvider),
+      ),
+  name: 'customerList',
+);
+
+/// Quotation list scope: null = every quotation (Settings → Quotations);
+/// set to a project id by the workspace Quote row.
+final StateProvider<String?> quotationProjectFilterProvider =
+    StateProvider<String?>((Ref ref) => null, name: 'quotationProjectFilter');
+
+/// Quotations for the current scope, newest first.
+final AutoDisposeStreamProvider<List<QuotationRow>> quotationListProvider =
+    StreamProvider.autoDispose<List<QuotationRow>>(
+  (Ref ref) => ref.watch(quotationRepositoryProvider).watchList(
+        projectId: ref.watch(quotationProjectFilterProvider),
+      ),
+  name: 'quotationList',
+);
+
+/// Invoice/receipt records for the current scope.
+final StateProvider<String?> invoiceProjectFilterProvider =
+    StateProvider<String?>((Ref ref) => null, name: 'invoiceProjectFilter');
+
+/// Lines of one quotation — the preview and the line editor both read this
+/// so the two screens can never disagree about what is in the document.
+final AutoDisposeStreamProviderFamily<List<QuoteLineRow>, String>
+    quotationLinesProvider =
+    AutoDisposeStreamProviderFamily<List<QuoteLineRow>, String>(
+  (Ref ref, String quoteId) =>
+      ref.watch(quotationRepositoryProvider).watchLines(quoteId),
+);
+
+final AutoDisposeStreamProvider<List<InvoiceRow>> invoiceListProvider =
+    StreamProvider.autoDispose<List<InvoiceRow>>(
+  (Ref ref) => ref.watch(quotationRepositoryProvider).watchInvoices(
+        projectId: ref.watch(invoiceProjectFilterProvider),
+      ),
+  name: 'invoiceList',
 );

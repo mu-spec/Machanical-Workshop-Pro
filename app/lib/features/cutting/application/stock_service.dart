@@ -36,9 +36,19 @@ class StockService {
 
   final AppDatabase _db;
 
-  Stream<List<StockItemRow>> watchStock({String? projectId}) {
+  /// The inventory list (m55). Filters are AND-combined and every one is
+  /// optional, so the Phase 05 callers (`watchStock(projectId: …)`) behave
+  /// exactly as before. [lowStockOnly] shows rows whose *configured*
+  /// threshold is reached — rows with no threshold are never "low".
+  Stream<List<StockItemRow>> watchStock({
+    String? projectId,
+    String? category,
+    bool lowStockOnly = false,
+    String search = '',
+  }) {
     final $StockItemsTable t = _db.stockItems;
-    return (_db.select(t)
+    final SelectStatement<$StockItemsTable, StockItemRow> query =
+        _db.select(t)
           ..where(($StockItemsTable s) =>
               projectId == null ? const Constant(true) : s.projectId.equals(projectId))
           ..orderBy([
@@ -46,19 +56,48 @@ class StockService {
                 OrderingTerm(expression: s.kind, mode: OrderingMode.asc),
             ($StockItemsTable s) =>
                 OrderingTerm(expression: s.name, mode: OrderingMode.asc),
-          ]))
-        .watch();
+          ]);
+    if (category != null && category.isNotEmpty) {
+      query.where(($StockItemsTable s) => s.category.equals(category));
+    }
+    if (lowStockOnly) {
+      // Column-vs-column comparison: threshold configured AND reached.
+      // Rows with minStock NULL are excluded by the isNotNull() term — no
+      // configured threshold means the row can never be "low".
+      query.where(($StockItemsTable s) =>
+          s.minStock.isNotNull() & s.minStock.isSmallerOrEqual(s.quantity));
+    }
+    final String trimmed = search.trim();
+    if (trimmed.isNotEmpty) {
+      final String like =
+          '%${trimmed.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+      query.where(($StockItemsTable s) =>
+          s.name.like(like, escapeChar: r'\') |
+          s.binLocation.like(like, escapeChar: r'\') |
+          s.supplier.like(like, escapeChar: r'\'));
+    }
+    return query.watch();
   }
 
-  Stream<List<StockMovementRow>> watchMovements({int limit = 100}) {
+  /// The append-only ledger. [stockItemId] narrows to one item (m56's
+  /// history); null keeps the Phase 05 global view.
+  Stream<List<StockMovementRow>> watchMovements({
+    int limit = 100,
+    String? stockItemId,
+  }) {
     final $StockMovementsTable t = _db.stockMovements;
-    return (_db.select(t)
+    final SelectStatement<$StockMovementsTable, StockMovementRow> query =
+        _db.select(t)
           ..orderBy([
             ($StockMovementsTable m) => OrderingTerm(
                 expression: m.createdAt, mode: OrderingMode.desc),
           ])
-          ..limit(limit))
-        .watch();
+          ..limit(limit);
+    if (stockItemId != null) {
+      query.where(
+          ($StockMovementsTable m) => m.stockItemId.equals(stockItemId));
+    }
+    return query.watch();
   }
 
   /// Create or replace a stock row (receive/adjust). Idempotent on
@@ -289,6 +328,17 @@ class StockService {
                   ..where((StockItems t) => t.id.equals(item.id)))
                 .write(StockItemsCompanion(
                     quantity: Value<int>(item.quantity - delta)));
+          } else if (original.kind == 'adjust') {
+            // Undo the counted quantity change; a reservation larger than
+            // the restored quantity is impossible (adjust refused it), but
+            // clamp anyway so a reversal can never leave reserved > quantity.
+            final int restored = (item.quantity - delta).clamp(0, 1 << 30);
+            await (db.update(_db.stockItems)
+                  ..where((StockItems t) => t.id.equals(item.id)))
+                .write(StockItemsCompanion(
+              quantity: Value<int>(restored),
+              reserved: Value<int>(item.reserved.clamp(0, restored)),
+            ));
           } else {
             throw const _StockError(
                 StockOpStatus.invalid, 'This movement cannot be reversed.');
@@ -349,6 +399,187 @@ class StockService {
     await (db.delete(_db.stockItems)
           ..where((StockItems t) => t.id.like('offcut:$planId:%')))
         .go();
+  }
+
+  // ── Phase 06: inventory operations (m55/m56/mstock-move) ────────────────
+
+  /// Restock an existing item: on-hand +[qty], one `receive` movement.
+  /// Idempotent on [opId] like every mutation here.
+  Future<StockOpResult> receiveMore({
+    required String opId,
+    required String stockItemId,
+    required int qty,
+    String note = '',
+    String? cutJobId,
+  }) =>
+      _mutate(opId, (AppDatabase db) async {
+        final StockItemRow? item = await _forUpdate(db, stockItemId);
+        if (item == null) {
+          throw const _StockError(StockOpStatus.notFound, 'Stock not found.');
+        }
+        if (qty < 1) {
+          throw const _StockError(
+              StockOpStatus.invalid, 'Quantity must be ≥ 1.');
+        }
+        await (db.update(_db.stockItems)
+              ..where((StockItems t) => t.id.equals(stockItemId)))
+            .write(StockItemsCompanion(
+                quantity: Value<int>(item.quantity + qty)));
+        await db.into(_db.stockMovements).insert(StockMovementsCompanion
+            .insert(
+                id: opId,
+                stockItemId: stockItemId,
+                kind: 'receive',
+                deltaQty: qty,
+                cutJobId: Value<String?>(cutJobId),
+                note: note,
+                createdAt: DateTime.now()));
+      });
+
+  /// Stock-out (mstock-move "Movement Out"): on-hand −[qty]. Explicit and
+  /// user-initiated — no quote, design or candidate plan ever reaches this
+  /// method. [reason] is required: an unexplained deduction is not an
+  /// auditable ledger entry.
+  Future<StockOpResult> consumeOut({
+    required String opId,
+    required String stockItemId,
+    required int qty,
+    required String reason,
+    String? cutJobId,
+  }) {
+    if (reason.trim().isEmpty) {
+      return Future<StockOpResult>.value(const StockOpResult(
+          StockOpStatus.invalid,
+          message: 'A reason is required for a stock-out.'));
+    }
+    return consume(
+      opId: opId,
+      stockItemId: stockItemId,
+      qty: qty,
+      cutJobId: cutJobId,
+    ).then((StockOpResult result) async {
+      // consume() has no note parameter; stamp the reason on the movement
+      // it just wrote so the ledger row carries the explanation.
+      if (result.ok) {
+        await (_db.update(_db.stockMovements)
+              ..where((StockMovements m) => m.id.equals(opId)))
+            .write(StockMovementsCompanion(note: Value<String>(reason.trim())));
+      }
+      return result;
+    });
+  }
+
+  /// Counted-stock correction (mstock-move "Adjustment"). Sets the absolute
+  /// on-hand to [newQuantity] and records the *delta* as an `adjust`
+  /// movement with the required [reason]. Never lets reserved exceed the
+  /// new quantity.
+  Future<StockOpResult> adjust({
+    required String opId,
+    required String stockItemId,
+    required int newQuantity,
+    required String reason,
+    String? cutJobId,
+  }) =>
+      _mutate(opId, (AppDatabase db) async {
+        final StockItemRow? item = await _forUpdate(db, stockItemId);
+        if (item == null) {
+          throw const _StockError(StockOpStatus.notFound, 'Stock not found.');
+        }
+        if (newQuantity < 0) {
+          throw const _StockError(
+              StockOpStatus.invalid, 'Quantity cannot be negative.');
+        }
+        if (reason.trim().isEmpty) {
+          throw const _StockError(
+              StockOpStatus.invalid, 'A reason is required for an adjustment.');
+        }
+        if (item.reserved > newQuantity) {
+          throw _StockError(
+              StockOpStatus.invalid,
+              'Cannot count $newQuantity — ${item.reserved} unit(s) are '
+              'reserved against this item. Release the reservation first.');
+        }
+        final int delta = newQuantity - item.quantity;
+        if (delta == 0) {
+          throw const _StockError(StockOpStatus.invalid,
+              'The counted quantity matches the current balance.');
+        }
+        await (db.update(_db.stockItems)
+              ..where((StockItems t) => t.id.equals(stockItemId)))
+            .write(StockItemsCompanion(quantity: Value<int>(newQuantity)));
+        await db.into(_db.stockMovements).insert(StockMovementsCompanion
+            .insert(
+                id: opId,
+                stockItemId: stockItemId,
+                kind: 'adjust',
+                deltaQty: delta,
+                cutJobId: Value<String?>(cutJobId),
+                note: reason.trim(),
+                createdAt: DateTime.now()));
+      });
+
+  /// Metadata-only edit (m56 "Edit item"): classification, location,
+  /// threshold, labels. No movement, no balance change — the ledger only
+  /// ever records quantity changes.
+  Future<StockOpResult> updateMetadata({
+    required String stockItemId,
+    String? name,
+    String? kind,
+    String? materialId,
+    String? category,
+    String? supplier,
+    String? binLocation,
+    double? minStock,
+    bool clearMinStock = false,
+    String? unit,
+    String? notes,
+    double? unitCost,
+    String? currency,
+  }) async {
+    try {
+      await _db.transaction(() async {
+        final StockItemRow? item =
+            await _forUpdate(_db, stockItemId);
+        if (item == null) {
+          throw const _StockError(StockOpStatus.notFound, 'Stock not found.');
+        }
+        await (_db.update(_db.stockItems)
+              ..where((StockItems t) => t.id.equals(stockItemId)))
+            .write(StockItemsCompanion(
+          name: name == null ? const Value.absent() : Value<String>(name),
+          kind: kind == null ? const Value.absent() : Value<String>(kind),
+          materialId: materialId == null
+              ? const Value.absent()
+              : Value<String>(materialId),
+          category:
+              category == null ? const Value.absent() : Value<String>(category),
+          supplier: supplier == null
+              ? const Value.absent()
+              : Value<String?>(supplier.isEmpty ? null : supplier),
+          binLocation: binLocation == null
+              ? const Value.absent()
+              : Value<String?>(binLocation.isEmpty ? null : binLocation),
+          minStock: clearMinStock
+              ? const Value<double?>(null)
+              : (minStock == null
+                  ? const Value.absent()
+                  : Value<double?>(minStock)),
+          unit: unit == null ? const Value.absent() : Value<String>(unit),
+          notes: notes == null ? const Value.absent() : Value<String>(notes),
+          unitCost: unitCost == null
+              ? const Value.absent()
+              : Value<double?>(unitCost),
+          currency: currency == null
+              ? const Value.absent()
+              : Value<String>(currency),
+        ));
+      });
+      return const StockOpResult(StockOpStatus.ok);
+    } on _StockError catch (e) {
+      return StockOpResult(e.status, message: e.message);
+    } catch (e) {
+      return StockOpResult(StockOpStatus.invalid, message: e.toString());
+    }
   }
 
   Future<StockItemRow?> _forUpdate(AppDatabase db, String id) =>

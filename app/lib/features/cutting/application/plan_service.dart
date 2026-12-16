@@ -90,7 +90,7 @@ class PlanService {
       resolvedJobId = 'job-${now.microsecondsSinceEpoch}';
       await _db.insertCutJob(CutJobsCompanion.insert(
         id: resolvedJobId,
-        name: input.name,
+        name: input.name.trim().isEmpty ? 'Untitled cut job' : input.name.trim(),
         mode: input.mode.name,
         units: input.units,
         constraintsJson: jsonEncode(input.constraints.toJson()),

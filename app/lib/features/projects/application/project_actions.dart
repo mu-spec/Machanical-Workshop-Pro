@@ -46,6 +46,15 @@ final class ProjectWriteFailed extends ProjectWriteResult {
   final Object cause;
 }
 
+/// The write was refused because a *value* collides — today: a job number
+/// already used by another project. Unlike [ProjectWriteFailed] this message
+/// is meant for the user: it names the field and the fix.
+final class ProjectConflict extends ProjectWriteResult {
+  const ProjectConflict(this.message);
+
+  final String message;
+}
+
 class ProjectActions {
   const ProjectActions(this._repository);
 
@@ -93,12 +102,83 @@ class ProjectActions {
     }
   }
 
-  /// Soft-deletes. The row and its timestamps survive, so a future archive view
-  /// or undo has real data to restore rather than a guess.
+  /// Soft-deletes (archive). The row and its timestamps survive, so a future
+  /// archive view or undo has real data to restore rather than a guess.
   Future<ProjectWriteResult> delete(Project project) async {
     try {
       await _repository.softDelete(project.id);
       return ProjectSaved(project);
+    } catch (error) {
+      return ProjectWriteFailed(error);
+    }
+  }
+
+  // ── Phase 06: workspace metadata ─────────────────────────────────────────
+
+  /// Full metadata edit. Name still goes through [ProjectName] validation;
+  /// a job-number collision surfaces as [ProjectConflict], not a generic
+  /// failure, because the user can fix it by picking another number.
+  Future<ProjectWriteResult> edit(
+    Project current, {
+    required String name,
+    String? jobNumber,
+    String? customerId,
+    required String status,
+    required String priority,
+    DateTime? dueDate,
+    String notes = '',
+  }) async {
+    final ProjectNameValidation validation = ProjectName.validate(name);
+    if (!validation.isValid) return ProjectRejected(validation);
+    try {
+      await _repository.updateMetadata(
+        current.id,
+        name: validation.value,
+        jobNumber: jobNumber,
+        customerId: customerId,
+        status: status,
+        priority: priority,
+        dueDate: dueDate,
+        notes: notes,
+      );
+      return ProjectSaved(current.copyWith(
+        name: validation.value,
+        jobNumber: jobNumber ?? '',
+        clearJobNumber: jobNumber == null || jobNumber.trim().isEmpty,
+        customerId: customerId ?? '',
+        clearCustomer: customerId == null || customerId.isEmpty,
+        status: status,
+        priority: priority,
+        dueDate: dueDate ?? DateTime(0),
+        clearDueDate: dueDate == null,
+        notes: notes,
+        updatedAt: DateTime.now(),
+      ));
+    } on ProjectWriteConflict catch (e) {
+      return ProjectConflict(e.message);
+    } catch (error) {
+      return ProjectWriteFailed(error);
+    }
+  }
+
+  /// Duplicates the project (metadata + part/material associations).
+  Future<ProjectWriteResult> duplicate(Project source) async {
+    try {
+      final Project copy = await _repository.duplicate(source);
+      return ProjectSaved(copy);
+    } catch (error) {
+      return ProjectWriteFailed(error);
+    }
+  }
+
+  /// Un-archives: clears the archive flag so the dashboard shows it again.
+  Future<ProjectWriteResult> reopen(Project project) async {
+    try {
+      await _repository.reopen(project.id);
+      return ProjectSaved(project.copyWith(
+        clearDeletedAt: true,
+        updatedAt: DateTime.now(),
+      ));
     } catch (error) {
       return ProjectWriteFailed(error);
     }

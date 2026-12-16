@@ -68,6 +68,18 @@ dependencies:
   #    (Dart 3.14.3, Flutter 3.50.3).
   file_picker: ^13.6.3
 
+  # Offline QR label encoding (Phase 06). qr_flutter renders a QR matrix
+  # from the pure-Dart `qr` encoder — no camera, no network, no scanning
+  # claims: the label carries the stable item id for a *reader* the user
+  # provides themselves. The dependency needs `flutter pub get` before the
+  # next build (never run in this workspace).
+  qr_flutter: ^4.1.0
+
+  # System share sheet for quotation PDFs (Phase 06, m54): the PDF is
+  # written to the app cache first, then handed to the OS — the app never
+  # sends anything itself. Owner must `pub get`.
+  share_plus: ^10.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

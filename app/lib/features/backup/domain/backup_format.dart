@@ -54,20 +54,30 @@ const String kBackupFormat = 'mwp-backup';
 /// material-link sections. v4 (Phase 04) adds `fabricationDesigns`.
 /// v5 (Phase 05) adds the cutting sections — `cutJobs`, `cutPlans`,
 /// `stockItems` and `stockMovements` — user data that must never be
-/// silently discarded. Reading still accepts v1…v4: every file ever
-/// released must stay restorable, and refusing one would delete the
-/// user's ability to restore their own history. Each accepted version
-/// pins the exact schema it was written from: v5 files →
-/// [kBackupSchemaVersion] (schema 6), v4 files → schema 5, v3 files →
-/// schema 4, v2 files → schema 3, v1 files →
+/// silently discarded. v6 (Phase 06) adds `customers`, `quotations`,
+/// `quoteLines`, `invoices` and `projectServiceLinks`. Reading still
+/// accepts v1…v5: every file ever released must stay restorable, and
+/// refusing one would delete the user's ability to restore their own
+/// history. Each accepted version pins the exact schema it was written
+/// from: v6 files → [kBackupSchemaVersion] (schema 7), v5 files →
+/// [kBackupLegacyV5SchemaVersion] (schema 6), v4 files → schema 5, v3
+/// files → schema 4, v2 files → schema 3, v1 files →
 /// [kBackupLegacyV1SchemaVersion] (schema 2).
-const int kBackupFormatVersion = 5;
+///
+/// Attachment rows and files are deliberately NOT part of any backup
+/// version: files never enter the archive, so a restore must not replace
+/// the rows either. Disclosed in the completion ledger.
+const int kBackupFormatVersion = 6;
 
-/// The database schema a **version-5** backup was written from (drift
-/// `schemaVersion 6`: the Phase 05 cutting tables). Version-4 files
-/// record schema 5, version-3 files schema 4, version-2 files schema 3
-/// and version-1 files schema 2 — see [kBackupFormatVersion].
-const int kBackupSchemaVersion = 6;
+/// The database schema a **version-6** backup was written from (drift
+/// `schemaVersion 7`: the Phase 06 workspace tables). Version-5 files
+/// record schema 6, version-4 files schema 5, version-3 files schema 4,
+/// version-2 files schema 3 and version-1 files schema 2 — see
+/// [kBackupFormatVersion].
+const int kBackupSchemaVersion = 7;
+
+/// Schema recorded in every v5 file this build still accepts.
+const int kBackupLegacyV5SchemaVersion = 6;
 
 /// Schema recorded in every v4 file this build still accepts.
 const int kBackupLegacyV4SchemaVersion = 5;
@@ -196,6 +206,15 @@ enum BackupRejection {
   /// movements each use their id as identity; a movement id is the
   /// operation id that guarantees no double deduction.
   duplicateCutId,
+
+  /// A Phase 06 workspace entry (customer, quotation, quote line, invoice,
+  /// service link) fails field validation — or a link (project, customer,
+  /// quote) points nowhere in this file.
+  invalidQuoteRecord,
+
+  /// A Phase 06 workspace id repeats. Each id is the identity of its row;
+  /// a quotation id doubles as the line/invoice source key.
+  duplicateQuoteId,
 }
 
 /// A rejected file, with the enum for the UI to switch on and a developer-facing
@@ -250,6 +269,23 @@ class BackupSettings {
     required this.onboardingCompleted,
     required this.createdAt,
     required this.updatedAt,
+    this.workshopPresent = false,
+    this.workshopName,
+    this.workshopLogoPath,
+    this.workshopAddress,
+    this.workshopPhone,
+    this.workshopEmail,
+    this.workshopTaxId,
+    this.defaultCurrency,
+    this.quotationTerms,
+    this.quoteValidityDays,
+    this.paymentInstructions,
+    this.docQuotePrefix,
+    this.docInvoicePrefix,
+    this.docReceiptPrefix,
+    this.docQuoteSeq,
+    this.docInvoiceSeq,
+    this.docReceiptSeq,
   });
 
   final String unitSystem;
@@ -257,11 +293,53 @@ class BackupSettings {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Whether the file carried the Phase 06 workshop-profile keys at all.
+  /// False for v1…v5 files: a restore then keeps the current profile instead
+  /// of overwriting it with defaults the user never chose. True for v6
+  /// files — their values (including explicit nulls and zeros) replace.
+  final bool workshopPresent;
+
+  // Phase 06 workshop profile — all optional so older files parse.
+  final String? workshopName;
+  final String? workshopLogoPath;
+  final String? workshopAddress;
+  final String? workshopPhone;
+  final String? workshopEmail;
+  final String? workshopTaxId;
+  final String? defaultCurrency;
+  final String? quotationTerms;
+  final int? quoteValidityDays;
+  final String? paymentInstructions;
+  final String? docQuotePrefix;
+  final String? docInvoicePrefix;
+  final String? docReceiptPrefix;
+  final int? docQuoteSeq;
+  final int? docInvoiceSeq;
+  final int? docReceiptSeq;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'unitSystem': unitSystem,
         'onboardingCompleted': onboardingCompleted,
         'createdAt': createdAt.toUtc().toIso8601String(),
         'updatedAt': updatedAt.toUtc().toIso8601String(),
+        // Written by v6 builds always; absent in files written before Phase
+        // 06, which is exactly what [workshopPresent] detects on read.
+        'workshopName': workshopName,
+        'workshopLogoPath': workshopLogoPath,
+        'workshopAddress': workshopAddress,
+        'workshopPhone': workshopPhone,
+        'workshopEmail': workshopEmail,
+        'workshopTaxId': workshopTaxId,
+        'defaultCurrency': defaultCurrency,
+        'quotationTerms': quotationTerms,
+        'quoteValidityDays': quoteValidityDays,
+        'paymentInstructions': paymentInstructions,
+        'docQuotePrefix': docQuotePrefix,
+        'docInvoicePrefix': docInvoicePrefix,
+        'docReceiptPrefix': docReceiptPrefix,
+        'docQuoteSeq': docQuoteSeq,
+        'docInvoiceSeq': docInvoiceSeq,
+        'docReceiptSeq': docReceiptSeq,
       };
 }
 
@@ -700,6 +778,297 @@ class BackupStockMovement {
       };
 }
 
+/// One customer row — Phase 06. Name required; everything else optional.
+class BackupCustomer {
+  const BackupCustomer({
+    required this.id,
+    required this.name,
+    required this.businessName,
+    required this.phone,
+    required this.email,
+    required this.address,
+    required this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.archivedAt,
+  });
+
+  final String id;
+  final String name;
+  final String? businessName;
+  final String? phone;
+  final String? email;
+  final String? address;
+  final String notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? archivedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'name': name,
+        'businessName': businessName,
+        'phone': phone,
+        'email': email,
+        'address': address,
+        'notes': notes,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+        'archivedAt': archivedAt?.toUtc().toIso8601String(),
+      };
+}
+
+/// One quotation (any status) — Phase 06. Money columns are exact minor
+/// units; rates are ppm; issued snapshots travel as JSON strings.
+class BackupQuotation {
+  const BackupQuotation({
+    required this.id,
+    required this.projectId,
+    required this.customerId,
+    required this.groupId,
+    required this.supersedesId,
+    required this.number,
+    required this.revision,
+    required this.status,
+    required this.title,
+    required this.currency,
+    required this.taxRatePpm,
+    required this.discountRatePpm,
+    required this.overheadMinor,
+    required this.markupPpm,
+    required this.validityDays,
+    required this.terms,
+    required this.subtotalMinor,
+    required this.discountMinor,
+    required this.taxMinor,
+    required this.totalMinor,
+    required this.costMinor,
+    required this.sourceOutdated,
+    required this.issuedAt,
+    required this.customerSnapshotJson,
+    required this.workshopSnapshotJson,
+    required this.projectSnapshotJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? projectId;
+  final String? customerId;
+  final String groupId;
+  final String? supersedesId;
+  final String? number;
+  final int revision;
+  final String status;
+  final String title;
+  final String currency;
+  final int taxRatePpm;
+  final int discountRatePpm;
+  final int overheadMinor;
+  final int markupPpm;
+  final int validityDays;
+  final String terms;
+  final int subtotalMinor;
+  final int discountMinor;
+  final int taxMinor;
+  final int totalMinor;
+  final int costMinor;
+  final bool sourceOutdated;
+  final DateTime? issuedAt;
+  final String? customerSnapshotJson;
+  final String? workshopSnapshotJson;
+  final String? projectSnapshotJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'customerId': customerId,
+        'groupId': groupId,
+        'supersedesId': supersedesId,
+        'number': number,
+        'revision': revision,
+        'status': status,
+        'title': title,
+        'currency': currency,
+        'taxRatePpm': taxRatePpm,
+        'discountRatePpm': discountRatePpm,
+        'overheadMinor': overheadMinor,
+        'markupPpm': markupPpm,
+        'validityDays': validityDays,
+        'terms': terms,
+        'subtotalMinor': subtotalMinor,
+        'discountMinor': discountMinor,
+        'taxMinor': taxMinor,
+        'totalMinor': totalMinor,
+        'costMinor': costMinor,
+        'sourceOutdated': sourceOutdated,
+        'issuedAt': issuedAt?.toUtc().toIso8601String(),
+        'customerSnapshotJson': customerSnapshotJson,
+        'workshopSnapshotJson': workshopSnapshotJson,
+        'projectSnapshotJson': projectSnapshotJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One quotation line — Phase 06. `sourceRevision` carries the source
+/// fingerprint captured at import so staleness stays detectable after a
+/// restore.
+class BackupQuoteLine {
+  const BackupQuoteLine({
+    required this.id,
+    required this.quoteId,
+    required this.kind,
+    required this.description,
+    required this.quantityMicros,
+    required this.unit,
+    required this.unitPriceMinor,
+    required this.unitCostMinor,
+    required this.discountRatePpm,
+    required this.currency,
+    required this.sourceKind,
+    required this.sourceRefId,
+    required this.sourceRevision,
+    required this.sortOrder,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String quoteId;
+  final String kind;
+  final String description;
+  final int quantityMicros;
+  final String unit;
+  final int unitPriceMinor;
+  final int? unitCostMinor;
+  final int discountRatePpm;
+  final String currency;
+  final String? sourceKind;
+  final String? sourceRefId;
+  final String? sourceRevision;
+  final int sortOrder;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'quoteId': quoteId,
+        'kind': kind,
+        'description': description,
+        'quantityMicros': quantityMicros,
+        'unit': unit,
+        'unitPriceMinor': unitPriceMinor,
+        'unitCostMinor': unitCostMinor,
+        'discountRatePpm': discountRatePpm,
+        'currency': currency,
+        'sourceKind': sourceKind,
+        'sourceRefId': sourceRefId,
+        'sourceRevision': sourceRevision,
+        'sortOrder': sortOrder,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One invoice or receipt record — Phase 06. A recorded document, never a
+/// payment instrument.
+class BackupInvoice {
+  const BackupInvoice({
+    required this.id,
+    required this.kind,
+    required this.number,
+    required this.quoteId,
+    required this.projectId,
+    required this.customerId,
+    required this.status,
+    required this.amountMinor,
+    required this.currency,
+    required this.issuedDate,
+    required this.dueDate,
+    required this.paidDate,
+    required this.reference,
+    required this.notes,
+    required this.sourceQuoteSnapshotJson,
+    required this.customerSnapshotJson,
+    required this.workshopSnapshotJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String kind;
+  final String number;
+  final String? quoteId;
+  final String? projectId;
+  final String? customerId;
+  final String status;
+  final int amountMinor;
+  final String currency;
+  final DateTime issuedDate;
+  final DateTime? dueDate;
+  final DateTime? paidDate;
+  final String reference;
+  final String notes;
+  final String? sourceQuoteSnapshotJson;
+  final String? customerSnapshotJson;
+  final String? workshopSnapshotJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'kind': kind,
+        'number': number,
+        'quoteId': quoteId,
+        'projectId': projectId,
+        'customerId': customerId,
+        'status': status,
+        'amountMinor': amountMinor,
+        'currency': currency,
+        'issuedDate': issuedDate.toUtc().toIso8601String(),
+        'dueDate': dueDate?.toUtc().toIso8601String(),
+        'paidDate': paidDate?.toUtc().toIso8601String(),
+        'reference': reference,
+        'notes': notes,
+        'sourceQuoteSnapshotJson': sourceQuoteSnapshotJson,
+        'customerSnapshotJson': customerSnapshotJson,
+        'workshopSnapshotJson': workshopSnapshotJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One project → future Phase 07 service link — Phase 06.
+class BackupServiceLink {
+  const BackupServiceLink({
+    required this.id,
+    required this.projectId,
+    required this.kind,
+    required this.label,
+    required this.refId,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String projectId;
+  final String kind;
+  final String label;
+  final String? refId;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'kind': kind,
+        'label': label,
+        'refId': refId,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
 /// A fully validated backup. Constructing one is only possible through
 /// [BackupFormat.parse], so holding one means the file passed every check.
 class ParsedBackup {
@@ -718,6 +1087,11 @@ class ParsedBackup {
     this.cutPlans,
     this.stockItems,
     this.stockMovements,
+    this.customers,
+    this.quotations,
+    this.quoteLines,
+    this.invoices,
+    this.serviceLinks,
   });
 
   final DateTime createdAt;
@@ -762,6 +1136,16 @@ class ParsedBackup {
   final List<BackupStockItem>? stockItems;
   final List<BackupStockMovement>? stockMovements;
 
+  /// Phase 06 sections — null when the file is a v1…v5 backup that
+  /// predates them (same null-vs-empty rule as [savedParts]: null leaves
+  /// the user's current customers, quotations, invoices and links
+  /// untouched; an empty list means the file genuinely recorded "none").
+  final List<BackupCustomer>? customers;
+  final List<BackupQuotation>? quotations;
+  final List<BackupQuoteLine>? quoteLines;
+  final List<BackupInvoice>? invoices;
+  final List<BackupServiceLink>? serviceLinks;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -775,6 +1159,11 @@ class ParsedBackup {
   int get cutPlanCount => cutPlans?.length ?? 0;
   int get stockItemCount => stockItems?.length ?? 0;
   int get stockMovementCount => stockMovements?.length ?? 0;
+  int get customerCount => customers?.length ?? 0;
+  int get quotationCount => quotations?.length ?? 0;
+  int get quoteLineCount => quoteLines?.length ?? 0;
+  int get invoiceCount => invoices?.length ?? 0;
+  int get serviceLinkCount => serviceLinks?.length ?? 0;
 }
 
 /// Canonical JSON, hashing and parsing for `.mwp` files.
@@ -803,6 +1192,11 @@ abstract final class BackupFormat {
     List<BackupStockItem> stockItems = const <BackupStockItem>[],
     List<BackupStockMovement> stockMovements =
         const <BackupStockMovement>[],
+    List<BackupCustomer> customers = const <BackupCustomer>[],
+    List<BackupQuotation> quotations = const <BackupQuotation>[],
+    List<BackupQuoteLine> quoteLines = const <BackupQuoteLine>[],
+    List<BackupInvoice> invoices = const <BackupInvoice>[],
+    List<BackupServiceLink> serviceLinks = const <BackupServiceLink>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -880,6 +1274,31 @@ abstract final class BackupFormat {
                 a.id.compareTo(b.id)))
           .map((BackupStockMovement m) => m.toJson())
           .toList(),
+      // Phase 06 user data. Sorted by id for the same determinism reason.
+      // Attachments are intentionally absent — files never enter a backup.
+      'customers': (customers.toList()
+            ..sort((BackupCustomer a, BackupCustomer b) => a.id.compareTo(b.id)))
+          .map((BackupCustomer c) => c.toJson())
+          .toList(),
+      'quotations': (quotations.toList()
+            ..sort((BackupQuotation a, BackupQuotation b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupQuotation q) => q.toJson())
+          .toList(),
+      'quoteLines': (quoteLines.toList()
+            ..sort((BackupQuoteLine a, BackupQuoteLine b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupQuoteLine l) => l.toJson())
+          .toList(),
+      'invoices': (invoices.toList()
+            ..sort((BackupInvoice a, BackupInvoice b) => a.id.compareTo(b.id)))
+          .map((BackupInvoice v) => v.toJson())
+          .toList(),
+      'projectServiceLinks': (serviceLinks.toList()
+            ..sort((BackupServiceLink a, BackupServiceLink b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupServiceLink l) => l.toJson())
+          .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -907,6 +1326,11 @@ abstract final class BackupFormat {
         'cutPlanCount': cutPlans.length,
         'stockItemCount': stockItems.length,
         'stockMovementCount': stockMovements.length,
+        'customerCount': customers.length,
+        'quotationCount': quotations.length,
+        'quoteLineCount': quoteLines.length,
+        'invoiceCount': invoices.length,
+        'serviceLinkCount': serviceLinks.length,
       },
       'contents': contents,
     };
@@ -1041,7 +1465,8 @@ abstract final class BackupFormat {
         formatVersion != 1 &&
         formatVersion != 2 &&
         formatVersion != 3 &&
-        formatVersion != 4) {
+        formatVersion != 4 &&
+        formatVersion != 5) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -1063,7 +1488,9 @@ abstract final class BackupFormat {
                 ? kBackupLegacyV3SchemaVersion
                 : formatVersion == 4
                     ? kBackupLegacyV4SchemaVersion
-                    : kBackupSchemaVersion;
+                    : formatVersion == 5
+                        ? kBackupLegacyV5SchemaVersion
+                        : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -1129,6 +1556,12 @@ abstract final class BackupFormat {
     final int? stockItemCount = _optionalInt(manifestRaw, 'stockItemCount');
     final int? stockMovementCount =
         _optionalInt(manifestRaw, 'stockMovementCount');
+    // Phase 06 counts are optional only because v1…v5 files never had them.
+    final int? customerCount = _optionalInt(manifestRaw, 'customerCount');
+    final int? quotationCount = _optionalInt(manifestRaw, 'quotationCount');
+    final int? quoteLineCount = _optionalInt(manifestRaw, 'quoteLineCount');
+    final int? invoiceCount = _optionalInt(manifestRaw, 'invoiceCount');
+    final int? serviceLinkCount = _optionalInt(manifestRaw, 'serviceLinkCount');
     // A count for sections this file version cannot carry is a lie about the
     // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
     // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
@@ -1164,6 +1597,17 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.countMismatch,
         'v1…v4 manifest claims the Phase 05 sections',
+      );
+    }
+    if (formatVersion < 6 &&
+        (customerCount != null ||
+            quotationCount != null ||
+            quoteLineCount != null ||
+            invoiceCount != null ||
+            serviceLinkCount != null)) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1…v5 manifest claims the Phase 06 sections',
       );
     }
 
@@ -1213,6 +1657,17 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'v1…v4 contents carry the Phase 05 sections',
+      );
+    }
+    if (formatVersion < 6 &&
+        (contentsRaw.containsKey('customers') ||
+            contentsRaw.containsKey('quotations') ||
+            contentsRaw.containsKey('quoteLines') ||
+            contentsRaw.containsKey('invoices') ||
+            contentsRaw.containsKey('projectServiceLinks'))) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1…v5 contents carry the Phase 06 sections',
       );
     }
 
@@ -1647,6 +2102,181 @@ abstract final class BackupFormat {
       }
     }
 
+    // Phase 06 sections — v6 files only. Same null-vs-empty rule as the
+    // sections above: an older file leaves the user's current customers,
+    // quotations, invoices and links alone. Links resolve inside this file
+    // only: a quotation whose project or customer, a line whose quotation,
+    // an invoice whose quote/project/customer, or a service link whose
+    // project points nowhere → refused.
+    List<BackupCustomer>? customers;
+    List<BackupQuotation>? quotations;
+    List<BackupQuoteLine>? quoteLines;
+    List<BackupInvoice>? invoices;
+    List<BackupServiceLink>? serviceLinks;
+    if (formatVersion >= 6) {
+      final Object? customersRaw = contentsRaw['customers'];
+      if (customersRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 06 customers section is required in v6',
+        );
+      }
+      customers = <BackupCustomer>[];
+      final Set<String> customerIds = <String>{};
+      for (final Object? entry in customersRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a customer entry is not an object',
+          );
+        }
+        final BackupCustomer c = _parseCustomer(entry);
+        if (!customerIds.add(c.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateQuoteId, 'customer ${c.id}');
+        }
+        customers.add(c);
+      }
+
+      final Object? quotesRaw = contentsRaw['quotations'];
+      if (quotesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 06 quotations section is required in v6',
+        );
+      }
+      quotations = <BackupQuotation>[];
+      final Set<String> quoteIds = <String>{};
+      for (final Object? entry in quotesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a quotation entry is not an object',
+          );
+        }
+        final BackupQuotation q = _parseQuotation(entry);
+        if (!quoteIds.add(q.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateQuoteId, 'quotation ${q.id}');
+        }
+        if (q.projectId != null && !seenIds.contains(q.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'quotation ${q.id} references unknown project ${q.projectId}',
+          );
+        }
+        if (q.customerId != null && !customerIds.contains(q.customerId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'quotation ${q.id} references unknown customer ${q.customerId}',
+          );
+        }
+        quotations.add(q);
+      }
+
+      final Object? linesRaw = contentsRaw['quoteLines'];
+      if (linesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 06 quoteLines section is required in v6',
+        );
+      }
+      quoteLines = <BackupQuoteLine>[];
+      final Set<String> lineIds = <String>{};
+      for (final Object? entry in linesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a quote line entry is not an object',
+          );
+        }
+        final BackupQuoteLine l = _parseQuoteLine(entry);
+        if (!lineIds.add(l.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateQuoteId, 'quote line ${l.id}');
+        }
+        if (!quoteIds.contains(l.quoteId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'quote line ${l.id} references unknown quotation ${l.quoteId}',
+          );
+        }
+        quoteLines.add(l);
+      }
+
+      final Object? invoicesRaw = contentsRaw['invoices'];
+      if (invoicesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 06 invoices section is required in v6',
+        );
+      }
+      invoices = <BackupInvoice>[];
+      final Set<String> invoiceIds = <String>{};
+      for (final Object? entry in invoicesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'an invoice entry is not an object',
+          );
+        }
+        final BackupInvoice v = _parseInvoice(entry);
+        if (!invoiceIds.add(v.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateQuoteId, 'invoice ${v.id}');
+        }
+        if (v.quoteId != null && !quoteIds.contains(v.quoteId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'invoice ${v.id} references unknown quotation ${v.quoteId}',
+          );
+        }
+        if (v.projectId != null && !seenIds.contains(v.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'invoice ${v.id} references unknown project ${v.projectId}',
+          );
+        }
+        if (v.customerId != null && !customerIds.contains(v.customerId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'invoice ${v.id} references unknown customer ${v.customerId}',
+          );
+        }
+        invoices.add(v);
+      }
+
+      final Object? linksRaw = contentsRaw['projectServiceLinks'];
+      if (linksRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 06 projectServiceLinks section is required in v6',
+        );
+      }
+      serviceLinks = <BackupServiceLink>[];
+      final Set<String> linkIds = <String>{};
+      for (final Object? entry in linksRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a service link entry is not an object',
+          );
+        }
+        final BackupServiceLink l = _parseServiceLink(entry);
+        if (!linkIds.add(l.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateQuoteId, 'service link ${l.id}');
+        }
+        if (!seenIds.contains(l.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidQuoteRecord,
+            'service link ${l.id} references unknown project ${l.projectId}',
+          );
+        }
+        serviceLinks.add(l);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -1773,6 +2403,51 @@ abstract final class BackupFormat {
       }
     }
 
+    if (formatVersion >= 6) {
+      // v6 files must record the Phase 06 counts — same rule as above.
+      if (customerCount == null ||
+          quotationCount == null ||
+          quoteLineCount == null ||
+          invoiceCount == null ||
+          serviceLinkCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest Phase 06 counts are required in v6',
+        );
+      }
+      if (customerCount != customers!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $customerCount customers, found ${customers.length}',
+        );
+      }
+      if (quotationCount != quotations!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $quotationCount quotations, found ${quotations.length}',
+        );
+      }
+      if (quoteLineCount != quoteLines!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $quoteLineCount quote lines, found ${quoteLines.length}',
+        );
+      }
+      if (invoiceCount != invoices!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $invoiceCount invoices, found ${invoices.length}',
+        );
+      }
+      if (serviceLinkCount != serviceLinks!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $serviceLinkCount service links, '
+              'found ${serviceLinks.length}',
+        );
+      }
+    }
+
     return ParsedBackup(
       createdAt: createdAt,
       projects: projects,
@@ -1788,6 +2463,11 @@ abstract final class BackupFormat {
       cutPlans: cutPlans,
       stockItems: stockItems,
       stockMovements: stockMovements,
+      customers: customers,
+      quotations: quotations,
+      quoteLines: quoteLines,
+      invoices: invoices,
+      serviceLinks: serviceLinks,
     );
   }
 
@@ -1993,7 +2673,12 @@ abstract final class BackupFormat {
             kind != 'release' &&
             kind != 'consume' &&
             kind != 'reverse' &&
-            kind != 'receive')) {
+            kind != 'receive' &&
+            // Phase 06 ledger kinds — accepted from v6 on; a v5 file never
+            // carried them, and widening the set keeps old files readable.
+            kind != 'return' &&
+            kind != 'adjust' &&
+            kind != 'transfer')) {
       throw BackupFormatException(
           BackupRejection.invalidCutRecord, 'movement kind $kind');
     }
@@ -2022,6 +2707,269 @@ abstract final class BackupFormat {
       note: note,
       createdAt:
           _requireTimestamp(entry['createdAt'], 'stockMovements.createdAt'),
+    );
+  }
+
+  // ── Phase 06 row parsers ─────────────────────────────────────────────────
+
+  static String _p6Id(Object? v, String what) {
+    if (v is! String || v.isEmpty || v.trim() != v || v.length > 64) {
+      throw BackupFormatException(
+          BackupRejection.invalidQuoteRecord, '$what id');
+    }
+    return v;
+  }
+
+  static String _p6Text(Object? v, String field,
+      {required int maxLen, bool allowEmpty = false}) {
+    if (v is! String || (!allowEmpty && v.isEmpty) || v.length > maxLen) {
+      throw BackupFormatException(BackupRejection.invalidQuoteRecord, field);
+    }
+    return v;
+  }
+
+  static String? _p6TextOrNull(Object? v, String field, {required int maxLen}) {
+    if (v == null) return null;
+    if (v is! String || v.length > maxLen) {
+      throw BackupFormatException(BackupRejection.invalidQuoteRecord, field);
+    }
+    return v;
+  }
+
+  static int _p6Int(Object? v, String field, {int min = 0, int max = 1000000000000000}) {
+    if (v is! int || v < min || v > max) {
+      throw BackupFormatException(BackupRejection.invalidQuoteRecord, field);
+    }
+    return v;
+  }
+
+  static int? _p6IntOrNull(Object? v, String field,
+      {int min = 0, int max = 1000000000000000}) {
+    if (v == null) return null;
+    if (v is! int || v < min || v > max) {
+      throw BackupFormatException(BackupRejection.invalidQuoteRecord, field);
+    }
+    return v;
+  }
+
+  static bool _p6Bool(Object? v, String field) {
+    if (v is! bool) {
+      throw BackupFormatException(BackupRejection.invalidQuoteRecord, field);
+    }
+    return v;
+  }
+
+  static DateTime? _p6TimeOrNull(Object? v, String field) {
+    if (v == null) return null;
+    return _requireTimestamp(v, field);
+  }
+
+  static BackupCustomer _parseCustomer(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'customer');
+    final String name = _p6Text(entry['name'], 'customer name',
+        maxLen: 120);
+    final String notes =
+        _p6Text(entry['notes'] ?? '', 'customer notes', maxLen: 4000, allowEmpty: true);
+    return BackupCustomer(
+      id: id,
+      name: name,
+      businessName:
+          _p6TextOrNull(entry['businessName'], 'customer businessName', maxLen: 200),
+      phone: _p6TextOrNull(entry['phone'], 'customer phone', maxLen: 60),
+      email: _p6TextOrNull(entry['email'], 'customer email', maxLen: 200),
+      address: _p6TextOrNull(entry['address'], 'customer address', maxLen: 600),
+      notes: notes,
+      createdAt: _requireTimestamp(entry['createdAt'], 'customers.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'customers.updatedAt'),
+      archivedAt: _p6TimeOrNull(entry['archivedAt'], 'customers.archivedAt'),
+    );
+  }
+
+  static BackupQuotation _parseQuotation(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'quotation');
+    final String status = _p6Text(entry['status'], 'quotation status',
+        maxLen: 20);
+    if (status != 'draft' &&
+        status != 'issued' &&
+        status != 'accepted' &&
+        status != 'rejected' &&
+        status != 'superseded') {
+      throw BackupFormatException(
+          BackupRejection.invalidQuoteRecord, 'quotation status $status');
+    }
+    final String? number = _p6TextOrNull(entry['number'], 'quotation number',
+        maxLen: 40);
+    // Everything past a draft is an issued snapshot: the number is what
+    // makes the document identifiable, so a non-draft row without one is
+    // not a file this build wrote.
+    if (status != 'draft' && (number == null || number.isEmpty)) {
+      throw const BackupFormatException(
+          BackupRejection.invalidQuoteRecord, 'issued quotation has no number');
+    }
+    final String currency =
+        _p6Text(entry['currency'], 'quotation currency', maxLen: 8);
+    return BackupQuotation(
+      id: id,
+      projectId: _p6TextOrNull(entry['projectId'], 'quotation projectId',
+          maxLen: 64),
+      customerId: _p6TextOrNull(entry['customerId'], 'quotation customerId',
+          maxLen: 64),
+      groupId: _p6Text(entry['groupId'], 'quotation groupId', maxLen: 64),
+      supersedesId:
+          _p6TextOrNull(entry['supersedesId'], 'quotation supersedesId',
+              maxLen: 64),
+      number: number,
+      revision: _p6Int(entry['revision'], 'quotation revision', min: 1, max: 100000),
+      status: status,
+      title: _p6Text(entry['title'] ?? '', 'quotation title',
+          maxLen: 200, allowEmpty: true),
+      currency: currency,
+      taxRatePpm: _p6Int(entry['taxRatePpm'], 'quotation taxRatePpm',
+          min: 0, max: 10000000),
+      discountRatePpm: _p6Int(entry['discountRatePpm'], 'quotation discountRatePpm',
+          min: 0, max: 10000000),
+      overheadMinor: _p6Int(entry['overheadMinor'], 'quotation overheadMinor'),
+      markupPpm: _p6Int(entry['markupPpm'], 'quotation markupPpm',
+          min: 0, max: 10000000),
+      validityDays: _p6Int(entry['validityDays'], 'quotation validityDays',
+          min: 0, max: 3650),
+      terms: _p6Text(entry['terms'] ?? '', 'quotation terms',
+          maxLen: 8000, allowEmpty: true),
+      subtotalMinor: _p6Int(entry['subtotalMinor'], 'quotation subtotalMinor'),
+      discountMinor: _p6Int(entry['discountMinor'], 'quotation discountMinor'),
+      taxMinor: _p6Int(entry['taxMinor'], 'quotation taxMinor'),
+      totalMinor: _p6Int(entry['totalMinor'], 'quotation totalMinor'),
+      costMinor: _p6Int(entry['costMinor'], 'quotation costMinor'),
+      sourceOutdated: _p6Bool(entry['sourceOutdated'], 'quotation sourceOutdated'),
+      issuedAt: _p6TimeOrNull(entry['issuedAt'], 'quotations.issuedAt'),
+      customerSnapshotJson:
+          _p6TextOrNull(entry['customerSnapshotJson'], 'quotation customerSnapshotJson',
+              maxLen: 262144),
+      workshopSnapshotJson:
+          _p6TextOrNull(entry['workshopSnapshotJson'], 'quotation workshopSnapshotJson',
+              maxLen: 262144),
+      projectSnapshotJson:
+          _p6TextOrNull(entry['projectSnapshotJson'], 'quotation projectSnapshotJson',
+              maxLen: 65536),
+      createdAt: _requireTimestamp(entry['createdAt'], 'quotations.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'quotations.updatedAt'),
+    );
+  }
+
+  static BackupQuoteLine _parseQuoteLine(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'quote line');
+    final String kind = _p6Text(entry['kind'], 'quote line kind', maxLen: 20);
+    if (kind != 'material' &&
+        kind != 'labour' &&
+        kind != 'machine' &&
+        kind != 'consumables' &&
+        kind != 'finishing' &&
+        kind != 'service' &&
+        kind != 'other' &&
+        kind != 'overhead') {
+      throw BackupFormatException(
+          BackupRejection.invalidQuoteRecord, 'quote line kind $kind');
+    }
+    final String? sourceKind =
+        _p6TextOrNull(entry['sourceKind'], 'quote line sourceKind', maxLen: 30);
+    if (sourceKind != null &&
+        sourceKind != 'manual' &&
+        sourceKind != 'fabrication_bom' &&
+        sourceKind != 'cut_plan' &&
+        sourceKind != 'stock_item' &&
+        sourceKind != 'saved_part') {
+      throw BackupFormatException(
+          BackupRejection.invalidQuoteRecord, 'quote line sourceKind $sourceKind');
+    }
+    return BackupQuoteLine(
+      id: id,
+      quoteId: _p6Text(entry['quoteId'], 'quote line quoteId', maxLen: 64),
+      kind: kind,
+      description:
+          _p6Text(entry['description'], 'quote line description', maxLen: 300),
+      quantityMicros:
+          _p6Int(entry['quantityMicros'], 'quote line quantityMicros'),
+      unit: _p6Text(entry['unit'], 'quote line unit', maxLen: 24),
+      unitPriceMinor:
+          _p6Int(entry['unitPriceMinor'], 'quote line unitPriceMinor'),
+      unitCostMinor:
+          _p6IntOrNull(entry['unitCostMinor'], 'quote line unitCostMinor'),
+      discountRatePpm:
+          _p6Int(entry['discountRatePpm'], 'quote line discountRatePpm',
+              min: 0, max: 10000000),
+      currency: _p6Text(entry['currency'], 'quote line currency', maxLen: 8),
+      sourceKind: sourceKind,
+      sourceRefId:
+          _p6TextOrNull(entry['sourceRefId'], 'quote line sourceRefId',
+              maxLen: 64),
+      sourceRevision:
+          _p6TextOrNull(entry['sourceRevision'], 'quote line sourceRevision',
+              maxLen: 200),
+      sortOrder: _p6Int(entry['sortOrder'], 'quote line sortOrder'),
+      createdAt: _requireTimestamp(entry['createdAt'], 'quoteLines.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'quoteLines.updatedAt'),
+    );
+  }
+
+  static BackupInvoice _parseInvoice(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'invoice');
+    final String kind = _p6Text(entry['kind'], 'invoice kind', maxLen: 20);
+    if (kind != 'invoice' && kind != 'receipt') {
+      throw BackupFormatException(
+          BackupRejection.invalidQuoteRecord, 'invoice kind $kind');
+    }
+    final String status =
+        _p6Text(entry['status'], 'invoice status', maxLen: 20);
+    if (status != 'recorded' && status != 'partial' && status != 'paid') {
+      throw BackupFormatException(
+          BackupRejection.invalidQuoteRecord, 'invoice status $status');
+    }
+    return BackupInvoice(
+      id: id,
+      kind: kind,
+      number: _p6Text(entry['number'], 'invoice number', maxLen: 40),
+      quoteId: _p6TextOrNull(entry['quoteId'], 'invoice quoteId', maxLen: 64),
+      projectId:
+          _p6TextOrNull(entry['projectId'], 'invoice projectId', maxLen: 64),
+      customerId:
+          _p6TextOrNull(entry['customerId'], 'invoice customerId', maxLen: 64),
+      status: status,
+      amountMinor: _p6Int(entry['amountMinor'], 'invoice amountMinor'),
+      currency: _p6Text(entry['currency'], 'invoice currency', maxLen: 8),
+      issuedDate:
+          _requireTimestamp(entry['issuedDate'], 'invoices.issuedDate'),
+      dueDate: _p6TimeOrNull(entry['dueDate'], 'invoices.dueDate'),
+      paidDate: _p6TimeOrNull(entry['paidDate'], 'invoices.paidDate'),
+      reference:
+          _p6Text(entry['reference'] ?? '', 'invoice reference',
+              maxLen: 200, allowEmpty: true),
+      notes: _p6Text(entry['notes'] ?? '', 'invoice notes',
+          maxLen: 4000, allowEmpty: true),
+      sourceQuoteSnapshotJson:
+          _p6TextOrNull(entry['sourceQuoteSnapshotJson'], 'invoice sourceQuoteSnapshotJson',
+              maxLen: 262144),
+      customerSnapshotJson:
+          _p6TextOrNull(entry['customerSnapshotJson'], 'invoice customerSnapshotJson',
+              maxLen: 262144),
+      workshopSnapshotJson:
+          _p6TextOrNull(entry['workshopSnapshotJson'], 'invoice workshopSnapshotJson',
+              maxLen: 262144),
+      createdAt: _requireTimestamp(entry['createdAt'], 'invoices.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'invoices.updatedAt'),
+    );
+  }
+
+  static BackupServiceLink _parseServiceLink(Map<String, Object?> entry) {
+    return BackupServiceLink(
+      id: _p6Id(entry['id'], 'service link'),
+      projectId:
+          _p6Text(entry['projectId'], 'service link projectId', maxLen: 64),
+      kind: _p6Text(entry['kind'] ?? 'other', 'service link kind',
+          maxLen: 30, allowEmpty: false),
+      label: _p6Text(entry['label'], 'service link label', maxLen: 120),
+      refId: _p6TextOrNull(entry['refId'], 'service link refId', maxLen: 64),
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'projectServiceLinks.createdAt'),
     );
   }
 
@@ -2117,11 +3065,51 @@ abstract final class BackupFormat {
       );
     }
 
+    // Phase 06 workshop profile — optional keys. A v1…v5 file has none:
+    // workshopPresent stays false and restore keeps the current profile.
+    final bool workshopPresent = entry.containsKey('workshopName');
+    String? text(String key, int maxLen) {
+      final Object? v = entry[key];
+      if (v == null) return null;
+      if (v is! String || v.length > maxLen) {
+        throw BackupFormatException(
+            BackupRejection.invalidSettings, 'settings.$key');
+      }
+      return v;
+    }
+
+    int? whole(String key, int min, int max) {
+      final Object? v = entry[key];
+      if (v == null) return null;
+      if (v is! int || v < min || v > max) {
+        throw BackupFormatException(
+            BackupRejection.invalidSettings, 'settings.$key');
+      }
+      return v;
+    }
+
     return BackupSettings(
       unitSystem: unitSystem,
       onboardingCompleted: completed,
       createdAt: _requireTimestamp(entry['createdAt'], 'settings.createdAt'),
       updatedAt: _requireTimestamp(entry['updatedAt'], 'settings.updatedAt'),
+      workshopPresent: workshopPresent,
+      workshopName: text('workshopName', 120),
+      workshopLogoPath: text('workshopLogoPath', 1000),
+      workshopAddress: text('workshopAddress', 600),
+      workshopPhone: text('workshopPhone', 60),
+      workshopEmail: text('workshopEmail', 200),
+      workshopTaxId: text('workshopTaxId', 100),
+      defaultCurrency: text('defaultCurrency', 8),
+      quotationTerms: text('quotationTerms', 8000),
+      quoteValidityDays: whole('quoteValidityDays', 0, 3650),
+      paymentInstructions: text('paymentInstructions', 4000),
+      docQuotePrefix: text('docQuotePrefix', 20),
+      docInvoicePrefix: text('docInvoicePrefix', 20),
+      docReceiptPrefix: text('docReceiptPrefix', 20),
+      docQuoteSeq: whole('docQuoteSeq', 0, 1000000000),
+      docInvoiceSeq: whole('docInvoiceSeq', 0, 1000000000),
+      docReceiptSeq: whole('docReceiptSeq', 0, 1000000000),
     );
   }
 

@@ -71,6 +71,14 @@ class CutHomeScreen extends ConsumerWidget {
                         ),
                         _tile(
                           context,
+                          icon: Icons.warehouse_outlined,
+                          title: 'Full inventory',
+                          subtitle:
+                              'Categories, thresholds, supplier, bin, ledger',
+                          onTap: () => context.push(AppRoutes.inventory),
+                        ),
+                        _tile(
+                          context,
                           icon: Icons.compare_arrows,
                           title: 'Compare plans',
                           subtitle: 'Run two strategies and choose',

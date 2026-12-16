@@ -243,7 +243,9 @@ void main() {
     test('a newer format version is refused, not guessed at', () {
       // This build writes v3 and accepts v1/v2; v4 from the future is
       // refused rather than half-read.
-      final Map<String, Object?> doc = _doc()..['formatVersion'] = 5;
+      // This build writes v6 and accepts v1…v5; v7 from the future is
+      // refused rather than half-read.
+      final Map<String, Object?> doc = _doc()..['formatVersion'] = 7;
       expect(
         () => BackupFormat.parse(_bytes(doc)),
         rejects(BackupRejection.unsupportedFormatVersion),
