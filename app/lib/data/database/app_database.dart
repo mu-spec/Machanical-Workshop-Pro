@@ -14,6 +14,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../features/projects/domain/project_name.dart' show ProjectDateBands;
 import '../../features/settings/domain/unit_system.dart' show UnitSystem;
+import '../../features/cutting/domain/cut_types.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -32,6 +33,10 @@ part 'app_database.g.dart';
     CustomFormulas,
     MaterialLinks,
     FabricationDesigns,
+    StockItems,
+    StockMovements,
+    CutJobs,
+    CutPlans,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -46,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,6 +127,16 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(fabricationDesigns);
             await m.createIndex(idxFabricationDesignsProject);
             await m.createIndex(idxFabricationDesignsFamily);
+          }
+          if (from < 6) {
+            // 5 -> 6 adds the Phase 05 cutting tables (stock_items,
+            // stock_movements, cut_jobs, cut_plans). Purely additive:
+            // four `CREATE TABLE IF NOT EXISTS`; nothing existing is
+            // recreated, copied or altered, and no row is seeded.
+            await m.createTable(stockItems);
+            await m.createTable(stockMovements);
+            await m.createTable(cutJobs);
+            await m.createTable(cutPlans);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -822,6 +837,10 @@ class AppDatabase extends _$AppDatabase {
     List<CustomFormulasCompanion>? formulaRows,
     List<MaterialLinksCompanion>? materialLinkRows,
     List<FabricationDesignsCompanion>? fabricationDesignRows,
+    List<CutJobsCompanion>? cutJobRows,
+    List<CutPlansCompanion>? cutPlanRows,
+    List<StockItemsCompanion>? stockItemRows,
+    List<StockMovementsCompanion>? stockMovementRows,
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -885,6 +904,36 @@ class AppDatabase extends _$AppDatabase {
         await delete(fabricationDesigns).go();
         for (final FabricationDesignsCompanion r in fabricationDesignRows) {
           await into(fabricationDesigns).insert(r);
+        }
+      }
+
+      // Phase 05: null means the backup predates the cutting sections and
+      // the user's current jobs, plans and stock stay untouched; a newer
+      // backup passes real lists (possibly empty) and each table replaces
+      // wholesale. Stock movements ride along so operation ids keep their
+      // no-double-deduct guarantee across restore.
+      if (cutJobRows != null) {
+        await delete(cutJobs).go();
+        for (final CutJobsCompanion r in cutJobRows) {
+          await into(cutJobs).insert(r);
+        }
+      }
+      if (cutPlanRows != null) {
+        await delete(cutPlans).go();
+        for (final CutPlansCompanion r in cutPlanRows) {
+          await into(cutPlans).insert(r);
+        }
+      }
+      if (stockItemRows != null) {
+        await delete(stockItems).go();
+        for (final StockItemsCompanion r in stockItemRows) {
+          await into(stockItems).insert(r);
+        }
+      }
+      if (stockMovementRows != null) {
+        await delete(stockMovements).go();
+        for (final StockMovementsCompanion r in stockMovementRows) {
+          await into(stockMovements).insert(r);
         }
       }
 
@@ -1115,6 +1164,69 @@ class AppDatabase extends _$AppDatabase {
     return (select(fabricationDesigns)
           ..orderBy([
             ($FabricationDesignsTable t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  // ── Cutting (Phase 05) ───────────────────────────────────────────────
+
+  Future<int> insertCutJob(CutJobsCompanion row) => into(cutJobs).insert(row);
+
+  Future<void> updateCutJob(String id, CutJobsCompanion row) =>
+      (update(cutJobs)..where((CutJobs t) => t.id.equals(id))).write(row);
+
+  Future<int> insertCutPlan(CutPlansCompanion row) =>
+      into(cutPlans).insert(row);
+
+  Future<void> updateCutPlan(String id, CutPlansCompanion row) =>
+      (update(cutPlans)..where((CutPlans t) => t.id.equals(id))).write(row);
+
+  Future<int> insertStockItem(StockItemsCompanion row) =>
+      into(stockItems).insert(row);
+
+  Future<void> updateStockItem(String id, StockItemsCompanion row) =>
+      (update(stockItems)..where((StockItems t) => t.id.equals(id))).write(row);
+
+  Future<int> insertStockMovement(StockMovementsCompanion row) =>
+      into(stockMovements).insert(row);
+
+  Future<void> deleteCutJobCascade(String id) async {
+    await (delete(cutPlans)..where((CutPlans t) => t.cutJobId.equals(id))).go();
+    await (delete(cutJobs)..where((CutJobs t) => t.id.equals(id))).go();
+  }
+
+  Future<List<CutJobRow>> readAllCutJobsForBackup() {
+    return (select(cutJobs)
+          ..orderBy([
+            (CutJobs t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<CutPlanRow>> readAllCutPlansForBackup() {
+    return (select(cutPlans)
+          ..orderBy([
+            (CutPlans t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<StockItemRow>> readAllStockItemsForBackup() {
+    return (select(stockItems)
+          ..orderBy([
+            (StockItems t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<StockMovementRow>> readAllStockMovementsForBackup() {
+    return (select(stockMovements)
+          ..orderBy([
+            (StockMovements t) =>
                 OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();

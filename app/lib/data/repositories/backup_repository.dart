@@ -57,6 +57,11 @@ class BackupSummary {
     this.phase03SectionPresent = true,
     this.fabricationDesignCount = 0,
     this.phase04SectionPresent = true,
+    this.cutJobCount = 0,
+    this.cutPlanCount = 0,
+    this.stockItemCount = 0,
+    this.stockMovementCount = 0,
+    this.phase05SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -89,6 +94,16 @@ class BackupSummary {
   /// False for a v1/v2/v3 file — restoring it leaves the current
   /// fabrication designs untouched.
   final bool phase04SectionPresent;
+
+  /// Phase 05 sections (0 for v1…v4 files).
+  final int cutJobCount;
+  final int cutPlanCount;
+  final int stockItemCount;
+  final int stockMovementCount;
+
+  /// False for a v1…v4 file — restoring it leaves the current cutting
+  /// jobs, plans and stock untouched.
+  final bool phase05SectionPresent;
 }
 
 /// A rejected operation.
@@ -158,6 +173,11 @@ class RestoreOutcome {
     this.phase03SectionPresent = true,
     this.restoredFabricationDesigns = 0,
     this.phase04SectionPresent = true,
+    this.restoredCutJobs = 0,
+    this.restoredCutPlans = 0,
+    this.restoredStockItems = 0,
+    this.restoredStockMovements = 0,
+    this.phase05SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -186,6 +206,15 @@ class RestoreOutcome {
   /// were preserved untouched.
   final int restoredFabricationDesigns;
   final bool phase04SectionPresent;
+
+  /// Phase 05 sections written from the file. 0 with
+  /// [phase05SectionPresent] false means a v1…v4 file: the user's current
+  /// cutting jobs, plans and stock were preserved untouched.
+  final int restoredCutJobs;
+  final int restoredCutPlans;
+  final int restoredStockItems;
+  final int restoredStockMovements;
+  final bool phase05SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -247,6 +276,10 @@ class BackupRepository {
     final List<CustomFormulaRow> formulas;
     final List<MaterialLinkRow> materialLinks;
     final List<FabricationDesignRow> fabricationDesigns;
+    final List<CutJobRow> cutJobs;
+    final List<CutPlanRow> cutPlans;
+    final List<StockItemRow> stockItems;
+    final List<StockMovementRow> stockMovements;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
@@ -257,6 +290,10 @@ class BackupRepository {
       formulas = await _db.readAllCustomFormulasForBackup();
       materialLinks = await _db.readAllMaterialLinksForBackup();
       fabricationDesigns = await _db.readAllFabricationDesignsForBackup();
+      cutJobs = await _db.readAllCutJobsForBackup();
+      cutPlans = await _db.readAllCutPlansForBackup();
+      stockItems = await _db.readAllStockItemsForBackup();
+      stockMovements = await _db.readAllStockMovementsForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -378,6 +415,69 @@ class BackupRepository {
             updatedAt: d.updatedAt,
           ),
       ],
+      cutJobs: <BackupCutJob>[
+        for (final CutJobRow j in cutJobs)
+          BackupCutJob(
+            id: j.id,
+            name: j.name,
+            mode: j.mode,
+            units: j.units,
+            constraintsJson: j.constraintsJson,
+            piecesJson: j.piecesJson,
+            stockSpecsJson: j.stockSpecsJson,
+            projectId: j.projectId,
+            createdAt: j.createdAt,
+            updatedAt: j.updatedAt,
+          ),
+      ],
+      cutPlans: <BackupCutPlan>[
+        for (final CutPlanRow pl in cutPlans)
+          BackupCutPlan(
+            id: pl.id,
+            cutJobId: pl.cutJobId,
+            revision: pl.revision,
+            name: pl.name,
+            strategy: pl.strategy,
+            payloadJson: pl.payloadJson,
+            status: pl.status,
+            stockTouched: pl.stockTouched,
+            createdAt: pl.createdAt,
+            updatedAt: pl.updatedAt,
+          ),
+      ],
+      stockItems: <BackupStockItem>[
+        for (final StockItemRow si in stockItems)
+          BackupStockItem(
+            id: si.id,
+            name: si.name,
+            kind: si.kind,
+            materialId: si.materialId,
+            widthM: si.widthM,
+            heightM: si.heightM,
+            lengthM: si.lengthM,
+            quantity: si.quantity,
+            reserved: si.reserved,
+            unitCost: si.unitCost,
+            currency: si.currency,
+            isOffcut: si.isOffcut,
+            sourceStockItemId: si.sourceStockItemId,
+            sourceCutJobId: si.sourceCutJobId,
+            projectId: si.projectId,
+            createdAt: si.createdAt,
+          ),
+      ],
+      stockMovements: <BackupStockMovement>[
+        for (final StockMovementRow mv in stockMovements)
+          BackupStockMovement(
+            id: mv.id,
+            stockItemId: mv.stockItemId,
+            kind: mv.kind,
+            deltaQty: mv.deltaQty,
+            cutJobId: mv.cutJobId,
+            note: mv.note,
+            createdAt: mv.createdAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -404,6 +504,11 @@ class BackupRepository {
         phase03SectionPresent: true,
         fabricationDesignCount: fabricationDesigns.length,
         phase04SectionPresent: true,
+        cutJobCount: cutJobs.length,
+        cutPlanCount: cutPlans.length,
+        stockItemCount: stockItems.length,
+        stockMovementCount: stockMovements.length,
+        phase05SectionPresent: true,
       ),
     );
   }
@@ -480,6 +585,11 @@ class BackupRepository {
       phase03SectionPresent: parsed.calculationHistory != null,
       fabricationDesignCount: parsed.fabricationDesignCount,
       phase04SectionPresent: parsed.fabricationDesigns != null,
+      cutJobCount: parsed.cutJobCount,
+      cutPlanCount: parsed.cutPlanCount,
+      stockItemCount: parsed.stockItemCount,
+      stockMovementCount: parsed.stockMovementCount,
+      phase05SectionPresent: parsed.cutJobs != null,
     );
   }
 
@@ -779,6 +889,82 @@ class BackupRepository {
                   ),
               ];
 
+    final List<CutJobsCompanion>? cutJobRows = backup.cutJobs == null
+        ? null
+        : <CutJobsCompanion>[
+            for (final BackupCutJob j in backup.cutJobs!)
+              CutJobsCompanion(
+                id: Value<String>(j.id),
+                name: Value<String>(j.name),
+                mode: Value<String>(j.mode),
+                units: Value<String>(j.units),
+                constraintsJson: Value<String>(j.constraintsJson),
+                piecesJson: Value<String>(j.piecesJson),
+                stockSpecsJson: Value<String>(j.stockSpecsJson),
+                projectId: Value<String?>(j.projectId),
+                createdAt: Value<DateTime>(j.createdAt),
+                updatedAt: Value<DateTime>(j.updatedAt),
+              ),
+          ];
+
+    final List<CutPlansCompanion>? cutPlanRows = backup.cutPlans == null
+        ? null
+        : <CutPlansCompanion>[
+            for (final BackupCutPlan pl in backup.cutPlans!)
+              CutPlansCompanion(
+                id: Value<String>(pl.id),
+                cutJobId: Value<String>(pl.cutJobId),
+                revision: Value<int>(pl.revision),
+                name: Value<String>(pl.name),
+                strategy: Value<String>(pl.strategy),
+                payloadJson: Value<String>(pl.payloadJson),
+                status: Value<String>(pl.status),
+                stockTouched: Value<bool>(pl.stockTouched),
+                createdAt: Value<DateTime>(pl.createdAt),
+                updatedAt: Value<DateTime>(pl.updatedAt),
+              ),
+          ];
+
+    final List<StockItemsCompanion>? stockItemRows = backup.stockItems == null
+        ? null
+        : <StockItemsCompanion>[
+            for (final BackupStockItem si in backup.stockItems!)
+              StockItemsCompanion(
+                id: Value<String>(si.id),
+                name: Value<String>(si.name),
+                kind: Value<String>(si.kind),
+                materialId: Value<String>(si.materialId),
+                widthM: Value<double>(si.widthM),
+                heightM: Value<double>(si.heightM),
+                lengthM: Value<double>(si.lengthM),
+                quantity: Value<int>(si.quantity),
+                reserved: Value<int>(si.reserved),
+                unitCost: Value<double?>(si.unitCost),
+                currency: Value<String>(si.currency),
+                isOffcut: Value<bool>(si.isOffcut),
+                sourceStockItemId: Value<String?>(si.sourceStockItemId),
+                sourceCutJobId: Value<String?>(si.sourceCutJobId),
+                projectId: Value<String?>(si.projectId),
+                createdAt: Value<DateTime>(si.createdAt),
+              ),
+          ];
+
+    final List<StockMovementsCompanion>? stockMovementRows =
+        backup.stockMovements == null
+            ? null
+            : <StockMovementsCompanion>[
+                for (final BackupStockMovement mv in backup.stockMovements!)
+                  StockMovementsCompanion(
+                    id: Value<String>(mv.id),
+                    stockItemId: Value<String>(mv.stockItemId),
+                    kind: Value<String>(mv.kind),
+                    deltaQty: Value<int>(mv.deltaQty),
+                    cutJobId: Value<String?>(mv.cutJobId),
+                    note: Value<String>(mv.note),
+                    createdAt: Value<DateTime>(mv.createdAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
@@ -790,6 +976,10 @@ class BackupRepository {
         formulaRows: formulaRows,
         materialLinkRows: materialLinkRows,
         fabricationDesignRows: fabricationDesignRows,
+        cutJobRows: cutJobRows,
+        cutPlanRows: cutPlanRows,
+        stockItemRows: stockItemRows,
+        stockMovementRows: stockMovementRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -819,6 +1009,11 @@ class BackupRepository {
       phase03SectionPresent: backup.calculationHistory != null,
       restoredFabricationDesigns: backup.fabricationDesigns?.length ?? 0,
       phase04SectionPresent: backup.fabricationDesigns != null,
+      restoredCutJobs: backup.cutJobs?.length ?? 0,
+      restoredCutPlans: backup.cutPlans?.length ?? 0,
+      restoredStockItems: backup.stockItems?.length ?? 0,
+      restoredStockMovements: backup.stockMovements?.length ?? 0,
+      phase05SectionPresent: backup.cutJobs != null,
     );
   }
 }

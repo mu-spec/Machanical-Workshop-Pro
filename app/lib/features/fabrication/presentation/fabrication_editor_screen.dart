@@ -9,11 +9,15 @@
 library;
 
 // ignore: deprecated_member_use
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../data/repositories/fabrication_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -36,17 +40,145 @@ class FabricationEditorScreen extends ConsumerStatefulWidget {
 
 class _FabricationEditorScreenState
     extends ConsumerState<FabricationEditorScreen> {
+  bool _queryDesignHandled = false;
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final state = ref.read(fabricationEditorProvider);
+      final FabricationEditorController c =
+          ref.read(fabricationEditorProvider.notifier);
       if (state.familyId != widget.familyId) {
-        ref
-            .read(fabricationEditorProvider.notifier)
-            .selectFamily(widget.familyId);
+        c.selectFamily(widget.familyId);
+      }
+      // Reopen: `?design=<id>` restores the stored inputs + stored
+      // pattern verbatim (historical geometry, never regenerated).
+      final String? designId =
+          GoRouter.of(context).state.queryParameters['design'];
+      if (!_queryDesignHandled && designId != null && designId.isNotEmpty) {
+        _queryDesignHandled = true;
+        _reopen(designId);
+      } else if (designId == null || designId.isEmpty) {
+        _queryDesignHandled = true;
       }
     });
+  }
+
+  Future<void> _reopen(String designId) async {
+    final SavedFabricationDesign? d =
+        await ref.read(fabricationRepositoryProvider).byId(designId);
+    if (d == null || !mounted) return;
+    ref.read(fabricationEditorProvider.notifier).loadDesign(
+          designId: d.id,
+          revision: d.revision,
+          inputsJson: d.inputsJson,
+          patternJson: d.patternJson,
+        );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Opened "${d.name}" — revision ${d.revision}.')));
+    }
+  }
+
+  Future<void> _saveDesign(
+      FabricationEditorController c, FabricationEditorState s) async {
+    final PatternDesign? design = s.design;
+    if (design == null) return;
+    final TextEditingController nameCtl = TextEditingController(
+      text: c.loadedDesignId == null
+          ? '${specTitle(s.familyId)} pattern'
+          : '${specTitle(s.familyId)} pattern',
+    );
+    final String? name = await showDialog<String>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('Save design'),
+        content: TextField(
+          controller: nameCtl,
+          maxLength: 80,
+          decoration: const InputDecoration(labelText: 'Design name'),
+        ),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(nameCtl.text.trim()),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final FabricationRepository repo =
+          ref.read(fabricationRepositoryProvider);
+      final String inputsJson = jsonEncode(<String, Object?>{
+        'rawText': s.rawText,
+        'thicknessText': s.thicknessText,
+        'quantityText': s.quantityText,
+        'unitSystem': s.unitSystem,
+        'allowances': s.allowances.toJson(),
+        'materialId': s.materialId,
+        'userDensity': s.userDensity,
+        'seamFieldText': s.seamFieldText,
+      });
+      final String patternJson = jsonEncode(design.toJson());
+      final double thicknessM =
+          (double.tryParse(s.thicknessText.trim()) ?? 0) / 1000.0;
+      final int quantity =
+          int.tryParse(s.quantityText.trim()) ?? 1;
+      final SavedFabricationDesign? existing = c.loadedDesignId == null
+          ? null
+          : await repo.byId(c.loadedDesignId!);
+      final bool isUpdate = existing != null;
+      final DateTime now = DateTime.now();
+      final SavedFabricationDesign row = SavedFabricationDesign(
+        id: existing?.id ?? _newDesignId(),
+        projectId: existing?.projectId,
+        name: name,
+        familyId: s.familyId,
+        engineId: s.familyId,
+        engineVersion: 1,
+        revision: (existing?.revision ?? 0) + 1,
+        status: design.validation.status.name,
+        quantity: quantity,
+        thicknessM: thicknessM,
+        inputsJson: inputsJson,
+        patternJson: patternJson,
+        fingerprint: design.inputFingerprint,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      );
+      await repo.save(row);
+      c.loadedDesignId = row.id;
+      c.loadedRevision = row.revision;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(isUpdate
+                ? 'Saved revision ${row.revision}.'
+                : 'Design saved.')));
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Save failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _newDesignId() {
+    final DateTime now = DateTime.now();
+    return 'd-${now.microsecondsSinceEpoch}-${now.millisecondsSinceEpoch % 9973}';
+  }
+
+  String specTitle(String familyId) {
+    final FamilySpec? sp = familySpecById(familyId);
+    return sp?.title ?? 'Pattern';
   }
 
   void _back() {
@@ -108,6 +240,15 @@ class _FabricationEditorScreenState
             tooltip: 'Allowances',
             onPressed: () => _openAllowances(c, s),
             icon: const Icon(Icons.tune_rounded),
+            color: AppColors.navy900,
+          ),
+          IconButton(
+            key: const Key('save-design'),
+            tooltip: 'Save design',
+            onPressed: _busy || s.design == null
+                ? null
+                : () => _saveDesign(c, s),
+            icon: const Icon(Icons.save_outlined),
             color: AppColors.navy900,
           ),
         ],

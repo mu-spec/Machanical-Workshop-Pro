@@ -202,9 +202,12 @@ class ToolModule {
         'Kerf, end trim and reusable offcuts',
         'Feasible plans, with unplaced parts reported',
       ],
-      availability: 'The solver needs deterministic tests for infeasible, '
-          'repeated and mixed-unit cases before it may report a plan. Until '
-          'then no layout is proposed and no waste figure is quoted.',
+      availability: 'Ships with a deterministic 1D/2D solver: every plan '
+          'passes an independent feasibility check before it is shown, '
+          'incomplete layouts list their unplaced pieces, and no '
+          'optimality claim is made — results are bounded heuristic '
+          'layouts with material-conservation checks. Stock is only ever '
+          'deducted by explicit accepted actions, never by the optimizer.',
     ),
     ToolModule(
       id: 'materials',

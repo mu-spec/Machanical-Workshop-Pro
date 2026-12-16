@@ -93,6 +93,13 @@ abstract final class AppRoutes {
   static const String toolFabrication = '/tools/fabrication-studio';
 
   static const String toolCuttingOptimizer = '/tools/cutting-optimizer';
+  static const String toolCuttingSetup =
+      '/tools/cutting-optimizer/setup';
+  static const String toolCuttingRun = '/tools/cutting-optimizer/run';
+  static const String toolCuttingCompare =
+      '/tools/cutting-optimizer/compare';
+  static const String toolCuttingStock =
+      '/tools/cutting-optimizer/stock';
   static const String toolMaterials = '/tools/materials-library';
   static const String toolViewer3d = '/tools/3d-viewer';
 

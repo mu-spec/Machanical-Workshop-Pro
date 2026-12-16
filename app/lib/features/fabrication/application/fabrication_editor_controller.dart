@@ -95,6 +95,13 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   final List<EditorSnapshot> _undo = <EditorSnapshot>[];
   final List<EditorSnapshot> _redo = <EditorSnapshot>[];
 
+  /// The saved design this editor session is editing (null = unsaved
+  /// new design). Save bumps [loadedRevision] and keeps the id, so a
+  /// reopened design saves as a new revision of the SAME row instead of
+  /// silently forking.
+  String? loadedDesignId;
+  int loadedRevision = 0;
+
   @override
   FabricationEditorState build() {
     final String initial = kFamilySpecs.first.familyId;
@@ -106,7 +113,101 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     if (familyId == state.familyId) return;
     _undo.clear();
     _redo.clear();
+    loadedDesignId = null;
+    loadedRevision = 0;
     state = _stateFor(familyId);
+  }
+
+  /// Reopen a saved design: the STORED inputs and the STORED pattern are
+  /// restored verbatim — the historical geometry, revision and material
+  /// snapshot are never silently regenerated. Only staleness is
+  /// recomputed (stored fingerprint vs the live request), so editing
+  /// afterwards regenerates honestly from the restored fields.
+  void loadDesign({
+    required String designId,
+    required int revision,
+    required String inputsJson,
+    required String patternJson,
+  }) {
+    _undo.clear();
+    _redo.clear();
+    Object? decodedInputs;
+    try {
+      decodedInputs = jsonDecode(inputsJson);
+    } on Object {
+      decodedInputs = null;
+    }
+    final Map<String, Object?> inputs = decodedInputs is Map<String, Object?>
+        ? decodedInputs
+        : <String, Object?>{};
+    final Map<String, String> raw = <String, String>{};
+    final Object? rawText = inputs['rawText'];
+    if (rawText is Map) {
+      rawText.forEach((Object? k, Object? v) {
+        if (k is String && v is String) raw[k] = v;
+      });
+    }
+    PatternDesign? stored;
+    try {
+      final Object? decoded = jsonDecode(patternJson);
+      if (decoded is Map<String, Object?>) {
+        stored = PatternDesign.fromJson(decoded);
+      }
+    } on Object {
+      stored = null;
+    }
+    final AllowanceSet allowances = inputs['allowances'] is Map<String, Object?>
+        ? AllowanceSet.fromJson(inputs['allowances'] as Map<String, Object?>)
+        : const AllowanceSet();
+    final FabricationEditorState base = FabricationEditorState(
+      familyId: state.familyId,
+      rawText: raw.isNotEmpty
+          ? raw
+          : Map<String, String>.from(state.rawText),
+      thicknessText: (inputs['thicknessText'] as String?) ?? state.thicknessText,
+      quantityText: (inputs['quantityText'] as String?) ?? state.quantityText,
+      unitSystem: (inputs['unitSystem'] as String?) ?? state.unitSystem,
+      allowances: allowances,
+      materialId: (inputs['materialId'] as String?) ?? state.materialId,
+      userDensity: (inputs['userDensity'] as num?)?.toDouble(),
+      seamFieldText: (inputs['seamFieldText'] as String?) ?? '0',
+      outcome: stored == null
+          ? null
+          : GenerationOutcome(design: stored, issues: const <ValidationIssue>[]),
+      stale: false,
+      canUndo: false,
+      canRedo: false,
+    );
+    // Staleness: stored fingerprint vs the live request built from the
+    // restored fields (same comparison the export gate uses).
+    state = base;
+    final EngineRequest? req = _request();
+    final bool stale = req == null ||
+        stored == null ||
+        stored.inputFingerprint != inputFingerprint(req);
+    state = FabricationEditorState(
+      familyId: base.familyId,
+      rawText: base.rawText,
+      thicknessText: base.thicknessText,
+      quantityText: base.quantityText,
+      unitSystem: base.unitSystem,
+      allowances: base.allowances,
+      materialId: base.materialId,
+      userDensity: base.userDensity,
+      seamFieldText: base.seamFieldText,
+      outcome: base.outcome,
+      stale: stale,
+      canUndo: false,
+      canRedo: false,
+    );
+    loadedDesignId = designId;
+    loadedRevision = revision;
+  }
+
+  /// Forget the loaded design (after delete, or starting fresh).
+  void clearLoadedDesign() {
+    loadedDesignId = null;
+    loadedRevision = 0;
   }
 
   /// Edit one field's raw text — live geometry regenerates, but no undo

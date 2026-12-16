@@ -1,5 +1,6 @@
-/// Migration from schema 4 to schema 5 — the Phase 04 fabrication-designs
-/// table — against a real SQLite database.
+/// Migration from schema 4 through5 to schema 6 — the Phase 04
+/// fabrication-designs table and the Phase 05 cutting tables — against
+/// a real SQLite database.
 ///
 /// **Not executed in the authoring workspace** (analyze/test are owner-run).
 /// Same discipline as the schema-1 test: the version-4 fixture is written
@@ -10,7 +11,7 @@
 /// What must hold:
 ///   * every existing row (projects, settings, calculation history) comes
 ///     back byte for byte;
-///   * `user_version` becomes 5;
+///   * `user_version` becomes 6;
 ///   * `fabrication_designs` exists, accepts a real row, and reads it back;
 ///   * running the upgrade again is safe.
 library;
@@ -114,7 +115,7 @@ void main() {
     if (f.existsSync()) f.deleteSync();
   });
 
-  group('schema 4 -> schema 5', () {
+  group('schema 4 -> schema 6', () {
     test('upgrades the version and adds fabrication_designs', () async {
       _writeVersionFourFixture(path);
       final AppDatabase db = _openAt(path);
@@ -122,7 +123,7 @@ void main() {
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 5);
+      expect(version.single.read<int>('user_version'), 6);
 
       final List<QueryRow> tables = await db
           .customSelect(
@@ -210,7 +211,7 @@ void main() {
       addTearDown(again.close);
       final List<QueryRow> version =
           await again.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 5);
+      expect(version.single.read<int>('user_version'), 6);
       final List<QueryRow> projects = await again
           .customSelect('SELECT id FROM projects ORDER BY id')
           .get();

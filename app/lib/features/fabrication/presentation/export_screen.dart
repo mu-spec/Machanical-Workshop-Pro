@@ -9,11 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../application/export_service.dart';
 import '../application/fabrication_editor_controller.dart';
+import '../../cutting/application/cut_setup_controller.dart';
 import '../domain/pattern/pattern_dto.dart';
 import 'pattern_states.dart';
 
@@ -55,6 +57,60 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     }
   }
 
+  /// m45 → m48 handoff: the design's flat pattern becomes cut-job
+  /// pieces ONLY when every piece is a rectangular blank (area equals
+  /// its bounding box). Irregular blanks — and the square-to-round
+  /// refusal family, double-guarded — are refused with the reason
+  /// stated, never approximated into a rectangle.
+  void _optimizeCuts(PatternDesign design) {
+    if (design.familyId == 'squareRound') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Square-to-round patterns are refused by the engine — there '
+              'is no blank to optimize.')));
+      return;
+    }
+    final List<({String label, double wM, double hM, int qty})> blanks =
+        <({String label, double wM, double hM, int qty})>[];
+    for (final PatternPiece p in design.pieces) {
+      final double bw = p.bbox.maxX - p.bbox.minX;
+      final double bh = p.bbox.maxY - p.bbox.minY;
+      final bool rectangular = bw > 0 &&
+          bh > 0 &&
+          (p.grossAreaM2 - bw * bh).abs() < 1e-9;
+      if (!rectangular) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+            '"${p.label}" is not a rectangular blank — 2D cutting accepts '
+            'rectangular stock and parts only (irregular nesting is '
+            'Phase 08). Nothing was handed off.',
+          ),
+        ));
+        return;
+      }
+      blanks.add((
+        label: '${p.label} blank',
+        wM: bw,
+        hM: bh,
+        qty: design.quantity,
+      ));
+    }
+    if (blanks.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('This pattern has no pieces to optimize.')));
+      return;
+    }
+    ref.read(cutSetupProvider.notifier).presetBlankJob(
+          name: '${design.familyId} blanks',
+          blanks: blanks,
+        );
+    context.push(AppRoutes.toolCuttingSetup);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+            'Blank(s) handed to the cutting setup — enter stock, kerf and '
+            'constraints, then Optimize.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final FabricationEditorState s = ref.watch(fabricationEditorProvider);
@@ -87,6 +143,11 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
               title: 'Nothing exportable right now',
             )
           else ...<Widget>[
+            _OptimizeCutsCard(
+              design: design,
+              onHandoff: () => _optimizeCuts(design),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
@@ -162,6 +223,49 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                       ?.copyWith(color: AppColors.ink600),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// m45 handoff tile: rectangular blanks only, honest refusal otherwise.
+class _OptimizeCutsCard extends StatelessWidget {
+  const _OptimizeCutsCard({required this.design, required this.onHandoff});
+
+  final PatternDesign design;
+  final VoidCallback onHandoff;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('Optimize cuts', style: AppTypography.cardTitle),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Hand this pattern\'s rectangular blank(s) to the Cutting '
+            'Optimizer as piece rows. Stock, kerf and constraints are '
+            'entered there; nothing is deducted from inventory by this '
+            'action.',
+            style: AppTypography.fieldLabel,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FilledButton.icon(
+            onPressed: onHandoff,
+            icon: const Icon(Icons.content_cut, size: 18),
+            label: const Text('Optimize cuts'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.blue600,
             ),
           ),
         ],

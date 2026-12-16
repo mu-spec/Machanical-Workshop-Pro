@@ -58,6 +58,11 @@ import '../../features/tools/presentation/materials/material_detail_screen.dart'
 import '../../features/tools/presentation/materials/materials_library_screen.dart';
 import '../../features/tools/presentation/tool_module_screen.dart';
 import '../../features/tools/presentation/tools_screen.dart';
+import '../../features/cutting/presentation/compare_plans_screen.dart';
+import '../../features/cutting/presentation/cut_home_screen.dart';
+import '../../features/cutting/presentation/cut_results_router.dart';
+import '../../features/cutting/presentation/cut_setup_screen.dart';
+import '../../features/cutting/presentation/cut_stock_screen.dart';
 import '../../features/fabrication/presentation/bom_screen.dart';
 import '../../features/fabrication/presentation/export_screen.dart';
 import '../../features/fabrication/presentation/fabrication_editor_screen.dart';
@@ -257,6 +262,7 @@ GoRouter _buildRouter({
                       'calculators' => const CalculatorLibraryScreen(),
                       'materials' => const MaterialsLibraryScreen(),
                       'fabrication' => const FamilyGridScreen(),
+                      'cutting-optimizer' => const CutHomeScreen(),
                       _ => ToolModuleScreen(module: module),
                     },
               ),
@@ -324,6 +330,38 @@ GoRouter _buildRouter({
                   ),
                 ),
               ],
+            ),
+
+            // ── Phase 05: Cutting Optimizer ───────────────────────────
+            //
+            // m48 setup → m49/m50 results (one `run` route renders the
+            // layout for the session's mode) → m52 compare, m51 stock.
+            // Saved plans reopen from the home screen with their
+            // original stored result.
+
+            GoRoute(
+              path: 'cutting-optimizer/setup',
+              name: 'tool-cutting-setup',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const CutSetupScreen(),
+            ),
+            GoRoute(
+              path: 'cutting-optimizer/run',
+              name: 'tool-cutting-run',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const CutResultsRouterScreen(),
+            ),
+            GoRoute(
+              path: 'cutting-optimizer/compare',
+              name: 'tool-cutting-compare',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const ComparePlansScreen(),
+            ),
+            GoRoute(
+              path: 'cutting-optimizer/stock',
+              name: 'tool-cutting-stock',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const CutStockScreen(),
             ),
 
             // ── Phase 03: the calculator template and its siblings ─────

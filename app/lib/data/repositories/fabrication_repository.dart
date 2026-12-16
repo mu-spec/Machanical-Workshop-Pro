@@ -8,6 +8,8 @@ library;
 
 import 'package:drift/drift.dart';
 
+import '../../core/utils/id.dart';
+
 import '../database/app_database.dart';
 
 /// One saved design, as the feature layer sees it (plain data, no Drift).
@@ -62,6 +64,10 @@ abstract interface class FabricationRepository {
   Future<void> setProject(String id, String? projectId);
 
   Future<void> delete(String id);
+
+  /// Copy a design under a new id ("(copy)" suffix, same revision —
+  /// the copy is an independent record from this moment on).
+  Future<SavedFabricationDesign?> duplicate(String id);
 }
 
 class DriftFabricationRepository implements FabricationRepository {
@@ -160,6 +166,34 @@ class DriftFabricationRepository implements FabricationRepository {
   }
 
   @override
+  @override
+  Future<SavedFabricationDesign?> duplicate(String id) async {
+    final SavedFabricationDesign? d = await byId(id);
+    if (d == null) return null;
+    final DateTime now = DateTime.now();
+    String name = '${d.name} (copy)';
+    if (name.length > 80) name = name.substring(0, 80);
+    final SavedFabricationDesign copy = SavedFabricationDesign(
+      id: newUuidV4(),
+      projectId: d.projectId,
+      name: name,
+      familyId: d.familyId,
+      engineId: d.engineId,
+      engineVersion: d.engineVersion,
+      revision: d.revision,
+      status: d.status,
+      quantity: d.quantity,
+      thicknessM: d.thicknessM,
+      inputsJson: d.inputsJson,
+      patternJson: d.patternJson,
+      fingerprint: d.fingerprint,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await save(copy);
+    return copy;
+  }
+
   Future<void> delete(String id) async {
     await (_db.delete(_db.fabricationDesigns)
           ..where(($FabricationDesignsTable t) => t.id.equals(id)))

@@ -8,12 +8,15 @@ library;
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/repositories/fabrication_repository.dart';
 import '../domain/families/family_spec.dart';
 
 class FamilyGridScreen extends StatelessWidget {
@@ -72,6 +75,173 @@ class FamilyGridScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             for (final FamilySpec spec in kFamilySpecs)
               _FamilyCard(spec: spec),
+            const SizedBox(height: AppSpacing.lg),
+            const _SavedDesignsSection(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Saved designs (Phase 04 wiring): list, reopen, duplicate, rename,
+/// delete — every operation goes through the fabrication repository,
+/// so the database and backup layers stay the single source of truth.
+class _SavedDesignsSection extends ConsumerWidget {
+  const _SavedDesignsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stream =
+        ref.watch(fabricationRepositoryProvider).watchList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Saved designs',
+          style: AppTypography.pageTitle?.copyWith(color: AppColors.navy900),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        StreamBuilder<List<SavedFabricationDesign>>(
+          stream: stream,
+          builder: (BuildContext context,
+              AsyncSnapshot<List<SavedFabricationDesign>> snap) {
+            if (snap.hasError) {
+              return Text('Could not read saved designs: ${snap.error}',
+                  style: AppTypography.projectMeta);
+            }
+            final List<SavedFabricationDesign> list =
+                snap.data ?? <SavedFabricationDesign>[];
+            if (list.isEmpty) {
+              return Text(
+                'No saved designs yet — open a family, generate a pattern '
+                'and press Save.',
+                style: AppTypography.projectMeta,
+              );
+            }
+            return Column(
+              children: <Widget>[
+                for (final SavedFabricationDesign d in list)
+                  _DesignRow(design: d),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _DesignRow extends ConsumerWidget {
+  const _DesignRow({required this.design});
+
+  final SavedFabricationDesign design;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      color: AppColors.white,
+      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: ListTile(
+        dense: true,
+        leading: Icon(
+          design.status == 'valid'
+              ? Icons.check_circle_outline
+              : Icons.error_outline,
+          size: 18,
+          color: design.status == 'valid'
+              ? AppColors.statusSuccessFg
+              : AppColors.statusWarningFg,
+        ),
+        title: Text(design.name, style: AppTypography.cardTitleCompact),
+        subtitle: Text(
+          '${design.familyId} · rev ${design.revision} · ${design.status} · '
+          'qty ${design.quantity}',
+          style: AppTypography.projectMeta,
+        ),
+        trailing: PopupMenuButton<String>(
+          onSelected: (String v) async {
+            final FabricationRepository repo =
+                ref.read(fabricationRepositoryProvider);
+            switch (v) {
+              case 'open':
+                context.push(
+                    '${AppRoutes.toolFabrication}/f/${design.familyId}?design=${design.id}');
+              case 'duplicate':
+                final SavedFabricationDesign? copy =
+                    await repo.duplicate(design.id);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(copy == null
+                          ? 'Duplicate failed.'
+                          : 'Duplicated as "${copy.name}".')));
+                }
+              case 'rename':
+                final TextEditingController ctl =
+                    TextEditingController(text: design.name);
+                final String? name = await showDialog<String>(
+                  context: context,
+                  builder: (BuildContext ctx) => AlertDialog(
+                    title: const Text('Rename design'),
+                    content: TextField(
+                      controller: ctl,
+                      maxLength: 80,
+                      decoration:
+                          const InputDecoration(labelText: 'Design name'),
+                    ),
+                    actions: <Widget>[
+                      TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Cancel')),
+                      FilledButton(
+                          onPressed: () =>
+                              Navigator.of(ctx).pop(ctl.text.trim()),
+                          child: const Text('Rename')),
+                    ],
+                  ),
+                );
+                if (name != null && name.isNotEmpty) {
+                  await repo.rename(design.id, name);
+                }
+              case 'delete':
+                final bool? ok = await showDialog<bool>(
+                  context: context,
+                  builder: (BuildContext ctx) => AlertDialog(
+                    title: Text('Delete "${design.name}"?'),
+                    content: const Text(
+                        'The design row is removed. This cannot be undone '
+                        'from here (backups still hold prior versions).'),
+                    actions: <Widget>[
+                      TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(false),
+                          child: const Text('Cancel')),
+                      FilledButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.danger),
+                        child: const Text('Delete'),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok == true) {
+                  await repo.delete(design.id);
+                }
+            }
+          },
+          itemBuilder: (BuildContext context) =>
+              const <PopupMenuEntry<String>>[
+            PopupMenuItem<String>(
+                value: 'open', child: Text('Open in editor')),
+            PopupMenuItem<String>(value: 'duplicate', child: Text('Duplicate')),
+            PopupMenuItem<String>(value: 'rename', child: Text('Rename')),
+            PopupMenuItem<String>(
+                value: 'delete',
+                child: Text('Delete', style: TextStyle(color: AppColors.danger))),
           ],
         ),
       ),

@@ -78,3 +78,92 @@ scope depends on them.
    `pattern-dto-handoff.md`. Phase 05 must not re-enter dimensions or
    apply kerf a second time; "Optimize cuts" stays disabled with the
    Phase 05 notice until that phase exists.
+
+---
+
+## Phase 05 addendum — Cutting Optimizer (2026-12-12)
+
+Phase 05 delivered the Cutting Optimizer (m48–m52, mcut-pieces,
+minfeasible) and closed the Phase 04 data-layer-only gap. This section
+supersedes limitation 9 above ("Optimize cuts stays disabled"): the
+handoff is live and gated as described below.
+
+### Per-user-facing-operation wiring (every operation has real UI)
+
+| Operation | Where it is wired |
+|---|---|
+| Cut job setup (m48) | `/tools/cutting-optimizer/setup` — mode, stock rows, kerf/trim/min-offcut, grain/rotation toggles, validation before Optimize |
+| Piece rows (mcut-pieces) | Editable rows with stable ids inside setup; CSV import with documented template, line-numbered row errors and a preview that must be applied explicitly |
+| 1D results (m49) | `/tools/cutting-optimizer/run` when mode=cut1d — stat bars from solver metrics, bar painter from placements, unplaced list, Save/Export/Accept |
+| 2D results (m50) | Same route when mode=cut2d — approved composition (Used/Waste/Offcut cards, real-proportion layout panel, piece list, Export PDF + Save Plan), zoom/pan/fit |
+| Compare (m52) | `/tools/cutting-optimizer/compare` — two strategies run off-thread, side-by-side Used/Waste/Unplaced/Offcuts, Choose plan installs the winner; infeasible candidates list missing pieces + constraints |
+| Stock & offcuts (m51) | `/tools/cutting-optimizer/stock` — sheets/bars/offcuts with available vs reserved, explicit Reserve/Release/Consume/Reverse actions, movement log with operation ids |
+| minfeasible | Inline refusal state in the results route — every requested piece listed + Edit setup; never claims pieces fit |
+| Reopen saved plan | Cut home saved-jobs chips + project detail cut-plan rows → original payload restored and re-validated, never recomputed |
+| Fabrication designs list/reopen/duplicate/rename/delete | Fabrication Studio "Saved designs" section (m40) through `FabricationRepository` (now has UI callers); reopen via `?design=` query on m41 |
+| Editor Save | m41 Save action — inputs + stored pattern JSON + fingerprint; reopening a design bumps revision on the SAME id; historical geometry restored verbatim, staleness recomputed from fingerprints |
+| m45 "Optimize cuts" | Export screen handoff — rectangular-blank test (gross area == bbox area per piece); irregular shapes and the square-to-round family are refused with the reason; accepted blanks preset the cut setup (nothing deducted) |
+| Project detail cut plans | "Work" card: design count, per-job plan rows (tap = reopen original), em dashes when absent; quotes/estimates still honestly unavailable |
+| Project/BOM handoff (Phase 06) | `CutJobs.projectId` column + `?project=` query on setup + `watchJobsForProject` — jobs stamp the project at save time |
+
+### Phase 05 status and limitations
+
+1. **Solver honesty.** Deterministic bounded heuristics only: 1D
+   ffd/bfd/nf, 2D guillotine-BSSF/BAF corner-split allocator. Every
+   layout is guillotine-feasible by construction; disabling the
+   guillotine constraint relaxes validation only. No global-optimality
+   claim anywhere in code or UI. Work caps (20 000 expanded pieces,
+   4 000 opened stocks, 60 s isolate watchdog, stop-checks every 256
+   units) bound every run; exceeding them is a refusal, not a guess.
+2. **Independent validation.** `plan_validator.dart` shares no code
+   with the solvers: containment, pairwise kerf separation, trim bands,
+   rotation/grain rules, quantity conservation, guillotine sequence
+   simulation, material conservation and metric denominators. Plans
+   that fail are never shown as results.
+3. **Off-main-thread execution.** One isolate per run with progress
+   messages, cooperative cancel and run-id stale guards — a slow run
+   can never overwrite a newer result; setup edits mark the shown
+   result stale and block save/export-as-current.
+4. **Stock discipline.** Optimization NEVER deducts stock: solving,
+   comparing and even saving touch no stock row. Only accept (one
+   transaction, deterministic `accept:<plan>:<spec>:<ordinal>` op ids,
+   insert-first probe) consumes; reverse compensates with `reverse:`
+   op ids; retries report `alreadyApplied`. Offcut rows exist only
+   from inside the acceptance transaction (`offcut:<planId>:<n>` ids,
+   deleted by reversal) — never from a candidate plan. Untouched
+   stock never enters utilization/waste ratios; offcuts are inventory,
+   never also waste.
+5. **Conservation.** 1D: `bar = parts + kerf·k + 2·trim + (offcut|sliver)`
+   per bar. 2D: `sheet = trim + Σ blocks + Σ remainders` with kerf
+   bands consumed inside each part block (slivers narrower than kerf
+   are absorbed, never left as strips). Both checked per plan with
+   tolerance 1e-6; the reported `conservationError` is shown in the
+   assumptions card.
+6. **Units.** mm/in handled locally at parse time like Phase 04;
+   solver internals are metres. The1D offcut credit is the remaining
+   USABLE length — the trailing trim band is not credited (conservative).
+7. **Database.** Schema 5 → 6, additive only: `stock_items`,
+   `stock_movements`, `cut_jobs`, `cut_plans` (all four in the
+   `@DriftDatabase` annotation). `app_database.g.dart` is stale by
+   design — the owner runs `build_runner` once, then analyze/test.
+8. **Backup v5.** Format 4 → 5 (schema 6): four new sections + counts,
+   v1…v4 still parse with cutting sections null (keep-current),
+   dangling links (plan→job, movement→stock/job, job/project→project),
+   duplicate ids and lying manifests refused with new
+   `invalidCutRecord`/`duplicateCutId` codes; v4 files carrying Phase
+   05 sections are refused as hand-assembled.
+9. **CSV.** Hand-rolled (no csv package): documented template with
+   exact headers, unit declaration per file, ≤256 KB / ≤2000 rows,
+   line-numbered errors, explicit preview→apply. Export CSV carries
+   placements, offcuts, unplaced, metrics and the material list.
+10. **Exports.** PDF built from the same coordinates the screen paints
+    (ASCII-safe strings, single Letter page: stats, real-proportion
+    layout, cut sequence, piece/unplaced lists, assumptions);
+    CSV via `FilePicker.saveFile` — both reuse the Phase 04 file-picker
+    path. Incomplete or stale plans cannot be exported.
+11. **Layout images.** The m50 panel is a CustomPaint over solver
+    geometry — never a decorative asset. Zoom/pan/fit are real
+    transforms on that painter.
+12. **Never-run status.** No analyze/test/build/Gradle/emulator/CI was
+    executed. All tests in this phase are written, not run. No
+    compilation, print or CAD verification is claimed.

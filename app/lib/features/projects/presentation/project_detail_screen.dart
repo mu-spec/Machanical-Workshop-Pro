@@ -30,6 +30,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../home/domain/project.dart';
+import '../../cutting/application/cut_session.dart';
+import '../../cutting/application/plan_service.dart';
 import '../../identify/application/saved_parts.dart';
 import '../../../data/database/app_database.dart';
 import '../application/project_actions.dart';
@@ -119,7 +121,7 @@ class _Details extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _ProjectPartsSection(projectId: project.id),
           const SizedBox(height: AppSpacing.md),
-          _UnavailableCard(),
+          _ProjectWorkCard(projectId: project.id),
           const SizedBox(height: AppSpacing.lg),
           FilledButton(
             onPressed: () => context.pushNamed(
@@ -311,10 +313,24 @@ class _ThinRule extends StatelessWidget {
   }
 }
 
-/// The one honest statement about what this screen does not show.
-class _UnavailableCard extends StatelessWidget {
+/// Phase 05: real linked rows for this project's fabrication designs
+/// and cut plans. Absent data shows an em dash — never a fake entry,
+/// never a count that was not read from the database. Quotes and
+/// material estimates are still honestly labelled as not in this
+/// version.
+class _ProjectWorkCard extends ConsumerWidget {
+  const _ProjectWorkCard({required this.projectId});
+
+  final String projectId;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Stream<List<SavedFabricationDesign>> designs = ref
+        .watch(fabricationRepositoryProvider)
+        .watchList(projectId: projectId);
+    final Stream<List<CutJobRow>> jobs =
+        ref.watch(planServiceProvider).watchJobsForProject(projectId);
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -322,30 +338,185 @@ class _UnavailableCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.info_outline_rounded,
+              const Icon(
+                Icons.design_services_outlined,
                 size: 18,
                 color: AppColors.ink500,
               ),
-              SizedBox(width: AppSpacing.smm),
-              Text('Not in this version', style: AppTypography.cardHeading),
+              const SizedBox(width: AppSpacing.smm),
+              Text('Work', style: AppTypography.cardHeading),
             ],
           ),
-          SizedBox(height: AppSpacing.smm),
+          const SizedBox(height: AppSpacing.smm),
+
+          // Fabrication designs
+          StreamBuilder<List<SavedFabricationDesign>>(
+            stream: designs,
+            builder: (BuildContext context,
+                AsyncSnapshot<List<SavedFabricationDesign>> snap) {
+              final List<SavedFabricationDesign> list =
+                  snap.data ?? <SavedFabricationDesign>[];
+              return _WorkRow(
+                label: 'Designs',
+                value: snap.hasError || list.isEmpty
+                    ? '\u2014'
+                    : '${list.length} saved',
+                trailing: TextButton(
+                  onPressed: () =>
+                      context.push(AppRoutes.toolFabrication),
+                  child: const Text('Open Studio'),
+                ),
+              );
+            },
+          ),
+
+          // Cut plans — one expandable line per job, tap to reopen the
+          // ORIGINAL stored result.
+          StreamBuilder<List<CutJobRow>>(
+            stream: jobs,
+            builder:
+                (BuildContext context, AsyncSnapshot<List<CutJobRow>> snap) {
+              final List<CutJobRow> list =
+                  snap.data ?? <CutJobRow>[];
+              if (snap.hasError || list.isEmpty) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const _WorkRow(label: 'Cut plans', value: '\u2014'),
+                    TextButton(
+                      onPressed: () => context.push(
+                          '${AppRoutes.toolCuttingSetup}?project=$projectId'),
+                      child: const Text('Set up a cut job'),
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (final CutJobRow job in list)
+                    _JobPlanRow(job: job, projectId: projectId),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: AppSpacing.xs),
+          const _WorkRow(label: 'Quotes', value: '\u2014'),
+          const _WorkRow(label: 'Material estimates', value: '\u2014'),
+          const SizedBox(height: AppSpacing.xs),
           Text(
-            'Designs, cut plans, quotes and material estimates are not '
-            'available yet. They arrive with the fabrication and calculation '
-            'phases, and none of them is estimated here in the meantime. '
-            'Saved part references are listed above with their snapshots.',
+            'Quotes and material estimates are not in this version — '
+            'nothing is estimated here in the meantime.',
             style: AppTypography.emptyBody,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _WorkRow extends StatelessWidget {
+  const _WorkRow({required this.label, required this.value, this.trailing});
+
+  final String label;
+  final String value;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 132,
+            child: Text(label, style: AppTypography.detailLabel),
+          ),
+          Expanded(
+            child: Text(value,
+                style: AppTypography.detailValue,
+                textAlign: TextAlign.right),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+class _JobPlanRow extends ConsumerWidget {
+  const _JobPlanRow({required this.job, required this.projectId});
+
+  final CutJobRow job;
+  final String projectId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return StreamBuilder<List<CutPlanRow>>(
+      stream: ref.watch(planServiceProvider).watchPlans(job.id),
+      builder: (BuildContext context, AsyncSnapshot<List<CutPlanRow>> snap) {
+        final List<CutPlanRow> plans = snap.data ?? <CutPlanRow>[];
+        if (snap.hasError || plans.isEmpty) {
+          return _WorkRow(label: job.name, value: '\u2014');
+        }
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(job.name, style: AppTypography.detailLabel),
+              for (final CutPlanRow p in plans.take(5))
+                InkWell(
+                  onTap: () async {
+                    final SavedPlan? saved = await ref
+                        .read(planServiceProvider)
+                        .reopen(p.id);
+                    if (saved == null || !context.mounted) return;
+                    ref.read(cutSessionProvider.notifier).attachSaved(
+                          input: saved.input,
+                          outcome: saved.plan,
+                          strategy: p.strategy,
+                          jobId: p.cutJobId,
+                          planId: p.id,
+                        );
+                    context.push(AppRoutes.toolCuttingRun);
+                  },
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          p.status == 'accepted'
+                              ? Icons.check_circle_outline
+                              : Icons.history,
+                          size: 14,
+                          color: p.status == 'accepted'
+                              ? AppColors.statusSuccessFg
+                              : AppColors.ink400,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            '${p.name} · ${p.strategy}',
+                            style: AppTypography.fieldValue,
+                          ),
+                        ),
+                        Text(p.status, style: AppTypography.fieldLabel),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

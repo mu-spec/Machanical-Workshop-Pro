@@ -44,13 +44,36 @@ BackupFabricationDesign _design({
       updatedAt: DateTime.utc(2026, 2, 2),
     );
 
-Map<String, Object?> _doc({List<BackupFabricationDesign>? designs}) =>
-    BackupFormat.build(
-      projects: <BackupProject>[_datedProject()],
-      settings: null,
-      createdAt: DateTime.utc(2026, 3, 1),
-      fabricationDesigns: designs ?? <BackupFabricationDesign>[_design()],
-    );
+/// The current build writes v5; this file pins the **v4 read path**, so
+/// the document is downgraded exactly the way a real v4 file looks:
+/// format 4, schema 5, no Phase 05 sections or counts, re-signed.
+Map<String, Object?> _doc({List<BackupFabricationDesign>? designs}) {
+  final Map<String, Object?> built = BackupFormat.build(
+    projects: <BackupProject>[_datedProject()],
+    settings: null,
+    createdAt: DateTime.utc(2026, 3, 1),
+    fabricationDesigns: designs ?? <BackupFabricationDesign>[_design()],
+  );
+  final Map<String, Object?> contents =
+      Map<String, Object?>.from(built['contents'] as Map<String, Object?>)
+        ..remove('cutJobs')
+        ..remove('cutPlans')
+        ..remove('stockItems')
+        ..remove('stockMovements');
+  final Map<String, Object?> manifest =
+      Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
+        ..remove('cutJobCount')
+        ..remove('cutPlanCount')
+        ..remove('stockItemCount')
+        ..remove('stockMovementCount');
+  final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
+    ..remove('checksum')
+    ..['formatVersion'] = 4
+    ..['schemaVersion'] = 5
+    ..['contents'] = contents
+    ..['manifest'] = manifest;
+  return _signed(unsigned);
+}
 
 Uint8List _bytes(Map<String, Object?> doc) =>
     Uint8List.fromList(utf8.encode(BackupFormat.canonicalJson(doc)));

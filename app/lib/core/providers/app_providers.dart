@@ -19,6 +19,8 @@ import '../../data/repositories/settings_repository.dart';
 import '../../features/home/domain/project.dart';
 import '../../features/identify/application/identify_controller.dart';
 import '../../features/identify/domain/ocr_reader.dart';
+import '../../features/cutting/application/plan_service.dart';
+import '../../features/cutting/application/stock_service.dart';
 import '../../features/projects/application/project_actions.dart';
 import '../../features/search/domain/search_index.dart';
 import '../../features/settings/domain/unit_system.dart';
@@ -39,6 +41,22 @@ final Provider<FabricationRepository> fabricationRepositoryProvider =
     Provider<FabricationRepository>(
   (Ref ref) => DriftFabricationRepository(ref.watch(appDatabaseProvider)),
   name: 'fabricationRepository',
+);
+
+/// Phase 05 — stock inventory and cut-plan persistence. The stock
+/// service is the ONLY writer of stock rows; optimization never
+/// reaches it.
+final Provider<StockService> stockServiceProvider = Provider<StockService>(
+  (Ref ref) => StockService(ref.watch(appDatabaseProvider)),
+  name: 'stockService',
+);
+
+final Provider<PlanService> planServiceProvider = Provider<PlanService>(
+  (Ref ref) => PlanService(
+    ref.watch(appDatabaseProvider),
+    ref.watch(stockServiceProvider),
+  ),
+  name: 'planService',
 );
 
 final Provider<ProjectRepository> projectRepositoryProvider =

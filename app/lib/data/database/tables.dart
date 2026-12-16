@@ -543,6 +543,94 @@ class MaterialLinks extends Table {
 /// BOM and export, so a reloaded design reopens exactly what was saved.
 /// `status` is denormalised for list queries; `patternJson` still carries
 /// the complete validation block.
+/// Phase 05 — reusable stock inventory: sheets, bars and offcuts.
+/// Offcuts are rows with `isOffcut = true`, created only by the stock
+/// service from actual consumed geometry (never from a candidate plan).
+@DriftTable(name: 'stock_items')
+class StockItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  /// 'sheet' | 'bar'
+  TextColumn get kind => text()();
+  TextColumn get materialId => text().withDefault(const Constant(''))();
+  RealColumn get widthM => real().withDefault(const Constant(0))();
+  RealColumn get heightM => real().withDefault(const Constant(0))();
+  RealColumn get lengthM => real().withDefault(const Constant(0))();
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
+  /// Reserved units — optimization never touches this; only explicit
+  /// authorized actions via StockMovements do.
+  IntColumn get reserved => integer().withDefault(const Constant(0))();
+  RealColumn get unitCost => real().nullable()();
+  TextColumn get currency => text().withDefault(const Constant(''))();
+  BoolColumn get isOffcut => boolean().withDefault(const Constant(false))();
+  TextColumn get sourceStockItemId => text().nullable()();
+  TextColumn get sourceCutJobId => text().nullable()();
+  TextColumn get projectId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Operation log: every stock mutation carries a stable operation id —
+/// the primary key — so a retry can never double-deduct (the insert
+/// fails the unique constraint instead).
+@DriftTable(name: 'stock_movements')
+class StockMovements extends Table {
+  /// Operation id (stable, generated once by the stock service).
+  TextColumn get id => text()();
+  TextColumn get stockItemId => text()();
+  /// reserve | release | consume | reverse | receive
+  TextColumn get kind => text()();
+  IntColumn get deltaQty => integer()();
+  TextColumn get cutJobId => text().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftTable(name: 'cut_jobs')
+class CutJobs extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  /// CutMode.name: cut1d | cut2d
+  TextColumn get mode => text()();
+  /// mm | in (display preference captured at setup)
+  TextColumn get units => text().withDefault(const Constant('mm'))();
+  TextColumn get constraintsJson => text().withDefault(const Constant('{}'))();
+  TextColumn get piecesJson => text().withDefault(const Constant('[]'))();
+  TextColumn get stockSpecsJson => text().withDefault(const Constant('[]'))();
+  /// Optional project handoff (Phase 06 grows this link; null = a job
+  /// created outside any project).
+  TextColumn get projectId => text().nullable()();
+  DateTimeColumn get createdAt => dateTime();
+  DateTimeColumn get updatedAt => dateTime();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftTable(name: 'cut_plans')
+class CutPlans extends Table {
+  TextColumn get id => text()();
+  TextColumn get cutJobId => text()();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get strategy => text()();
+  /// Full CutPlanResult JSON (validated before save).
+  TextColumn get payloadJson => text().withDefault(const Constant('{}'))();
+  /// validated | accepted | superseded
+  TextColumn get status => text().withDefault(const Constant('validated'))();
+  BoolColumn get stockTouched => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime();
+  DateTimeColumn get updatedAt => dateTime();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @TableIndex(name: 'idx_fabrication_designs_project', columns: {#projectId})
 @TableIndex(name: 'idx_fabrication_designs_family', columns: {#familyId})
 @DataClassName('FabricationDesignRow')

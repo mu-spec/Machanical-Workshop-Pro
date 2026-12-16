@@ -51,19 +51,26 @@ const String kBackupFormat = 'mwp-backup';
 ///
 /// v2 (Phase 02) added the `savedParts` and `projectParts` contents sections.
 /// v3 (Phase 03) adds the calculation-history, preset, custom-formula and
-/// material-link sections — user data that must never be silently discarded.
-/// Reading still accepts v1 and v2: every file ever released must stay
-/// restorable, and refusing one would delete the user's ability to restore
-/// their own history. Each accepted version pins the exact schema it was
-/// written from: v3 files → [kBackupSchemaVersion] (schema 4), v2 files →
-/// schema 3, v1 files → [kBackupLegacyV1SchemaVersion] (schema 2).
-const int kBackupFormatVersion = 4;
+/// material-link sections. v4 (Phase 04) adds `fabricationDesigns`.
+/// v5 (Phase 05) adds the cutting sections — `cutJobs`, `cutPlans`,
+/// `stockItems` and `stockMovements` — user data that must never be
+/// silently discarded. Reading still accepts v1…v4: every file ever
+/// released must stay restorable, and refusing one would delete the
+/// user's ability to restore their own history. Each accepted version
+/// pins the exact schema it was written from: v5 files →
+/// [kBackupSchemaVersion] (schema 6), v4 files → schema 5, v3 files →
+/// schema 4, v2 files → schema 3, v1 files →
+/// [kBackupLegacyV1SchemaVersion] (schema 2).
+const int kBackupFormatVersion = 5;
 
-/// The database schema a **version-4** backup was written from (drift
-/// `schemaVersion 5`: the Phase 04 fabrication-designs table). Version-3
-/// files record schema 4, version-2 files schema 3 and version-1 files
-/// schema 2 — see [kBackupFormatVersion].
-const int kBackupSchemaVersion = 5;
+/// The database schema a **version-5** backup was written from (drift
+/// `schemaVersion 6`: the Phase 05 cutting tables). Version-4 files
+/// record schema 5, version-3 files schema 4, version-2 files schema 3
+/// and version-1 files schema 2 — see [kBackupFormatVersion].
+const int kBackupSchemaVersion = 6;
+
+/// Schema recorded in every v4 file this build still accepts.
+const int kBackupLegacyV4SchemaVersion = 5;
 
 /// Schema recorded in every v3 file this build still accepts.
 const int kBackupLegacyV3SchemaVersion = 4;
@@ -179,6 +186,16 @@ enum BackupRejection {
   /// A fabrication design entry fails field validation (id, name, JSON
   /// payload caps, or a project link that points nowhere in this file).
   invalidFabricationDesign,
+
+  /// A Phase 05 cutting entry fails field validation (ids, JSON payload
+  /// caps, mode/status/kind enums, or a link — project, job, stock item —
+  /// that points nowhere in this file).
+  invalidCutRecord,
+
+  /// A Phase 05 cutting id repeats. Jobs, plans, stock items and stock
+  /// movements each use their id as identity; a movement id is the
+  /// operation id that guarantees no double deduction.
+  duplicateCutId,
 }
 
 /// A rejected file, with the enum for the UI to switch on and a developer-facing
@@ -513,6 +530,176 @@ class BackupFabricationDesign {
       };
 }
 
+/// One cut job (Phase 05) as it exists in the backup.
+class BackupCutJob {
+  const BackupCutJob({
+    required this.id,
+    required this.name,
+    required this.mode,
+    required this.units,
+    required this.constraintsJson,
+    required this.piecesJson,
+    required this.stockSpecsJson,
+    required this.projectId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String mode;
+  final String units;
+  final String constraintsJson;
+  final String piecesJson;
+  final String stockSpecsJson;
+  final String? projectId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'name': name,
+        'mode': mode,
+        'units': units,
+        'constraintsJson': constraintsJson,
+        'piecesJson': piecesJson,
+        'stockSpecsJson': stockSpecsJson,
+        'projectId': projectId,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One saved cut plan (Phase 05) as it exists in the backup.
+class BackupCutPlan {
+  const BackupCutPlan({
+    required this.id,
+    required this.cutJobId,
+    required this.revision,
+    required this.name,
+    required this.strategy,
+    required this.payloadJson,
+    required this.status,
+    required this.stockTouched,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String cutJobId;
+  final int revision;
+  final String name;
+  final String strategy;
+  final String payloadJson;
+  final String status;
+  final bool stockTouched;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'cutJobId': cutJobId,
+        'revision': revision,
+        'name': name,
+        'strategy': strategy,
+        'payloadJson': payloadJson,
+        'status': status,
+        'stockTouched': stockTouched,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One stock item (sheet, bar or reusable offcut) — Phase 05.
+class BackupStockItem {
+  const BackupStockItem({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.materialId,
+    required this.widthM,
+    required this.heightM,
+    required this.lengthM,
+    required this.quantity,
+    required this.reserved,
+    required this.unitCost,
+    required this.currency,
+    required this.isOffcut,
+    required this.sourceStockItemId,
+    required this.sourceCutJobId,
+    required this.projectId,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String name;
+  final String kind;
+  final String materialId;
+  final double widthM;
+  final double heightM;
+  final double lengthM;
+  final int quantity;
+  final int reserved;
+  final double? unitCost;
+  final String currency;
+  final bool isOffcut;
+  final String? sourceStockItemId;
+  final String? sourceCutJobId;
+  final String? projectId;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'name': name,
+        'kind': kind,
+        'materialId': materialId,
+        'widthM': widthM,
+        'heightM': heightM,
+        'lengthM': lengthM,
+        'quantity': quantity,
+        'reserved': reserved,
+        'unitCost': unitCost,
+        'currency': currency,
+        'isOffcut': isOffcut,
+        'sourceStockItemId': sourceStockItemId,
+        'sourceCutJobId': sourceCutJobId,
+        'projectId': projectId,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One stock movement (the operation log) — Phase 05. The id is the
+/// operation id that makes retries safe.
+class BackupStockMovement {
+  const BackupStockMovement({
+    required this.id,
+    required this.stockItemId,
+    required this.kind,
+    required this.deltaQty,
+    required this.cutJobId,
+    required this.note,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String stockItemId;
+  final String kind;
+  final int deltaQty;
+  final String? cutJobId;
+  final String note;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'stockItemId': stockItemId,
+        'kind': kind,
+        'deltaQty': deltaQty,
+        'cutJobId': cutJobId,
+        'note': note,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
 /// A fully validated backup. Constructing one is only possible through
 /// [BackupFormat.parse], so holding one means the file passed every check.
 class ParsedBackup {
@@ -527,6 +714,10 @@ class ParsedBackup {
     this.customFormulas,
     this.materialLinks,
     this.fabricationDesigns,
+    this.cutJobs,
+    this.cutPlans,
+    this.stockItems,
+    this.stockMovements,
   });
 
   final DateTime createdAt;
@@ -562,6 +753,15 @@ class ParsedBackup {
   /// file genuinely recorded "none saved").
   final List<BackupFabricationDesign>? fabricationDesigns;
 
+  /// Phase 05 sections — null when the file is a v1…v4 backup that
+  /// predates them (same null-vs-empty rule as [savedParts]: null leaves
+  /// the user's current jobs, plans and stock untouched; an empty list
+  /// means the file genuinely recorded "none" and replaces with nothing).
+  final List<BackupCutJob>? cutJobs;
+  final List<BackupCutPlan>? cutPlans;
+  final List<BackupStockItem>? stockItems;
+  final List<BackupStockMovement>? stockMovements;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -571,6 +771,10 @@ class ParsedBackup {
   int get savedPartCount => savedParts?.length ?? 0;
   int get calculationCount => calculationHistory?.length ?? 0;
   int get fabricationDesignCount => fabricationDesigns?.length ?? 0;
+  int get cutJobCount => cutJobs?.length ?? 0;
+  int get cutPlanCount => cutPlans?.length ?? 0;
+  int get stockItemCount => stockItems?.length ?? 0;
+  int get stockMovementCount => stockMovements?.length ?? 0;
 }
 
 /// Canonical JSON, hashing and parsing for `.mwp` files.
@@ -594,6 +798,11 @@ abstract final class BackupFormat {
     List<BackupMaterialLink> materialLinks = const <BackupMaterialLink>[],
     List<BackupFabricationDesign> fabricationDesigns =
         const <BackupFabricationDesign>[],
+    List<BackupCutJob> cutJobs = const <BackupCutJob>[],
+    List<BackupCutPlan> cutPlans = const <BackupCutPlan>[],
+    List<BackupStockItem> stockItems = const <BackupStockItem>[],
+    List<BackupStockMovement> stockMovements =
+        const <BackupStockMovement>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -651,6 +860,26 @@ abstract final class BackupFormat {
                 a.id.compareTo(b.id)))
           .map((BackupFabricationDesign d) => d.toJson())
           .toList(),
+      // Phase 05 user data. Sorted by id (movements by operation id) for
+      // the same determinism reason as every section above.
+      'cutJobs': (cutJobs.toList()
+            ..sort((BackupCutJob a, BackupCutJob b) => a.id.compareTo(b.id)))
+          .map((BackupCutJob j) => j.toJson())
+          .toList(),
+      'cutPlans': (cutPlans.toList()
+            ..sort((BackupCutPlan a, BackupCutPlan b) => a.id.compareTo(b.id)))
+          .map((BackupCutPlan pl) => pl.toJson())
+          .toList(),
+      'stockItems': (stockItems.toList()
+            ..sort((BackupStockItem a, BackupStockItem b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupStockItem si) => si.toJson())
+          .toList(),
+      'stockMovements': (stockMovements.toList()
+            ..sort((BackupStockMovement a, BackupStockMovement b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupStockMovement m) => m.toJson())
+          .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -674,6 +903,10 @@ abstract final class BackupFormat {
         'formulaCount': customFormulas.length,
         'materialLinkCount': materialLinks.length,
         'fabricationDesignCount': fabricationDesigns.length,
+        'cutJobCount': cutJobs.length,
+        'cutPlanCount': cutPlans.length,
+        'stockItemCount': stockItems.length,
+        'stockMovementCount': stockMovements.length,
       },
       'contents': contents,
     };
@@ -802,12 +1035,13 @@ abstract final class BackupFormat {
       );
     }
     // Exactly the released versions: v1 (schema 2), v2 (schema 3),
-    // v3 (schema 4) and v4 (schema 5). A version from the future is
-    // refused rather than half-read.
+    // v3 (schema 4), v4 (schema 5) and v5 (schema 6). A version from
+    // the future is refused rather than half-read.
     if (formatVersion != kBackupFormatVersion &&
         formatVersion != 1 &&
         formatVersion != 2 &&
-        formatVersion != 3) {
+        formatVersion != 3 &&
+        formatVersion != 4) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -827,7 +1061,9 @@ abstract final class BackupFormat {
             ? kBackupLegacyV2SchemaVersion
             : formatVersion == 3
                 ? kBackupLegacyV3SchemaVersion
-                : kBackupSchemaVersion;
+                : formatVersion == 4
+                    ? kBackupLegacyV4SchemaVersion
+                    : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -887,6 +1123,12 @@ abstract final class BackupFormat {
     // Phase 04 count is optional only because v1/v2/v3 files never had it.
     final int? fabricationDesignCount =
         _optionalInt(manifestRaw, 'fabricationDesignCount');
+    // Phase 05 counts are optional only because v1…v4 files never had them.
+    final int? cutJobCount = _optionalInt(manifestRaw, 'cutJobCount');
+    final int? cutPlanCount = _optionalInt(manifestRaw, 'cutPlanCount');
+    final int? stockItemCount = _optionalInt(manifestRaw, 'stockItemCount');
+    final int? stockMovementCount =
+        _optionalInt(manifestRaw, 'stockMovementCount');
     // A count for sections this file version cannot carry is a lie about the
     // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
     // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
@@ -912,6 +1154,16 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.countMismatch,
         'v1/v2/v3 manifest claims the Phase 04 section',
+      );
+    }
+    if (formatVersion < 5 &&
+        (cutJobCount != null ||
+            cutPlanCount != null ||
+            stockItemCount != null ||
+            stockMovementCount != null)) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1…v4 manifest claims the Phase 05 sections',
       );
     }
 
@@ -951,6 +1203,16 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'v1/v2/v3 contents carry the Phase 04 section',
+      );
+    }
+    if (formatVersion < 5 &&
+        (contentsRaw.containsKey('cutJobs') ||
+            contentsRaw.containsKey('cutPlans') ||
+            contentsRaw.containsKey('stockItems') ||
+            contentsRaw.containsKey('stockMovements'))) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1…v4 contents carry the Phase 05 sections',
       );
     }
 
@@ -1222,6 +1484,169 @@ abstract final class BackupFormat {
       }
     }
 
+    // Phase 05 sections — v5 files only. Same null-vs-empty rule as the
+    // sections above: an older file leaves the user's current cutting
+    // state alone. Links resolve inside this file only: a plan whose
+    // job, an offcut whose source, a movement whose stock item or job,
+    // or a stock item whose project points nowhere → refused.
+    List<BackupCutJob>? cutJobs;
+    List<BackupCutPlan>? cutPlans;
+    List<BackupStockItem>? stockItems;
+    List<BackupStockMovement>? stockMovements;
+    if (formatVersion >= 5) {
+      final Object? jobsRaw = contentsRaw['cutJobs'];
+      if (jobsRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 05 cutJobs section is required in v5',
+        );
+      }
+      cutJobs = <BackupCutJob>[];
+      final Set<String> jobIds = <String>{};
+      for (final Object? entry in jobsRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a cut job entry is not an object',
+          );
+        }
+        final BackupCutJob j = _parseCutJob(entry);
+        if (!jobIds.add(j.id)) {
+          throw BackupFormatException(BackupRejection.duplicateCutId, j.id);
+        }
+        if (j.projectId != null && !seenIds.contains(j.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCutRecord,
+            'cut job ${j.id} references unknown project ${j.projectId}',
+          );
+        }
+        cutJobs.add(j);
+      }
+
+      final Object? plansRaw = contentsRaw['cutPlans'];
+      if (plansRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 05 cutPlans section is required in v5',
+        );
+      }
+      cutPlans = <BackupCutPlan>[];
+      final Set<String> planIds = <String>{};
+      for (final Object? entry in plansRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a cut plan entry is not an object',
+          );
+        }
+        final BackupCutPlan pl = _parseCutPlan(entry);
+        if (!planIds.add(pl.id)) {
+          throw BackupFormatException(BackupRejection.duplicateCutId, pl.id);
+        }
+        if (!jobIds.contains(pl.cutJobId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCutRecord,
+            'plan ${pl.id} references unknown job ${pl.cutJobId}',
+          );
+        }
+        cutPlans.add(pl);
+      }
+
+      final Object? stockRaw = contentsRaw['stockItems'];
+      if (stockRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 05 stockItems section is required in v5',
+        );
+      }
+      stockItems = <BackupStockItem>[];
+      final Set<String> stockIds = <String>{};
+      final List<String> pendingSourceChecks = <String>[];
+      for (final Object? entry in stockRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a stock item entry is not an object',
+          );
+        }
+        final BackupStockItem si = _parseStockItem(entry);
+        if (!stockIds.add(si.id)) {
+          throw BackupFormatException(BackupRejection.duplicateCutId, si.id);
+        }
+        if (si.projectId != null && !seenIds.contains(si.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCutRecord,
+            'stock item ${si.id} references unknown project ${si.projectId}',
+          );
+        }
+        if (si.sourceCutJobId != null && !jobIds.contains(si.sourceCutJobId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCutRecord,
+            'stock item ${si.id} references unknown source job '
+                '${si.sourceCutJobId}',
+          );
+        }
+        if (si.sourceStockItemId != null) {
+          pendingSourceChecks.add(si.id);
+        }
+        stockItems.add(si);
+      }
+      // Source stock references may point at an item declared later in the
+      // list — checked in a second pass, once every id is known.
+      if (pendingSourceChecks.isNotEmpty) {
+        final Map<String, BackupStockItem> byId = <String, BackupStockItem>{
+          for (final BackupStockItem si in stockItems) si.id: si,
+        };
+        for (final String id in pendingSourceChecks) {
+          final String? src = byId[id]!.sourceStockItemId;
+          if (src != null && !stockIds.contains(src)) {
+            throw BackupFormatException(
+              BackupRejection.invalidCutRecord,
+              'stock item $id references unknown source stock $src',
+            );
+          }
+        }
+      }
+
+      final Object? movesRaw = contentsRaw['stockMovements'];
+      if (movesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 05 stockMovements section is required in v5',
+        );
+      }
+      stockMovements = <BackupStockMovement>[];
+      final Set<String> moveIds = <String>{};
+      for (final Object? entry in movesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a stock movement entry is not an object',
+          );
+        }
+        final BackupStockMovement mv = _parseStockMovement(entry);
+        if (!moveIds.add(mv.id)) {
+          throw BackupFormatException(
+            BackupRejection.duplicateCutId,
+            'movement ${mv.id}',
+          );
+        }
+        if (!stockIds.contains(mv.stockItemId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCutRecord,
+            'movement ${mv.id} references unknown stock ${mv.stockItemId}',
+          );
+        }
+        if (mv.cutJobId != null && !jobIds.contains(mv.cutJobId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidCutRecord,
+            'movement ${mv.id} references unknown job ${mv.cutJobId}',
+          );
+        }
+        stockMovements.add(mv);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -1310,6 +1735,43 @@ abstract final class BackupFormat {
         );
       }
     }
+    if (formatVersion >= 5) {
+      // v5 files must record the Phase 05 counts — same rule as above.
+      if (cutJobCount == null ||
+          cutPlanCount == null ||
+          stockItemCount == null ||
+          stockMovementCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest Phase 05 counts are required in v5',
+        );
+      }
+      if (cutJobCount != cutJobs!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $cutJobCount cut jobs, found ${cutJobs.length}',
+        );
+      }
+      if (cutPlanCount != cutPlans!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $cutPlanCount cut plans, found ${cutPlans.length}',
+        );
+      }
+      if (stockItemCount != stockItems!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $stockItemCount stock items, found ${stockItems.length}',
+        );
+      }
+      if (stockMovementCount != stockMovements!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $stockMovementCount stock movements, found '
+          '${stockMovements.length}',
+        );
+      }
+    }
 
     return ParsedBackup(
       createdAt: createdAt,
@@ -1322,7 +1784,276 @@ abstract final class BackupFormat {
       customFormulas: customFormulas,
       materialLinks: materialLinks,
       fabricationDesigns: fabricationDesigns,
+      cutJobs: cutJobs,
+      cutPlans: cutPlans,
+      stockItems: stockItems,
+      stockMovements: stockMovements,
     );
+  }
+
+  static BackupCutJob _parseCutJob(Map<String, Object?> entry) {
+    final String id = _cutId(entry['id'], 'cut job');
+    final Object? name = entry['name'];
+    if (name is! String || name.trim().isEmpty || name.length > 80) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'job name');
+    }
+    final Object? mode = entry['mode'];
+    if (mode is! String || (mode != 'cut1d' && mode != 'cut2d')) {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, 'job mode $mode');
+    }
+    final Object? units = entry['units'];
+    if (units is! String || (units != 'mm' && units != 'in')) {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, 'job units $units');
+    }
+    final String constraintsJson = _cutJson(
+        entry['constraintsJson'], 'job constraintsJson', 16 * 1024, isList: false);
+    final String piecesJson =
+        _cutJson(entry['piecesJson'], 'job piecesJson', 256 * 1024, isList: true);
+    final String stockSpecsJson = _cutJson(entry['stockSpecsJson'],
+        'job stockSpecsJson', 128 * 1024,
+        isList: true);
+    final Object? projectId = entry['projectId'];
+    if (projectId != null &&
+        (projectId is! String || projectId.isEmpty || projectId.length > 64)) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'job projectId');
+    }
+    return BackupCutJob(
+      id: id,
+      name: name,
+      mode: mode,
+      units: units,
+      constraintsJson: constraintsJson,
+      piecesJson: piecesJson,
+      stockSpecsJson: stockSpecsJson,
+      projectId: projectId as String?,
+      createdAt: _requireTimestamp(entry['createdAt'], 'cutJobs.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'cutJobs.updatedAt'),
+    );
+  }
+
+  static BackupCutPlan _parseCutPlan(Map<String, Object?> entry) {
+    final String id = _cutId(entry['id'], 'cut plan');
+    final Object? jobId = entry['cutJobId'];
+    if (jobId is! String || jobId.isEmpty || jobId.length > 64) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'plan cutJobId');
+    }
+    final Object? revision = entry['revision'];
+    if (revision is! int || revision < 1) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'plan revision');
+    }
+    final Object? name = entry['name'];
+    if (name is! String || name.length > 80) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'plan name');
+    }
+    final Object? strategy = entry['strategy'];
+    if (strategy is! String || strategy.isEmpty || strategy.length > 40) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'plan strategy');
+    }
+    final String payloadJson = _cutJson(
+        entry['payloadJson'], 'plan payloadJson', 4 * 1024 * 1024,
+        isList: false);
+    final Object? status = entry['status'];
+    if (status is! String ||
+        (status != 'validated' && status != 'accepted' && status != 'superseded')) {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, 'plan status $status');
+    }
+    final Object? stockTouched = entry['stockTouched'];
+    if (stockTouched is! bool) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'plan stockTouched');
+    }
+    return BackupCutPlan(
+      id: id,
+      cutJobId: jobId,
+      revision: revision,
+      name: name,
+      strategy: strategy,
+      payloadJson: payloadJson,
+      status: status,
+      stockTouched: stockTouched,
+      createdAt: _requireTimestamp(entry['createdAt'], 'cutPlans.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'cutPlans.updatedAt'),
+    );
+  }
+
+  static BackupStockItem _parseStockItem(Map<String, Object?> entry) {
+    final String id = _cutId(entry['id'], 'stock item');
+    final Object? name = entry['name'];
+    if (name is! String || name.trim().isEmpty || name.length > 80) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock name');
+    }
+    final Object? kind = entry['kind'];
+    if (kind is! String || (kind != 'sheet' && kind != 'bar')) {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock kind $kind');
+    }
+    final Object? materialId = entry['materialId'];
+    if (materialId is! String || materialId.length > 64) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock materialId');
+    }
+    double dim(Object? v, String field) {
+      if (v is! num) {
+        throw BackupFormatException(
+            BackupRejection.invalidCutRecord, 'stock $field');
+      }
+      final double d = v.toDouble();
+      if (!d.isFinite || d < 0 || d > 1e7) {
+        throw BackupFormatException(
+            BackupRejection.invalidCutRecord, 'stock $field');
+      }
+      return d;
+    }
+
+    final double widthM = dim(entry['widthM'], 'widthM');
+    final double heightM = dim(entry['heightM'], 'heightM');
+    final double lengthM = dim(entry['lengthM'], 'lengthM');
+    final Object? quantity = entry['quantity'];
+    if (quantity is! int || quantity < 0 || quantity > 1000000) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock quantity');
+    }
+    final Object? reserved = entry['reserved'];
+    if (reserved is! int || reserved < 0 || reserved > quantity) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock reserved');
+    }
+    final Object? unitCostRaw = entry['unitCost'];
+    double? unitCost;
+    if (unitCostRaw != null) {
+      if (unitCostRaw is! num) {
+        throw const BackupFormatException(
+            BackupRejection.invalidCutRecord, 'stock unitCost');
+      }
+      unitCost = unitCostRaw.toDouble();
+      if (!unitCost.isFinite || unitCost < 0) {
+        throw const BackupFormatException(
+            BackupRejection.invalidCutRecord, 'stock unitCost');
+      }
+    }
+    final Object? currency = entry['currency'];
+    if (currency is! String || currency.length > 8) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock currency');
+    }
+    final Object? isOffcut = entry['isOffcut'];
+    if (isOffcut is! bool) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'stock isOffcut');
+    }
+    String? optId(Object? v, String field) {
+      if (v == null) return null;
+      if (v is! String || v.isEmpty || v.length > 64) {
+        throw BackupFormatException(
+            BackupRejection.invalidCutRecord, 'stock $field');
+      }
+      return v;
+    }
+
+    return BackupStockItem(
+      id: id,
+      name: name,
+      kind: kind,
+      materialId: materialId,
+      widthM: widthM,
+      heightM: heightM,
+      lengthM: lengthM,
+      quantity: quantity,
+      reserved: reserved,
+      unitCost: unitCost,
+      currency: currency,
+      isOffcut: isOffcut,
+      sourceStockItemId: optId(entry['sourceStockItemId'], 'sourceStockItemId'),
+      sourceCutJobId: optId(entry['sourceCutJobId'], 'sourceCutJobId'),
+      projectId: optId(entry['projectId'], 'projectId'),
+      createdAt: _requireTimestamp(entry['createdAt'], 'stockItems.createdAt'),
+    );
+  }
+
+  static BackupStockMovement _parseStockMovement(Map<String, Object?> entry) {
+    final String id = _cutId(entry['id'], 'stock movement');
+    final Object? stockItemId = entry['stockItemId'];
+    if (stockItemId is! String || stockItemId.isEmpty || stockItemId.length > 64) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'movement stockItemId');
+    }
+    final Object? kind = entry['kind'];
+    if (kind is! String ||
+        (kind != 'reserve' &&
+            kind != 'release' &&
+            kind != 'consume' &&
+            kind != 'reverse' &&
+            kind != 'receive')) {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, 'movement kind $kind');
+    }
+    final Object? deltaQty = entry['deltaQty'];
+    if (deltaQty is! int || deltaQty == 0 || deltaQty.abs() > 1000000) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'movement deltaQty');
+    }
+    final Object? cutJobId = entry['cutJobId'];
+    if (cutJobId != null &&
+        (cutJobId is! String || cutJobId.isEmpty || cutJobId.length > 64)) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'movement cutJobId');
+    }
+    final Object? note = entry['note'];
+    if (note is! String || note.length > 200) {
+      throw const BackupFormatException(
+          BackupRejection.invalidCutRecord, 'movement note');
+    }
+    return BackupStockMovement(
+      id: id,
+      stockItemId: stockItemId,
+      kind: kind,
+      deltaQty: deltaQty,
+      cutJobId: cutJobId,
+      note: note,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'stockMovements.createdAt'),
+    );
+  }
+
+  /// Shared id rule for every Phase 05 row: non-empty, trimmed, ≤64 —
+  /// the identity that makes duplicates and double deductions impossible.
+  static String _cutId(Object? v, String what) {
+    if (v is! String || v.isEmpty || v.trim() != v || v.length > 64) {
+      throw BackupFormatException(BackupRejection.invalidCutRecord, '$what id');
+    }
+    return v;
+  }
+
+  /// JSON payload cap + shape check: [isList] selects array vs object.
+  static String _cutJson(Object? v, String field, int maxLen,
+      {required bool isList}) {
+    if (v is! String || v.length > maxLen) {
+      throw BackupFormatException(BackupRejection.invalidCutRecord, field);
+    }
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(v);
+    } on FormatException {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, '$field is not JSON');
+    }
+    final bool shapeOk =
+        isList ? decoded is List : decoded is Map<String, Object?>;
+    if (!shapeOk) {
+      throw BackupFormatException(
+          BackupRejection.invalidCutRecord, '$field has the wrong JSON shape');
+    }
+    return v;
   }
 
   // ── field-level validation ────────────────────────────────────────────────
