@@ -151,7 +151,16 @@ class AttachmentService {
   /// Picks a file, validates it, writes it and inserts the row — in that
   /// order, with rollback at each step so neither an orphan file nor an
   /// orphan row survives a failure.
-  Future<AttachmentRow> addFromPicker(String projectId) async {
+  /// Opens the picker without writing anything — for flows that must save
+  /// their primary record first (e.g. a service entry) and attach photos
+  /// to it afterwards with [addBytes].
+  Future<PickedAttachment?> pickPending() => _files.pick();
+
+  Future<AttachmentRow> addFromPicker(
+    String? projectId, {
+    String subjectKind = 'project',
+    String? subjectId,
+  }) async {
     final PickedAttachment? picked = await _files.pick();
     if (picked == null) {
       throw const AttachmentException(AttachmentFailure.cancelled);
@@ -160,14 +169,18 @@ class AttachmentService {
       projectId: projectId,
       fileName: picked.name,
       bytes: picked.bytes,
+      subjectKind: subjectKind,
+      subjectId: subjectId,
     );
   }
 
   Future<AttachmentRow> addBytes({
-    required String projectId,
+    required String? projectId,
     required String fileName,
     required Uint8List bytes,
     String note = '',
+    String subjectKind = 'project',
+    String? subjectId,
   }) async {
     final String safeName = sanitizeFileName(fileName);
     if (safeName.isEmpty) {
@@ -200,6 +213,8 @@ class AttachmentService {
     final AttachmentRow row = AttachmentRow(
       id: id,
       projectId: projectId,
+      subjectKind: subjectKind,
+      subjectId: subjectId,
       fileName: safeName,
       storedPath: storedPath,
       mimeType: '',

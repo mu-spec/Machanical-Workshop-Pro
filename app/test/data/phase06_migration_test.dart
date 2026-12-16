@@ -28,6 +28,15 @@ AppDatabase _openAt(String path) =>
 void _downgradeToSix(String path) {
   final Database raw = sqlite3.open(path);
   try {
+    // Phase 07 objects a real Phase 06 install never had (attachments is
+    // kept — the 7→8 branch recreates it in place).
+    raw.execute('DROP TABLE IF EXISTS maintenance_schedules');
+    raw.execute('DROP TABLE IF EXISTS service_parts');
+    raw.execute('DROP TABLE IF EXISTS service_records');
+    raw.execute('DROP TABLE IF EXISTS inspection_items');
+    raw.execute('DROP TABLE IF EXISTS inspections');
+    raw.execute('DROP TABLE IF EXISTS investigations');
+    raw.execute('DROP TABLE IF EXISTS machines');
     // Phase 06 tables (names as drift emits them).
     raw.execute('DROP TABLE IF EXISTS project_service_links');
     raw.execute('DROP TABLE IF EXISTS attachments');
@@ -105,7 +114,7 @@ void main() {
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 7);
+      expect(version.single.read<int>('user_version'), 8);
 
       // Pre-existing rows survived the additive upgrade.
       final List<QueryRow> projects =
@@ -198,7 +207,7 @@ void main() {
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 7);
+      expect(version.single.read<int>('user_version'), 8);
 
       final List<QueryRow> tables = await db.customSelect(
           "SELECT name FROM sqlite_master WHERE type = 'table' "

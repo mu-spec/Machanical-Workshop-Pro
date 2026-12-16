@@ -142,6 +142,37 @@ Map<String, Object?> _downgrade(
   // carried the Phase 04 section, so it goes with the rest of the future.
   contents.remove('fabricationDesigns');
   manifest.remove('fabricationDesignCount');
+  // …and every phase after that (05, 06, 07): sections and counts.
+  contents
+    ..remove('cutJobs')
+    ..remove('cutPlans')
+    ..remove('stockItems')
+    ..remove('stockMovements')
+    ..remove('customers')
+    ..remove('quotations')
+    ..remove('quoteLines')
+    ..remove('invoices')
+    ..remove('projectServiceLinks')
+    ..remove('machines')
+    ..remove('investigations')
+    ..remove('inspections')
+    ..remove('serviceRecords')
+    ..remove('maintenanceSchedules');
+  manifest
+    ..remove('cutJobCount')
+    ..remove('cutPlanCount')
+    ..remove('stockItemCount')
+    ..remove('stockMovementCount')
+    ..remove('customerCount')
+    ..remove('quotationCount')
+    ..remove('quoteLineCount')
+    ..remove('invoiceCount')
+    ..remove('serviceLinkCount')
+    ..remove('machineCount')
+    ..remove('investigationCount')
+    ..remove('inspectionCount')
+    ..remove('serviceRecordCount')
+    ..remove('scheduleCount');
   if (formatVersion == 1) {
     // A genuine v1 file never had Phase 02 either.
     contents
@@ -176,15 +207,15 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v3 writing and round trip', () {
-    test('build writes format 4 / schema 5 with all nine sections', () {
+    test('build writes the current format with all sections', () {
       final Map<String, Object?> doc = _v3Doc(
         calculations: <BackupCalculation>[_calculation()],
         presets: <BackupPreset>[_preset()],
         formulas: <BackupCustomFormula>[_formula()],
         links: <BackupMaterialLink>[_link()],
       );
-      expect(doc['formatVersion'], 4);
-      expect(doc['schemaVersion'], 5);
+      expect(doc['formatVersion'], kBackupFormatVersion);
+      expect(doc['schemaVersion'], kBackupSchemaVersion);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['savedParts'], isEmpty);

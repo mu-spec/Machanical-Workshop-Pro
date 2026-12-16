@@ -1,7 +1,7 @@
-/// Backup format v6 (Phase 06): the five new sections round-trip, a v5
-/// file still parses with `workshopPresent = false` so a restore keeps
-/// the user's current profile, and every dangling Phase 06 link is a
-/// typed rejection instead of a corrupted restore. Not executed in the
+/// Backup format v7 (Phase 07): the current build's sections round-trip,
+/// a v6 file parses with every Phase 07 section null (keep-current on
+/// restore), a v5 file keeps the Phase 06 keep-current semantics, and
+/// dangling Phase 06 links are typed rejections. Not executed in the
 /// authoring workspace (analyze/test are owner-run).
 library;
 
@@ -198,6 +198,26 @@ void main() {
       // settings JSON (v5's toJson never wrote them).
       doc['formatVersion'] = 5;
       doc['schemaVersion'] = 6; // v5 files record schema 6
+      // A genuine v5 file carries no Phase 06 or Phase 07 sections or
+      // manifest counts — strip them the way every legacy fixture does.
+      final Map<String, Object?> contents5 =
+          doc['contents']! as Map<String, Object?>;
+      for (final String key in <String>[
+        'customers', 'quotations', 'quoteLines', 'invoices',
+        'projectServiceLinks', 'machines', 'investigations', 'inspections',
+        'serviceRecords', 'maintenanceSchedules',
+      ]) {
+        contents5.remove(key);
+      }
+      final Map<String, Object?> manifest5 =
+          doc['manifest']! as Map<String, Object?>;
+      for (final String key in <String>[
+        'customerCount', 'quotationCount', 'quoteLineCount', 'invoiceCount',
+        'serviceLinkCount', 'machineCount', 'investigationCount',
+        'inspectionCount', 'serviceRecordCount', 'scheduleCount',
+      ]) {
+        manifest5.remove(key);
+      }
       final Map<String, Object?> settings =
           doc['settings']! as Map<String, Object?>;
       const List<String> workshopKeys = <String>[

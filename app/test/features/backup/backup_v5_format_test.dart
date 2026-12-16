@@ -130,11 +130,11 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v5 writing and round trip', () {
-    test('build writes format 5 / schema 6 with the four cutting sections',
+    test('build writes the current format with the four cutting sections',
         () {
       final Map<String, Object?> doc = _doc();
-      expect(doc['formatVersion'], 5);
-      expect(doc['schemaVersion'], 6);
+      expect(doc['formatVersion'], kBackupFormatVersion);
+      expect(doc['schemaVersion'], kBackupSchemaVersion);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['cutJobs'], hasLength(1));
@@ -279,13 +279,33 @@ void main() {
             ..remove('cutJobs')
             ..remove('cutPlans')
             ..remove('stockItems')
-            ..remove('stockMovements');
+            ..remove('stockMovements')
+            ..remove('customers')
+            ..remove('quotations')
+            ..remove('quoteLines')
+            ..remove('invoices')
+            ..remove('projectServiceLinks')
+            ..remove('machines')
+            ..remove('investigations')
+            ..remove('inspections')
+            ..remove('serviceRecords')
+            ..remove('maintenanceSchedules');
       final Map<String, Object?> manifest =
           Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
             ..remove('cutJobCount')
             ..remove('cutPlanCount')
             ..remove('stockItemCount')
-            ..remove('stockMovementCount');
+            ..remove('stockMovementCount')
+            ..remove('customerCount')
+            ..remove('quotationCount')
+            ..remove('quoteLineCount')
+            ..remove('invoiceCount')
+            ..remove('serviceLinkCount')
+            ..remove('machineCount')
+            ..remove('investigationCount')
+            ..remove('inspectionCount')
+            ..remove('serviceRecordCount')
+            ..remove('scheduleCount');
       final Map<String, Object?> v4 = Map<String, Object?>.from(built)
         ..remove('checksum')
         ..['formatVersion'] = 4

@@ -67,7 +67,24 @@ Uint8List _asV1File(Map<String, Object?> built) {
         ..remove('calculationHistory')
         ..remove('calcPresets')
         ..remove('customFormulas')
-        ..remove('materialLinks');
+        ..remove('materialLinks')
+        // …and every phase after v2 — a genuine v1 file never carried them
+        // (Phase 04–07 sections and counts).
+        ..remove('fabricationDesigns')
+        ..remove('cutJobs')
+        ..remove('cutPlans')
+        ..remove('stockItems')
+        ..remove('stockMovements')
+        ..remove('customers')
+        ..remove('quotations')
+        ..remove('quoteLines')
+        ..remove('invoices')
+        ..remove('projectServiceLinks')
+        ..remove('machines')
+        ..remove('investigations')
+        ..remove('inspections')
+        ..remove('serviceRecords')
+        ..remove('maintenanceSchedules');
   final Map<String, Object?> manifest =
       Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
         ..remove('savedPartCount')
@@ -75,7 +92,22 @@ Uint8List _asV1File(Map<String, Object?> built) {
         ..remove('calculationCount')
         ..remove('presetCount')
         ..remove('formulaCount')
-        ..remove('materialLinkCount');
+        ..remove('materialLinkCount')
+        ..remove('fabricationDesignCount')
+        ..remove('cutJobCount')
+        ..remove('cutPlanCount')
+        ..remove('stockItemCount')
+        ..remove('stockMovementCount')
+        ..remove('customerCount')
+        ..remove('quotationCount')
+        ..remove('quoteLineCount')
+        ..remove('invoiceCount')
+        ..remove('serviceLinkCount')
+        ..remove('machineCount')
+        ..remove('investigationCount')
+        ..remove('inspectionCount')
+        ..remove('serviceRecordCount')
+        ..remove('scheduleCount');
   final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
     ..remove('checksum')
     ..['formatVersion'] = 1

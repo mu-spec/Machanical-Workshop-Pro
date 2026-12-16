@@ -67,17 +67,18 @@ const String kBackupFormat = 'mwp-backup';
 /// Attachment rows and files are deliberately NOT part of any backup
 /// version: files never enter the archive, so a restore must not replace
 /// the rows either. Disclosed in the completion ledger.
-const int kBackupFormatVersion = 6;
+const int kBackupFormatVersion = 7;
 
 /// The database schema a **version-6** backup was written from (drift
 /// `schemaVersion 7`: the Phase 06 workspace tables). Version-5 files
 /// record schema 6, version-4 files schema 5, version-3 files schema 4,
 /// version-2 files schema 3 and version-1 files schema 2 — see
 /// [kBackupFormatVersion].
-const int kBackupSchemaVersion = 7;
+const int kBackupSchemaVersion = 8;
 
 /// Schema recorded in every v5 file this build still accepts.
 const int kBackupLegacyV5SchemaVersion = 6;
+const int kBackupLegacyV6SchemaVersion = 7;
 
 /// Schema recorded in every v4 file this build still accepts.
 const int kBackupLegacyV4SchemaVersion = 5;
@@ -215,6 +216,14 @@ enum BackupRejection {
   /// A Phase 06 workspace id repeats. Each id is the identity of its row;
   /// a quotation id doubles as the line/invoice source key.
   duplicateQuoteId,
+
+  /// A Phase 07 machine record fails field validation — or a link
+  /// (machine, project, stock item) points nowhere in this file.
+  invalidMachineRecord,
+
+  /// A Phase 07 machine / investigation / inspection / service / schedule
+  /// id repeats. Each id is the identity of its row.
+  duplicateMachineId,
 }
 
 /// A rejected file, with the enum for the UI to switch on and a developer-facing
@@ -1092,6 +1101,11 @@ class ParsedBackup {
     this.quoteLines,
     this.invoices,
     this.serviceLinks,
+    this.machines,
+    this.investigations,
+    this.inspections,
+    this.serviceRecords,
+    this.schedules,
   });
 
   final DateTime createdAt;
@@ -1146,6 +1160,17 @@ class ParsedBackup {
   final List<BackupInvoice>? invoices;
   final List<BackupServiceLink>? serviceLinks;
 
+  /// Phase 07 sections — null when the file is a v1…v6 backup that
+  /// predates them (same null-vs-empty rule as [savedParts]: null leaves
+  /// the user's current machines, investigations, inspections, service
+  /// records and schedules untouched; an empty list means the file
+  /// genuinely recorded "none" and replaces with nothing).
+  final List<BackupMachine>? machines;
+  final List<BackupInvestigation>? investigations;
+  final List<BackupInspection>? inspections;
+  final List<BackupServiceRecord>? serviceRecords;
+  final List<BackupMaintenanceSchedule>? schedules;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -1164,6 +1189,337 @@ class ParsedBackup {
   int get quoteLineCount => quoteLines?.length ?? 0;
   int get invoiceCount => invoices?.length ?? 0;
   int get serviceLinkCount => serviceLinks?.length ?? 0;
+  int get machineCount => machines?.length ?? 0;
+  int get investigationCount => investigations?.length ?? 0;
+  int get inspectionCount => inspections?.length ?? 0;
+  int get serviceRecordCount => serviceRecords?.length ?? 0;
+  int get scheduleCount => schedules?.length ?? 0;
+}
+
+/// One machine record — Phase 07. Specs are user-entered/confirmed values;
+/// nothing in this record is ever inferred by the app.
+class BackupMachine {
+  const BackupMachine({
+    required this.id,
+    required this.assetId,
+    required this.name,
+    required this.family,
+    required this.manufacturer,
+    required this.model,
+    required this.serialNumber,
+    required this.location,
+    required this.installDate,
+    required this.ratedRpm,
+    required this.ratedPower,
+    required this.nameplateJson,
+    required this.defaultIntervalDays,
+    required this.notes,
+    required this.archivedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String assetId;
+  final String name;
+  final String family;
+  final String manufacturer;
+  final String model;
+  final String serialNumber;
+  final String location;
+  final DateTime? installDate;
+  final int? ratedRpm;
+  final String ratedPower;
+  final String nameplateJson;
+  final int? defaultIntervalDays;
+  final String notes;
+  final DateTime? archivedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'assetId': assetId,
+        'name': name,
+        'family': family,
+        'manufacturer': manufacturer,
+        'model': model,
+        'serialNumber': serialNumber,
+        'location': location,
+        'installDate': installDate?.toUtc().toIso8601String(),
+        'ratedRpm': ratedRpm,
+        'ratedPower': ratedPower,
+        'nameplateJson': nameplateJson,
+        'defaultIntervalDays': defaultIntervalDays,
+        'notes': notes,
+        'archivedAt': archivedAt?.toUtc().toIso8601String(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One saved fault investigation — Phase 07. Answers travel as JSON so the
+/// historical run replays exactly as recorded.
+class BackupInvestigation {
+  const BackupInvestigation({
+    required this.id,
+    required this.machineId,
+    required this.family,
+    required this.symptom,
+    required this.component,
+    required this.title,
+    required this.answersJson,
+    required this.status,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? machineId;
+  final String family;
+  final String symptom;
+  final String component;
+  final String title;
+  final String answersJson;
+  final String status;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'machineId': machineId,
+        'family': family,
+        'symptom': symptom,
+        'component': component,
+        'title': title,
+        'answersJson': answersJson,
+        'status': status,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One checklist item result inside an inspection.
+class BackupInspectionItem {
+  const BackupInspectionItem({
+    required this.id,
+    required this.itemKey,
+    required this.outcome,
+    required this.note,
+    required this.attachmentId,
+    required this.unresolved,
+    required this.sortOrder,
+  });
+
+  final String id;
+  final String itemKey;
+  final String outcome;
+  final String note;
+  final String? attachmentId;
+  final bool unresolved;
+  final int sortOrder;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'itemKey': itemKey,
+        'outcome': outcome,
+        'note': note,
+        'attachmentId': attachmentId,
+        'unresolved': unresolved,
+        'sortOrder': sortOrder,
+      };
+}
+
+/// One checklist run with its items (embedded — a checklist without its
+/// results would be meaningless on restore).
+class BackupInspection {
+  const BackupInspection({
+    required this.id,
+    required this.machineId,
+    required this.checklistKey,
+    required this.status,
+    required this.startedAt,
+    required this.completedAt,
+    required this.items,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String machineId;
+  final String checklistKey;
+  final String status;
+  final DateTime startedAt;
+  final DateTime? completedAt;
+  final List<BackupInspectionItem> items;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'machineId': machineId,
+        'checklistKey': checklistKey,
+        'status': status,
+        'startedAt': startedAt.toUtc().toIso8601String(),
+        'completedAt': completedAt?.toUtc().toIso8601String(),
+        'items': (items.toList()
+              ..sort((BackupInspectionItem a, BackupInspectionItem b) =>
+                  a.id.compareTo(b.id)))
+            .map((BackupInspectionItem i) => i.toJson())
+            .toList(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One part referenced by a service record (consumption is a separate,
+/// explicit stock action — never implied by this row).
+class BackupServicePart {
+  const BackupServicePart({
+    required this.id,
+    required this.stockItemId,
+    required this.quantity,
+    required this.unitCostMinor,
+    required this.note,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String stockItemId;
+  final int quantity;
+  final int? unitCostMinor;
+  final String note;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'stockItemId': stockItemId,
+        'quantity': quantity,
+        'unitCostMinor': unitCostMinor,
+        'note': note,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One service log record with its parts (embedded).
+class BackupServiceRecord {
+  const BackupServiceRecord({
+    required this.id,
+    required this.machineId,
+    required this.serviceDate,
+    required this.serviceType,
+    required this.reportedIssue,
+    required this.workPerformed,
+    required this.observations,
+    required this.findings,
+    required this.unresolved,
+    required this.nextServiceDate,
+    required this.projectId,
+    required this.technician,
+    required this.notes,
+    required this.labourMinor,
+    required this.partsMinor,
+    required this.otherMinor,
+    required this.currency,
+    required this.parts,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String machineId;
+  final DateTime serviceDate;
+  final String serviceType;
+  final String reportedIssue;
+  final String workPerformed;
+  final String observations;
+  final String findings;
+  final String unresolved;
+  final DateTime? nextServiceDate;
+  final String? projectId;
+  final String technician;
+  final String notes;
+  final int labourMinor;
+  final int partsMinor;
+  final int otherMinor;
+  final String currency;
+  final List<BackupServicePart> parts;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'machineId': machineId,
+        'serviceDate': serviceDate.toUtc().toIso8601String(),
+        'serviceType': serviceType,
+        'reportedIssue': reportedIssue,
+        'workPerformed': workPerformed,
+        'observations': observations,
+        'findings': findings,
+        'unresolved': unresolved,
+        'nextServiceDate': nextServiceDate?.toUtc().toIso8601String(),
+        'projectId': projectId,
+        'technician': technician,
+        'notes': notes,
+        'labourMinor': labourMinor,
+        'partsMinor': partsMinor,
+        'otherMinor': otherMinor,
+        'currency': currency,
+        'parts': (parts.toList()
+              ..sort((BackupServicePart a, BackupServicePart b) =>
+                  a.id.compareTo(b.id)))
+            .map((BackupServicePart sp) => sp.toJson())
+            .toList(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One maintenance schedule — Phase 07. Due dates are persisted, never
+/// derived from anything else.
+class BackupMaintenanceSchedule {
+  const BackupMaintenanceSchedule({
+    required this.id,
+    required this.machineId,
+    required this.name,
+    required this.kind,
+    required this.dueDate,
+    required this.intervalDays,
+    required this.status,
+    required this.notifyEnabled,
+    required this.lastNotifiedDate,
+    required this.completedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String machineId;
+  final String name;
+  final String kind;
+  final DateTime dueDate;
+  final int? intervalDays;
+  final String status;
+  final bool notifyEnabled;
+  final DateTime? lastNotifiedDate;
+  final DateTime? completedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'machineId': machineId,
+        'name': name,
+        'kind': kind,
+        'dueDate': dueDate.toUtc().toIso8601String(),
+        'intervalDays': intervalDays,
+        'status': status,
+        'notifyEnabled': notifyEnabled,
+        'lastNotifiedDate': lastNotifiedDate?.toUtc().toIso8601String(),
+        'completedAt': completedAt?.toUtc().toIso8601String(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
 }
 
 /// Canonical JSON, hashing and parsing for `.mwp` files.
@@ -1197,6 +1553,14 @@ abstract final class BackupFormat {
     List<BackupQuoteLine> quoteLines = const <BackupQuoteLine>[],
     List<BackupInvoice> invoices = const <BackupInvoice>[],
     List<BackupServiceLink> serviceLinks = const <BackupServiceLink>[],
+    List<BackupMachine> machines = const <BackupMachine>[],
+    List<BackupInvestigation> investigations =
+        const <BackupInvestigation>[],
+    List<BackupInspection> inspections = const <BackupInspection>[],
+    List<BackupServiceRecord> serviceRecords =
+        const <BackupServiceRecord>[],
+    List<BackupMaintenanceSchedule> schedules =
+        const <BackupMaintenanceSchedule>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -1299,6 +1663,34 @@ abstract final class BackupFormat {
                 a.id.compareTo(b.id)))
           .map((BackupServiceLink l) => l.toJson())
           .toList(),
+      // Phase 07 user data. Sorted by id for the same determinism reason.
+      // Attachments remain absent — files never enter a backup.
+      'machines': (machines.toList()
+            ..sort((BackupMachine a, BackupMachine b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupMachine m) => m.toJson())
+            .toList(),
+      'investigations': (investigations.toList()
+            ..sort((BackupInvestigation a, BackupInvestigation b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupInvestigation i) => i.toJson())
+            .toList(),
+      'inspections': (inspections.toList()
+            ..sort((BackupInspection a, BackupInspection b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupInspection i) => i.toJson())
+            .toList(),
+      'serviceRecords': (serviceRecords.toList()
+            ..sort((BackupServiceRecord a, BackupServiceRecord b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupServiceRecord r) => r.toJson())
+            .toList(),
+      'maintenanceSchedules': (schedules.toList()
+            ..sort((BackupMaintenanceSchedule a,
+                    BackupMaintenanceSchedule b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupMaintenanceSchedule sc) => sc.toJson())
+            .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -1331,6 +1723,11 @@ abstract final class BackupFormat {
         'quoteLineCount': quoteLines.length,
         'invoiceCount': invoices.length,
         'serviceLinkCount': serviceLinks.length,
+        'machineCount': machines.length,
+        'investigationCount': investigations.length,
+        'inspectionCount': inspections.length,
+        'serviceRecordCount': serviceRecords.length,
+        'scheduleCount': schedules.length,
       },
       'contents': contents,
     };
@@ -1466,7 +1863,8 @@ abstract final class BackupFormat {
         formatVersion != 2 &&
         formatVersion != 3 &&
         formatVersion != 4 &&
-        formatVersion != 5) {
+        formatVersion != 5 &&
+        formatVersion != 6) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -1490,7 +1888,9 @@ abstract final class BackupFormat {
                     ? kBackupLegacyV4SchemaVersion
                     : formatVersion == 5
                         ? kBackupLegacyV5SchemaVersion
-                        : kBackupSchemaVersion;
+                        : formatVersion == 6
+                            ? kBackupLegacyV6SchemaVersion
+                            : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -1562,6 +1962,13 @@ abstract final class BackupFormat {
     final int? quoteLineCount = _optionalInt(manifestRaw, 'quoteLineCount');
     final int? invoiceCount = _optionalInt(manifestRaw, 'invoiceCount');
     final int? serviceLinkCount = _optionalInt(manifestRaw, 'serviceLinkCount');
+    final int? machineCount = _optionalInt(manifestRaw, 'machineCount');
+    final int? investigationCount =
+        _optionalInt(manifestRaw, 'investigationCount');
+    final int? inspectionCount = _optionalInt(manifestRaw, 'inspectionCount');
+    final int? serviceRecordCount =
+        _optionalInt(manifestRaw, 'serviceRecordCount');
+    final int? scheduleCount = _optionalInt(manifestRaw, 'scheduleCount');
     // A count for sections this file version cannot carry is a lie about the
     // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
     // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
@@ -1608,6 +2015,17 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.countMismatch,
         'v1…v5 manifest claims the Phase 06 sections',
+      );
+    }
+    if (formatVersion < 7 &&
+        (machineCount != null ||
+            investigationCount != null ||
+            inspectionCount != null ||
+            serviceRecordCount != null ||
+            scheduleCount != null)) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1…v6 manifest claims the Phase 07 sections',
       );
     }
 
@@ -1668,6 +2086,17 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'v1…v5 contents carry the Phase 06 sections',
+      );
+    }
+    if (formatVersion < 7 &&
+        (contentsRaw.containsKey('machines') ||
+            contentsRaw.containsKey('investigations') ||
+            contentsRaw.containsKey('inspections') ||
+            contentsRaw.containsKey('serviceRecords') ||
+            contentsRaw.containsKey('maintenanceSchedules'))) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1…v6 contents carry the Phase 07 sections',
       );
     }
 
@@ -2113,6 +2542,11 @@ abstract final class BackupFormat {
     List<BackupQuoteLine>? quoteLines;
     List<BackupInvoice>? invoices;
     List<BackupServiceLink>? serviceLinks;
+    List<BackupMachine>? machines;
+    List<BackupInvestigation>? investigations;
+    List<BackupInspection>? inspections;
+    List<BackupServiceRecord>? serviceRecords;
+    List<BackupMaintenanceSchedule>? schedules;
     if (formatVersion >= 6) {
       final Object? customersRaw = contentsRaw['customers'];
       if (customersRaw is! List) {
@@ -2274,6 +2708,176 @@ abstract final class BackupFormat {
           );
         }
         serviceLinks.add(l);
+      }
+    }
+
+    // Phase 07 sections — v7 files only. Same null-vs-empty rule as every
+    // phase before: absent section = keep current, present = replace.
+    if (formatVersion >= 7) {
+      final Object? machinesRaw = contentsRaw['machines'];
+      if (machinesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 07 machines section is required in v7',
+        );
+      }
+      machines = <BackupMachine>[];
+      final Set<String> machineIds = <String>{};
+      for (final Object? entry in machinesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a machine entry is not an object',
+          );
+        }
+        final BackupMachine m = _parseMachine(entry);
+        if (!machineIds.add(m.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateMachineId, 'machine ${m.id}');
+        }
+        machines.add(m);
+      }
+
+      final Object? investigationsRaw = contentsRaw['investigations'];
+      if (investigationsRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 07 investigations section is required in v7',
+        );
+      }
+      investigations = <BackupInvestigation>[];
+      final Set<String> investigationIds = <String>{};
+      for (final Object? entry in investigationsRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'an investigation entry is not an object',
+          );
+        }
+        final BackupInvestigation i = _parseInvestigation(entry);
+        if (!investigationIds.add(i.id)) {
+          throw BackupFormatException(BackupRejection.duplicateMachineId,
+              'investigation ${i.id}');
+        }
+        if (i.machineId != null && !machineIds.contains(i.machineId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidMachineRecord,
+            'investigation ${i.id} references unknown machine '
+                '${i.machineId}',
+          );
+        }
+        investigations.add(i);
+      }
+
+      final Object? inspectionsRaw = contentsRaw['inspections'];
+      if (inspectionsRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 07 inspections section is required in v7',
+        );
+      }
+      inspections = <BackupInspection>[];
+      final Set<String> inspectionIds = <String>{};
+      for (final Object? entry in inspectionsRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'an inspection entry is not an object',
+          );
+        }
+        final BackupInspection i = _parseInspection(entry);
+        if (!inspectionIds.add(i.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateMachineId, 'inspection ${i.id}');
+        }
+        if (!machineIds.contains(i.machineId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidMachineRecord,
+            'inspection ${i.id} references unknown machine ${i.machineId}',
+          );
+        }
+        inspections.add(i);
+      }
+
+      final Object? serviceRaw = contentsRaw['serviceRecords'];
+      if (serviceRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 07 serviceRecords section is required in v7',
+        );
+      }
+      serviceRecords = <BackupServiceRecord>[];
+      final Set<String> serviceIds = <String>{};
+      final Set<String> stockIds = <String>{
+        for (final BackupStockItem si in stockItems ?? <BackupStockItem>[])
+          si.id,
+      };
+      for (final Object? entry in serviceRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a service record entry is not an object',
+          );
+        }
+        final BackupServiceRecord r = _parseServiceRecord(entry);
+        if (!serviceIds.add(r.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateMachineId, 'service record ${r.id}');
+        }
+        if (!machineIds.contains(r.machineId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidMachineRecord,
+            'service record ${r.id} references unknown machine '
+                '${r.machineId}',
+          );
+        }
+        if (r.projectId != null && !seenIds.contains(r.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidMachineRecord,
+            'service record ${r.id} references unknown project '
+                '${r.projectId}',
+          );
+        }
+        for (final BackupServicePart part in r.parts) {
+          if (!stockIds.contains(part.stockItemId)) {
+            throw BackupFormatException(
+              BackupRejection.invalidMachineRecord,
+              'service part ${part.id} references unknown stock item '
+                  '${part.stockItemId}',
+            );
+          }
+        }
+        serviceRecords.add(r);
+      }
+
+      final Object? schedulesRaw = contentsRaw['maintenanceSchedules'];
+      if (schedulesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 07 maintenanceSchedules section is required in v7',
+        );
+      }
+      schedules = <BackupMaintenanceSchedule>[];
+      final Set<String> scheduleIds = <String>{};
+      for (final Object? entry in schedulesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a schedule entry is not an object',
+          );
+        }
+        final BackupMaintenanceSchedule sc = _parseSchedule(entry);
+        if (!scheduleIds.add(sc.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicateMachineId, 'schedule ${sc.id}');
+        }
+        if (!machineIds.contains(sc.machineId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidMachineRecord,
+            'schedule ${sc.id} references unknown machine ${sc.machineId}',
+          );
+        }
+        schedules.add(sc);
       }
     }
 
@@ -2448,6 +3052,53 @@ abstract final class BackupFormat {
       }
     }
 
+    if (formatVersion >= 7) {
+      // v7 files must record the Phase 07 counts — same rule as above.
+      if (machineCount == null ||
+          investigationCount == null ||
+          inspectionCount == null ||
+          serviceRecordCount == null ||
+          scheduleCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest Phase 07 counts are required in v7',
+        );
+      }
+      if (machineCount != machines!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $machineCount machines, found ${machines.length}',
+        );
+      }
+      if (investigationCount != investigations!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $investigationCount investigations, found '
+              '${investigations.length}',
+        );
+      }
+      if (inspectionCount != inspections!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $inspectionCount inspections, found '
+              '${inspections.length}',
+        );
+      }
+      if (serviceRecordCount != serviceRecords!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $serviceRecordCount service records, found '
+              '${serviceRecords.length}',
+        );
+      }
+      if (scheduleCount != schedules!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $scheduleCount schedules, found ${schedules.length}',
+        );
+      }
+    }
+
     return ParsedBackup(
       createdAt: createdAt,
       projects: projects,
@@ -2468,6 +3119,256 @@ abstract final class BackupFormat {
       quoteLines: quoteLines,
       invoices: invoices,
       serviceLinks: serviceLinks,
+      machines: machines,
+      investigations: investigations,
+      inspections: inspections,
+      serviceRecords: serviceRecords,
+      schedules: schedules,
+    );
+  }
+
+  static BackupMachine _parseMachine(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'machine');
+    final String assetId = _p6Text(entry['assetId'], 'machine assetId',
+        maxLen: 60);
+    final String name = _p6Text(entry['name'], 'machine name', maxLen: 120);
+    final String family = _p6Text(entry['family'], 'machine family',
+        maxLen: 20);
+    if (family != 'pump' &&
+        family != 'compressor' &&
+        family != 'fan' &&
+        family != 'gearbox' &&
+        family != 'conveyor' &&
+        family != 'hydraulic') {
+      throw BackupFormatException(
+          BackupRejection.invalidMachineRecord, 'machine family $family');
+    }
+    return BackupMachine(
+      id: id,
+      assetId: assetId,
+      name: name,
+      family: family,
+      manufacturer:
+          _p6Text(entry['manufacturer'] ?? '', 'machine manufacturer',
+              maxLen: 120, allowEmpty: true),
+      model: _p6Text(entry['model'] ?? '', 'machine model',
+          maxLen: 120, allowEmpty: true),
+      serialNumber:
+          _p6Text(entry['serialNumber'] ?? '', 'machine serialNumber',
+              maxLen: 120, allowEmpty: true),
+      location: _p6Text(entry['location'] ?? '', 'machine location',
+          maxLen: 200, allowEmpty: true),
+      installDate: _p6TimeOrNull(entry['installDate'], 'machine.installDate'),
+      ratedRpm: _p6IntOrNull(entry['ratedRpm'], 'machine ratedRpm',
+          min: 0, max: 10000000),
+      ratedPower: _p6Text(entry['ratedPower'] ?? '', 'machine ratedPower',
+          maxLen: 60, allowEmpty: true),
+      nameplateJson:
+          _p6Text(entry['nameplateJson'] ?? '', 'machine nameplateJson',
+              maxLen: 20000, allowEmpty: true),
+      defaultIntervalDays: _p6IntOrNull(entry['defaultIntervalDays'],
+          'machine defaultIntervalDays', min: 1, max: 36500),
+      notes: _p6Text(entry['notes'] ?? '', 'machine notes',
+          maxLen: 4000, allowEmpty: true),
+      archivedAt: _p6TimeOrNull(entry['archivedAt'], 'machine.archivedAt'),
+      createdAt: _requireTimestamp(entry['createdAt'], 'machines.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'machines.updatedAt'),
+    );
+  }
+
+  static BackupInvestigation _parseInvestigation(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'investigation');
+    final String status =
+        _p6Text(entry['status'], 'investigation status', maxLen: 20);
+    if (status != 'open' && status != 'closed') {
+      throw BackupFormatException(
+          BackupRejection.invalidMachineRecord, 'investigation $status');
+    }
+    return BackupInvestigation(
+      id: id,
+      machineId: _p6TextOrNull(entry['machineId'], 'investigation machineId',
+          maxLen: 60),
+      family: _p6Text(entry['family'], 'investigation family', maxLen: 20),
+      symptom: _p6Text(entry['symptom'], 'investigation symptom', maxLen: 40),
+      component: _p6Text(entry['component'] ?? '', 'investigation component',
+          maxLen: 80, allowEmpty: true),
+      title: _p6Text(entry['title'] ?? '', 'investigation title',
+          maxLen: 200, allowEmpty: true),
+      answersJson: _p6Text(entry['answersJson'] ?? '', 'investigation answers',
+          maxLen: 40000, allowEmpty: true),
+      status: status,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'investigations.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'investigations.updatedAt'),
+    );
+  }
+
+  static BackupInspection _parseInspection(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'inspection');
+    final String status =
+        _p6Text(entry['status'], 'inspection status', maxLen: 20);
+    if (status != 'in_progress' && status != 'complete') {
+      throw BackupFormatException(
+          BackupRejection.invalidMachineRecord, 'inspection $status');
+    }
+    final Object? itemsRaw = entry['items'];
+    if (itemsRaw is! List) {
+      throw const BackupFormatException(
+          BackupRejection.invalidStructure, 'inspection items is not a list');
+    }
+    final List<BackupInspectionItem> items = <BackupInspectionItem>[];
+    for (final Object? raw in itemsRaw) {
+      if (raw is! Map<String, Object?>) {
+        throw const BackupFormatException(
+            BackupRejection.invalidStructure, 'an item entry is not an object');
+      }
+      final String outcome =
+          _p6Text(raw['outcome'], 'inspection item outcome', maxLen: 30);
+      if (outcome != 'satisfactory' &&
+          outcome != 'requires_attention' &&
+          outcome != 'not_inspected' &&
+          outcome != 'not_applicable') {
+        throw BackupFormatException(
+            BackupRejection.invalidMachineRecord, 'item outcome $outcome');
+      }
+      items.add(BackupInspectionItem(
+        id: _p6Id(raw['id'], 'inspection item'),
+        itemKey: _p6Text(raw['itemKey'], 'inspection itemKey', maxLen: 80),
+        outcome: outcome,
+        note: _p6Text(raw['note'] ?? '', 'inspection item note',
+            maxLen: 4000, allowEmpty: true),
+        attachmentId: _p6TextOrNull(raw['attachmentId'], 'item attachmentId',
+            maxLen: 60),
+        unresolved: _p6Bool(raw['unresolved'] ?? false, 'item unresolved'),
+        sortOrder: _p6Int(raw['sortOrder'] ?? 0, 'item sortOrder',
+            min: 0, max: 100000),
+      ));
+    }
+    return BackupInspection(
+      id: id,
+      machineId: _p6Text(entry['machineId'], 'inspection machineId',
+          maxLen: 60),
+      checklistKey:
+          _p6Text(entry['checklistKey'], 'inspection checklistKey',
+              maxLen: 80),
+      status: status,
+      startedAt:
+          _requireTimestamp(entry['startedAt'], 'inspections.startedAt'),
+      completedAt:
+          _p6TimeOrNull(entry['completedAt'], 'inspections.completedAt'),
+      items: items,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'inspections.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'inspections.updatedAt'),
+    );
+  }
+
+  static BackupServiceRecord _parseServiceRecord(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'service record');
+    final String serviceType =
+        _p6Text(entry['serviceType'], 'service serviceType', maxLen: 20);
+    if (serviceType != 'preventive' &&
+        serviceType != 'corrective' &&
+        serviceType != 'inspection' &&
+        serviceType != 'other') {
+      throw BackupFormatException(
+          BackupRejection.invalidMachineRecord, 'serviceType $serviceType');
+    }
+    final Object? partsRaw = entry['parts'];
+    if (partsRaw is! List) {
+      throw const BackupFormatException(
+          BackupRejection.invalidStructure, 'service parts is not a list');
+    }
+    final List<BackupServicePart> parts = <BackupServicePart>[];
+    for (final Object? raw in partsRaw) {
+      if (raw is! Map<String, Object?>) {
+        throw const BackupFormatException(
+            BackupRejection.invalidStructure, 'a part entry is not an object');
+      }
+      parts.add(BackupServicePart(
+        id: _p6Id(raw['id'], 'service part'),
+        stockItemId:
+            _p6Text(raw['stockItemId'], 'part stockItemId', maxLen: 60),
+        quantity: _p6Int(raw['quantity'] ?? 1, 'part quantity',
+            min: 1, max: 1000000),
+        unitCostMinor: _p6IntOrNull(raw['unitCostMinor'], 'part unitCostMinor'),
+        note: _p6Text(raw['note'] ?? '', 'part note',
+            maxLen: 2000, allowEmpty: true),
+        createdAt: _requireTimestamp(raw['createdAt'], 'parts.createdAt'),
+      ));
+    }
+    return BackupServiceRecord(
+      id: id,
+      machineId: _p6Text(entry['machineId'], 'service machineId', maxLen: 60),
+      serviceDate:
+          _requireTimestamp(entry['serviceDate'], 'service.serviceDate'),
+      serviceType: serviceType,
+      reportedIssue: _p6Text(entry['reportedIssue'] ?? '',
+          'service reportedIssue', maxLen: 4000, allowEmpty: true),
+      workPerformed: _p6Text(entry['workPerformed'] ?? '', 'service work',
+          maxLen: 8000, allowEmpty: true),
+      observations: _p6Text(entry['observations'] ?? '', 'service observations',
+          maxLen: 4000, allowEmpty: true),
+      findings: _p6Text(entry['findings'] ?? '', 'service findings',
+          maxLen: 4000, allowEmpty: true),
+      unresolved: _p6Text(entry['unresolved'] ?? '', 'service unresolved',
+          maxLen: 4000, allowEmpty: true),
+      nextServiceDate:
+          _p6TimeOrNull(entry['nextServiceDate'], 'service.nextServiceDate'),
+      projectId: _p6TextOrNull(entry['projectId'], 'service projectId',
+          maxLen: 60),
+      technician: _p6Text(entry['technician'] ?? '', 'service technician',
+          maxLen: 120, allowEmpty: true),
+      notes: _p6Text(entry['notes'] ?? '', 'service notes',
+          maxLen: 4000, allowEmpty: true),
+      labourMinor: _p6Int(entry['labourMinor'] ?? 0, 'service labourMinor'),
+      partsMinor: _p6Int(entry['partsMinor'] ?? 0, 'service partsMinor'),
+      otherMinor: _p6Int(entry['otherMinor'] ?? 0, 'service otherMinor'),
+      currency: _p6Text(entry['currency'] ?? '', 'service currency',
+          maxLen: 3, allowEmpty: true),
+      parts: parts,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'serviceRecords.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'serviceRecords.updatedAt'),
+    );
+  }
+
+  static BackupMaintenanceSchedule _parseSchedule(Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'schedule');
+    final String kind = _p6Text(entry['kind'], 'schedule kind', maxLen: 20);
+    if (kind != 'once' && kind != 'recurring') {
+      throw BackupFormatException(
+          BackupRejection.invalidMachineRecord, 'schedule kind $kind');
+    }
+    final String status =
+        _p6Text(entry['status'], 'schedule status', maxLen: 20);
+    if (status != 'pending' &&
+        status != 'completed' &&
+        status != 'cancelled') {
+      throw BackupFormatException(
+          BackupRejection.invalidMachineRecord, 'schedule status $status');
+    }
+    return BackupMaintenanceSchedule(
+      id: id,
+      machineId: _p6Text(entry['machineId'], 'schedule machineId', maxLen: 60),
+      name: _p6Text(entry['name'], 'schedule name', maxLen: 120),
+      kind: kind,
+      dueDate: _requireTimestamp(entry['dueDate'], 'schedule.dueDate'),
+      intervalDays: _p6IntOrNull(entry['intervalDays'], 'schedule intervalDays',
+          min: 1, max: 36500),
+      status: status,
+      notifyEnabled:
+          _p6Bool(entry['notifyEnabled'] ?? true, 'schedule notifyEnabled'),
+      lastNotifiedDate:
+          _p6TimeOrNull(entry['lastNotifiedDate'], 'schedule.lastNotified'),
+      completedAt: _p6TimeOrNull(entry['completedAt'], 'schedule.completedAt'),
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'schedules.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'schedules.updatedAt'),
     );
   }
 

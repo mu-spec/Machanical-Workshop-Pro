@@ -17,7 +17,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/providers/app_providers.dart';
 import 'core/theme/app_system_ui.dart';
+import 'features/machine_doctor/infrastructure/ml_kit_ocr_reader.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,5 +33,15 @@ void main() {
   // The design is portrait-first. Landscape is supported by scrolling rather
   // than by a separate composition, so every orientation is allowed and nothing
   // is locked — a locked orientation would be a worse experience on tablets.
-  runApp(const ProviderScope(child: MwpApp()));
+  // Phase 07: the reviewed on-device reader replaces the honest default
+  // at the composition root. Tests that build their own ProviderScope keep
+  // UnavailableOcrReader — nothing else changes (ocr_reader.dart).
+  runApp(
+    ProviderScope(
+      overrides: <Override>[
+        ocrReaderProvider.overrideWithValue(const MlKitOcrReader()),
+      ],
+      child: const MwpApp(),
+    ),
+  );
 }

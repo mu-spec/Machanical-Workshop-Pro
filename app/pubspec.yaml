@@ -80,6 +80,38 @@ dependencies:
   # sends anything itself. Owner must `pub get`.
   share_plus: ^10.0.0
 
+  # Phase 07 — Machine Doctor & service manager. Four dependencies, each
+  # with a specific job; owner must `flutter pub get` (never run here).
+
+  # Real camera QR scanning (mnameplate / machine lookup). Bundled ML Kit
+  # barcode model on Android — fully offline, CameraX; the plugin requests
+  # the camera permission itself and reports denial as a first-class state.
+  # Only the two known `workshop-*` payload schemes are ever acted on.
+  mobile_scanner: ^7.5.1
+
+  # On-device nameplate OCR behind the Phase 02 OcrReader port. Bundled
+  # Latin text-recognition model (minSdk 21, no network, no Play Services
+  # requirement), MIT-licensed wrapper. Recognition output is a candidate
+  # the user must confirm — never an automatic specification. Closes
+  # blocker B-OCR-1 through the existing provider; UnavailableOcrReader
+  # stays as the honest fallback and test default.
+  google_mlkit_text_recognition: ^1.0.3
+  flutter_timezone: ^5.1.1
+
+  # Explicit user-selected image input for nameplate capture (gallery or
+  # camera via the system app — Android 24+, no configuration, no storage
+  # permission on modern Android photo picker).
+  image_picker: ^1.2.4
+
+  # Genuine local maintenance reminders (m66). Scheduled inexact (no
+  # exact-alarm privilege), permission state surfaced honestly, and the
+  # schedule itself lives in SQLite so a denied permission or a reboot
+  # never loses data.
+  flutter_local_notifications: ^23.2.0
+  # Local-timezone math for reminder scheduling and the per-day dedup
+  # rule; declared directly because this code imports it.
+  timezone: ^0.9.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -217,4 +217,20 @@ abstract final class AppRoutes {
   /// batch is Machine Doctor, so assigning this path to one would misdescribe
   /// it.
   static const String machineDoctor = '/tools/machine-doctor';
+
+  // Phase 07 — Machine Doctor & Service Manager (all under the reserved
+  // machine-doctor base so the module keeps one address space).
+  static const String machineList = '$machineDoctor/machines';
+  static const String machineNew = '$machineList/new';
+  static const String machineDetailPath = '$machineList/:id';
+  static const String machineEditPath = '$machineList/:id/edit';
+  static const String faultTree = '$machineDoctor/fault-tree';
+  static const String causesPath = '$faultTree/causes/:id';
+  static const String machineScan = '$machineDoctor/scan';
+  static const String serviceLog = '$machineDoctor/service-log';
+  static const String inspection = '$machineDoctor/inspection';
+  static const String reminders = '$machineDoctor/reminders';
+  static const String errorCodes = '$machineDoctor/error-codes';
+  static const String serviceHistory = '$machineDoctor/service-history';
+  static const String nameplate = '$machineDoctor/nameplate';
 }

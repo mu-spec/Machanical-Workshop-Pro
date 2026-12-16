@@ -37,6 +37,19 @@ import '../../features/identify/presentation/part_detail_screen.dart';
 import '../../features/identify/presentation/scan_screen.dart';
 import '../../features/identify/presentation/seal_screen.dart';
 import '../../features/identify/presentation/thread_reference_screen.dart';
+import '../../features/machine_doctor/presentation/cause_assessment_screen.dart';
+import '../../features/machine_doctor/presentation/error_codes_screen.dart';
+import '../../features/machine_doctor/presentation/fault_tree_screen.dart';
+import '../../features/machine_doctor/presentation/inspection_screen.dart';
+import '../../features/machine_doctor/presentation/machine_detail_screen.dart';
+import '../../features/machine_doctor/presentation/machine_doctor_hub_screen.dart';
+import '../../features/machine_doctor/presentation/machine_form_screen.dart';
+import '../../features/machine_doctor/presentation/machine_list_screen.dart';
+import '../../features/machine_doctor/presentation/machine_scan_screen.dart';
+import '../../features/machine_doctor/presentation/nameplate_screen.dart';
+import '../../features/machine_doctor/presentation/reminders_screen.dart';
+import '../../features/machine_doctor/presentation/service_history_screen.dart';
+import '../../features/machine_doctor/presentation/service_log_screen.dart';
 import '../../features/onboarding/presentation/onboarding_flow_screen.dart';
 import '../../features/projects/presentation/project_detail_screen.dart';
 import '../../features/projects/presentation/project_form_screen.dart';
@@ -773,20 +786,105 @@ GoRouter _buildRouter({
         ),
       ],
     ),
-    // Two of the three task cards remain honest placeholders — no fake
-    // calculator, no simulated diagnosis. Find a Part moved into the shell
-    // above (Phase 02 Identify system).
+    // Phase 07: the task card and the reserved module address both build
+    // the real Machine Doctor hub. Find a Part moved into the shell
+    // above (Phase 02 Identify system); Fabricate stays the Phase 04
+    // placeholder until its own phase lands.
     GoRoute(
       path: AppRoutes.diagnose,
       name: 'diagnose',
       builder: (BuildContext context, GoRouterState state) =>
-          const NotAvailableScreen(
-        title: 'Diagnose',
-        body: 'System checks, fault finding and maintenance guidance need a '
-            'technical reviewer to sign off the reference content. Until then '
-            'this screen offers no diagnosis.',
-        icon: Icons.troubleshoot_rounded,
+          const MachineDoctorHubScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.machineDoctor,
+      name: 'machineDoctor',
+      builder: (BuildContext context, GoRouterState state) =>
+          const MachineDoctorHubScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.machineList,
+      name: 'machineList',
+      builder: (BuildContext context, GoRouterState state) =>
+          const MachineListScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.machineNew,
+      name: 'machineNew',
+      builder: (BuildContext context, GoRouterState state) =>
+          const MachineFormScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.machineDetailPath,
+      name: 'machineDetail',
+      builder: (BuildContext context, GoRouterState state) =>
+          MachineDetailScreen(machineId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: AppRoutes.machineEditPath,
+      name: 'machineEdit',
+      builder: (BuildContext context, GoRouterState state) =>
+          MachineFormScreen(editId: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: AppRoutes.faultTree,
+      name: 'faultTree',
+      builder: (BuildContext context, GoRouterState state) =>
+          FaultTreeScreen(machineId: state.uri.queryParameters['machine']),
+    ),
+    GoRoute(
+      path: AppRoutes.causesPath,
+      name: 'causes',
+      builder: (BuildContext context, GoRouterState state) =>
+          CauseAssessmentScreen(
+        investigationId: state.pathParameters['id']!,
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.machineScan,
+      name: 'machineScan',
+      builder: (BuildContext context, GoRouterState state) =>
+          const MachineScanScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.serviceLog,
+      name: 'serviceLog',
+      builder: (BuildContext context, GoRouterState state) =>
+          ServiceLogScreen(machineId: state.uri.queryParameters['machine']),
+    ),
+    GoRoute(
+      path: AppRoutes.inspection,
+      name: 'inspection',
+      builder: (BuildContext context, GoRouterState state) => InspectionScreen(
+        machineId: state.uri.queryParameters['machine'],
+        inspectionId: state.uri.queryParameters['inspection'],
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.reminders,
+      name: 'reminders',
+      builder: (BuildContext context, GoRouterState state) =>
+          RemindersScreen(machineId: state.uri.queryParameters['machine']),
+    ),
+    GoRoute(
+      path: AppRoutes.errorCodes,
+      name: 'errorCodes',
+      builder: (BuildContext context, GoRouterState state) =>
+          const ErrorCodesScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.serviceHistory,
+      name: 'serviceHistory',
+      builder: (BuildContext context, GoRouterState state) =>
+          ServiceHistoryScreen(
+        machineId: state.uri.queryParameters['machine']!,
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.nameplate,
+      name: 'nameplate',
+      builder: (BuildContext context, GoRouterState state) =>
+          NameplateScreen(machineId: state.uri.queryParameters['machine']),
     ),
   ],
 );

@@ -72,7 +72,8 @@ class HomeScreen extends ConsumerWidget {
       case 'fabricate':
         context.pushNamed('fabricate');
       case 'diagnose':
-        context.pushNamed('diagnose');
+        // Phase 07: the Machine Doctor hub — real screens, no placeholder.
+        context.pushNamed('machineDoctor');
     }
   }
 
@@ -94,6 +95,9 @@ class HomeScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    // Phase 07: reconcile maintenance reminders once per app
+                    // start (invisible; see MaintenanceScheduleService).
+                    const _ReconcileReminders(),
                     HomeHeader(
                       compact: metrics.compact,
                       onNotifications: () =>
@@ -194,4 +198,32 @@ class _TaskCards extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Runs the reminder reconciliation once when Home first mounts. Failures
+/// are contained: a missing notification channel (desktop, tests) leaves
+/// the queue empty and claims nothing — schedules stay in the database.
+class _ReconcileReminders extends ConsumerStatefulWidget {
+  const _ReconcileReminders();
+
+  @override
+  ConsumerState<_ReconcileReminders> createState() =>
+      _ReconcileRemindersState();
+}
+
+class _ReconcileRemindersState extends ConsumerState<_ReconcileReminders> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>(() async {
+      try {
+        await ref.read(maintenanceScheduleServiceProvider).reconcile();
+      } on Object {
+        // Contained by design — see class doc.
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

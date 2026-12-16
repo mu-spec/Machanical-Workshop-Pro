@@ -115,7 +115,7 @@ void main() {
     if (f.existsSync()) f.deleteSync();
   });
 
-  group('schema 4 -> schema 6', () {
+  group('schema 4 -> current schema', () {
     test('upgrades the version and adds fabrication_designs', () async {
       _writeVersionFourFixture(path);
       final AppDatabase db = _openAt(path);
@@ -123,7 +123,7 @@ void main() {
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 6);
+      expect(version.single.read<int>('user_version'), 8);
 
       final List<QueryRow> tables = await db
           .customSelect(
@@ -211,7 +211,7 @@ void main() {
       addTearDown(again.close);
       final List<QueryRow> version =
           await again.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 6);
+      expect(version.single.read<int>('user_version'), 8);
       final List<QueryRow> projects = await again
           .customSelect('SELECT id FROM projects ORDER BY id')
           .get();

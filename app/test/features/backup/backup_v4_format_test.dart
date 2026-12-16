@@ -44,9 +44,9 @@ BackupFabricationDesign _design({
       updatedAt: DateTime.utc(2026, 2, 2),
     );
 
-/// The current build writes v5; this file pins the **v4 read path**, so
-/// the document is downgraded exactly the way a real v4 file looks:
-/// format 4, schema 5, no Phase 05 sections or counts, re-signed.
+/// This file pins the **v4 read path**: the document is downgraded
+/// exactly the way a real v4 file looks — format 4, schema 5, no Phase
+/// 05/06/07 sections or counts, re-signed.
 Map<String, Object?> _doc({List<BackupFabricationDesign>? designs}) {
   final Map<String, Object?> built = BackupFormat.build(
     projects: <BackupProject>[_datedProject()],
@@ -59,13 +59,33 @@ Map<String, Object?> _doc({List<BackupFabricationDesign>? designs}) {
         ..remove('cutJobs')
         ..remove('cutPlans')
         ..remove('stockItems')
-        ..remove('stockMovements');
+        ..remove('stockMovements')
+        ..remove('customers')
+        ..remove('quotations')
+        ..remove('quoteLines')
+        ..remove('invoices')
+        ..remove('projectServiceLinks')
+        ..remove('machines')
+        ..remove('investigations')
+        ..remove('inspections')
+        ..remove('serviceRecords')
+        ..remove('maintenanceSchedules');
   final Map<String, Object?> manifest =
       Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
         ..remove('cutJobCount')
         ..remove('cutPlanCount')
         ..remove('stockItemCount')
-        ..remove('stockMovementCount');
+        ..remove('stockMovementCount')
+        ..remove('customerCount')
+        ..remove('quotationCount')
+        ..remove('quoteLineCount')
+        ..remove('invoiceCount')
+        ..remove('serviceLinkCount')
+        ..remove('machineCount')
+        ..remove('investigationCount')
+        ..remove('inspectionCount')
+        ..remove('serviceRecordCount')
+        ..remove('scheduleCount');
   final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
     ..remove('checksum')
     ..['formatVersion'] = 4
@@ -89,7 +109,8 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v4 writing and round trip', () {
-    test('build writes format 4 / schema 5 with the fabrication section',
+    test('the v4 fixture carries format 4 / schema 5 with the fabrication '
+        'section',
         () {
       final Map<String, Object?> doc = _doc();
       expect(doc['formatVersion'], 4);

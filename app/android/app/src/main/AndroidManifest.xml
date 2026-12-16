@@ -8,6 +8,27 @@
       only if and when a feature genuinely requires it, with a documented reason.
     -->
 
+    <!--
+      Phase 07 additions. Each permission is tied to one real feature:
+
+      * CAMERA — the mobile_scanner QR reader (mnameplate / machine lookup).
+        Requested at runtime by the plugin only when the user opens the
+        scanner; denial is a first-class UI state with a manual-entry
+        fallback. Never used to photograph or transmit anything.
+      * POST_NOTIFICATIONS — maintenance reminders (m66), Android 13+.
+        Requested when the user enables notifications on a schedule;
+        a denied permission never blocks or deletes the schedule.
+      * RECEIVE_BOOT_COMPLETED — lets flutter_local_notifications re-arm
+        scheduled reminders after a reboot; the app reconciles against
+        the SQLite schedule on next launch either way.
+
+      Still no INTERNET permission: every Phase 07 feature (QR scan, OCR,
+      reminders) runs on-device.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:label="Mechanical Workshop Pro"
         android:name="${applicationName}"

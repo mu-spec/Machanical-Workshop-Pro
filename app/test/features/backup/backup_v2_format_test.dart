@@ -81,13 +81,45 @@ Map<String, Object?> _v2Doc({
         ..remove('calculationHistory')
         ..remove('calcPresets')
         ..remove('customFormulas')
-        ..remove('materialLinks');
+        ..remove('materialLinks')
+        // Every phase after v2 goes too — a genuine v2 file never carried
+        // them (Phase 04–07 sections and counts).
+        ..remove('fabricationDesigns')
+        ..remove('cutJobs')
+        ..remove('cutPlans')
+        ..remove('stockItems')
+        ..remove('stockMovements')
+        ..remove('customers')
+        ..remove('quotations')
+        ..remove('quoteLines')
+        ..remove('invoices')
+        ..remove('projectServiceLinks')
+        ..remove('machines')
+        ..remove('investigations')
+        ..remove('inspections')
+        ..remove('serviceRecords')
+        ..remove('maintenanceSchedules');
   final Map<String, Object?> manifest =
       Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
         ..remove('calculationCount')
         ..remove('presetCount')
         ..remove('formulaCount')
-        ..remove('materialLinkCount');
+        ..remove('materialLinkCount')
+        ..remove('fabricationDesignCount')
+        ..remove('cutJobCount')
+        ..remove('cutPlanCount')
+        ..remove('stockItemCount')
+        ..remove('stockMovementCount')
+        ..remove('customerCount')
+        ..remove('quotationCount')
+        ..remove('quoteLineCount')
+        ..remove('invoiceCount')
+        ..remove('serviceLinkCount')
+        ..remove('machineCount')
+        ..remove('investigationCount')
+        ..remove('inspectionCount')
+        ..remove('serviceRecordCount')
+        ..remove('scheduleCount');
   final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
     ..remove('checksum')
     ..['formatVersion'] = 2
@@ -141,7 +173,7 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v2 writing and round trip', () {
-    test('build writes format 3 / schema 4 with every section', () {
+    test('build writes format 7 / schema 8 with every section', () {
       final Map<String, Object?> doc = BackupFormat.build(
         projects: <BackupProject>[
           BackupProject(
@@ -163,9 +195,9 @@ void main() {
         projectParts: <BackupProjectPart>[_assoc()],
       );
       expect(doc['formatVersion'], kBackupFormatVersion);
-      expect(doc['formatVersion'], 4);
+      expect(doc['formatVersion'], 7);
       expect(doc['schemaVersion'], kBackupSchemaVersion);
-      expect(doc['schemaVersion'], 5);
+      expect(doc['schemaVersion'], 8);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['savedParts'], hasLength(1));

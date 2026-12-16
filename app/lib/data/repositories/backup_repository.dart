@@ -68,6 +68,12 @@ class BackupSummary {
     this.invoiceCount = 0,
     this.serviceLinkCount = 0,
     this.phase06SectionPresent = true,
+    this.machineCount = 0,
+    this.investigationCount = 0,
+    this.inspectionCount = 0,
+    this.serviceRecordCount = 0,
+    this.scheduleCount = 0,
+    this.phase07SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -122,6 +128,17 @@ class BackupSummary {
   /// quotations, invoices and service links untouched. Attachment rows are
   /// never part of any backup version (files never enter the archive).
   final bool phase06SectionPresent;
+
+  /// Phase 07 sections (0 for v1…v6 files).
+  final int machineCount;
+  final int investigationCount;
+  final int inspectionCount;
+  final int serviceRecordCount;
+  final int scheduleCount;
+
+  /// False for a v1…v6 file — restoring it leaves the current machines,
+  /// investigations, inspections, service records and schedules untouched.
+  final bool phase07SectionPresent;
 }
 
 /// A rejected operation.
@@ -202,6 +219,12 @@ class RestoreOutcome {
     this.restoredInvoices = 0,
     this.restoredServiceLinks = 0,
     this.phase06SectionPresent = true,
+    this.restoredMachines = 0,
+    this.restoredInvestigations = 0,
+    this.restoredInspections = 0,
+    this.restoredServiceRecords = 0,
+    this.restoredSchedules = 0,
+    this.phase07SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -249,6 +272,17 @@ class RestoreOutcome {
   final int restoredInvoices;
   final int restoredServiceLinks;
   final bool phase06SectionPresent;
+
+  /// Phase 07 sections written from the file. 0 with
+  /// [phase07SectionPresent] false means a v1…v6 file: the user's current
+  /// machines, investigations, inspections, service records and schedules
+  /// were preserved untouched.
+  final int restoredMachines;
+  final int restoredInvestigations;
+  final int restoredInspections;
+  final int restoredServiceRecords;
+  final int restoredSchedules;
+  final bool phase07SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -319,6 +353,13 @@ class BackupRepository {
     final List<QuoteLineRow> quoteLines;
     final List<InvoiceRow> invoices;
     final List<ProjectServiceLinkRow> serviceLinks;
+    final List<MachineRow> machines;
+    final List<InvestigationRow> investigations;
+    final List<InspectionRow> inspections;
+    final List<InspectionItemRow> inspectionItems;
+    final List<ServiceRecordRow> serviceRecords;
+    final List<ServicePartRow> serviceParts;
+    final List<MaintenanceScheduleRow> schedules;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
@@ -338,6 +379,13 @@ class BackupRepository {
       quoteLines = await _db.readAllQuoteLinesForBackup();
       invoices = await _db.readAllInvoicesForBackup();
       serviceLinks = await _db.readAllServiceLinksForBackup();
+      machines = await _db.readAllMachinesForBackup();
+      investigations = await _db.readAllInvestigationsForBackup();
+      inspections = await _db.readAllInspectionsForBackup();
+      inspectionItems = await _db.readAllInspectionItemsForBackup();
+      serviceRecords = await _db.readAllServiceRecordsForBackup();
+      serviceParts = await _db.readAllServicePartsForBackup();
+      schedules = await _db.readAllSchedulesForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -626,6 +674,122 @@ class BackupRepository {
             createdAt: l.createdAt,
           ),
       ],
+      machines: <BackupMachine>[
+        for (final MachineRow m in machines)
+          BackupMachine(
+            id: m.id,
+            assetId: m.assetId,
+            name: m.name,
+            family: m.family,
+            manufacturer: m.manufacturer,
+            model: m.model,
+            serialNumber: m.serialNumber,
+            location: m.location,
+            installDate: m.installDate,
+            ratedRpm: m.ratedRpm,
+            ratedPower: m.ratedPower,
+            nameplateJson: m.nameplateJson,
+            defaultIntervalDays: m.defaultIntervalDays,
+            notes: m.notes,
+            archivedAt: m.archivedAt,
+            createdAt: m.createdAt,
+            updatedAt: m.updatedAt,
+          ),
+      ],
+      investigations: <BackupInvestigation>[
+        for (final InvestigationRow i in investigations)
+          BackupInvestigation(
+            id: i.id,
+            machineId: i.machineId,
+            family: i.family,
+            symptom: i.symptom,
+            component: i.component,
+            title: i.title,
+            answersJson: i.answersJson,
+            status: i.status,
+            createdAt: i.createdAt,
+            updatedAt: i.updatedAt,
+          ),
+      ],
+      inspections: <BackupInspection>[
+        for (final InspectionRow i in inspections)
+          BackupInspection(
+            id: i.id,
+            machineId: i.machineId,
+            checklistKey: i.checklistKey,
+            status: i.status,
+            startedAt: i.startedAt,
+            completedAt: i.completedAt,
+            items: <BackupInspectionItem>[
+              for (final InspectionItemRow it in inspectionItems)
+                if (it.inspectionId == i.id)
+                  BackupInspectionItem(
+                    id: it.id,
+                    itemKey: it.itemKey,
+                    outcome: it.outcome,
+                    note: it.note,
+                    attachmentId: it.attachmentId,
+                    unresolved: it.unresolved,
+                    sortOrder: it.sortOrder,
+                  ),
+            ],
+            createdAt: i.createdAt,
+            updatedAt: i.updatedAt,
+          ),
+      ],
+      serviceRecords: <BackupServiceRecord>[
+        for (final ServiceRecordRow r in serviceRecords)
+          BackupServiceRecord(
+            id: r.id,
+            machineId: r.machineId,
+            serviceDate: r.serviceDate,
+            serviceType: r.serviceType,
+            reportedIssue: r.reportedIssue,
+            workPerformed: r.workPerformed,
+            observations: r.observations,
+            findings: r.findings,
+            unresolved: r.unresolved,
+            nextServiceDate: r.nextServiceDate,
+            projectId: r.projectId,
+            technician: r.technician,
+            notes: r.notes,
+            labourMinor: r.labourMinor,
+            partsMinor: r.partsMinor,
+            otherMinor: r.otherMinor,
+            currency: r.currency,
+            parts: <BackupServicePart>[
+              for (final ServicePartRow pt in serviceParts)
+                if (pt.serviceId == r.id)
+                  BackupServicePart(
+                    id: pt.id,
+                    stockItemId: pt.stockItemId,
+                    quantity: pt.quantity,
+                    unitCostMinor: pt.unitCostMinor,
+                    note: pt.note,
+                    createdAt: pt.createdAt,
+                  ),
+            ],
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+          ),
+      ],
+      schedules: <BackupMaintenanceSchedule>[
+        for (final MaintenanceScheduleRow sc in schedules)
+          BackupMaintenanceSchedule(
+            id: sc.id,
+            machineId: sc.machineId,
+            name: sc.name,
+            kind: sc.kind,
+            dueDate: sc.dueDate,
+            intervalDays: sc.intervalDays,
+            status: sc.status,
+            notifyEnabled: sc.notifyEnabled,
+            lastNotifiedDate: sc.lastNotifiedDate,
+            completedAt: sc.completedAt,
+            createdAt: sc.createdAt,
+            updatedAt: sc.updatedAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -663,6 +827,12 @@ class BackupRepository {
         invoiceCount: invoices.length,
         serviceLinkCount: serviceLinks.length,
         phase06SectionPresent: true,
+        machineCount: machines.length,
+        investigationCount: investigations.length,
+        inspectionCount: inspections.length,
+        serviceRecordCount: serviceRecords.length,
+        scheduleCount: schedules.length,
+        phase07SectionPresent: true,
       ),
     );
   }
@@ -750,6 +920,12 @@ class BackupRepository {
       invoiceCount: parsed.invoiceCount,
       serviceLinkCount: parsed.serviceLinkCount,
       phase06SectionPresent: parsed.customers != null,
+      machineCount: parsed.machineCount,
+      investigationCount: parsed.investigationCount,
+      inspectionCount: parsed.inspectionCount,
+      serviceRecordCount: parsed.serviceRecordCount,
+      scheduleCount: parsed.scheduleCount,
+      phase07SectionPresent: parsed.machines != null,
     );
   }
 
@@ -1302,6 +1478,151 @@ class BackupRepository {
                   ),
               ];
 
+    final List<MachinesCompanion>? machineRows = backup.machines == null
+        ? null
+        : <MachinesCompanion>[
+            for (final BackupMachine m in backup.machines!)
+              MachinesCompanion(
+                id: Value<String>(m.id),
+                assetId: Value<String>(m.assetId),
+                name: Value<String>(m.name),
+                family: Value<String>(m.family),
+                manufacturer: Value<String>(m.manufacturer),
+                model: Value<String>(m.model),
+                serialNumber: Value<String>(m.serialNumber),
+                location: Value<String>(m.location),
+                installDate: Value<DateTime?>(m.installDate),
+                ratedRpm: Value<int?>(m.ratedRpm),
+                ratedPower: Value<String>(m.ratedPower),
+                nameplateJson: Value<String>(m.nameplateJson),
+                defaultIntervalDays: Value<int?>(m.defaultIntervalDays),
+                notes: Value<String>(m.notes),
+                archivedAt: Value<DateTime?>(m.archivedAt),
+                createdAt: Value<DateTime>(m.createdAt),
+                updatedAt: Value<DateTime>(m.updatedAt),
+              ),
+          ];
+
+    final List<InvestigationsCompanion>? investigationRows =
+        backup.investigations == null
+            ? null
+            : <InvestigationsCompanion>[
+                for (final BackupInvestigation i in backup.investigations!)
+                  InvestigationsCompanion(
+                    id: Value<String>(i.id),
+                    machineId: Value<String?>(i.machineId),
+                    family: Value<String>(i.family),
+                    symptom: Value<String>(i.symptom),
+                    component: Value<String>(i.component),
+                    title: Value<String>(i.title),
+                    answersJson: Value<String>(i.answersJson),
+                    status: Value<String>(i.status),
+                    createdAt: Value<DateTime>(i.createdAt),
+                    updatedAt: Value<DateTime>(i.updatedAt),
+                  ),
+              ];
+
+    final List<InspectionsCompanion>? inspectionRows =
+        backup.inspections == null
+            ? null
+            : <InspectionsCompanion>[
+                for (final BackupInspection i in backup.inspections!)
+                  InspectionsCompanion(
+                    id: Value<String>(i.id),
+                    machineId: Value<String>(i.machineId),
+                    checklistKey: Value<String>(i.checklistKey),
+                    status: Value<String>(i.status),
+                    startedAt: Value<DateTime>(i.startedAt),
+                    completedAt: Value<DateTime?>(i.completedAt),
+                    createdAt: Value<DateTime>(i.createdAt),
+                    updatedAt: Value<DateTime>(i.updatedAt),
+                  ),
+              ];
+
+    final List<InspectionItemsCompanion>? inspectionItemRows =
+        backup.inspections == null
+            ? null
+            : <InspectionItemsCompanion>[
+                for (final BackupInspection i in backup.inspections!)
+                  for (final BackupInspectionItem it in i.items)
+                    InspectionItemsCompanion(
+                      id: Value<String>(it.id),
+                      inspectionId: Value<String>(i.id),
+                      itemKey: Value<String>(it.itemKey),
+                      outcome: Value<String>(it.outcome),
+                      note: Value<String>(it.note),
+                      attachmentId: Value<String?>(it.attachmentId),
+                      unresolved: Value<bool>(it.unresolved),
+                      sortOrder: Value<int>(it.sortOrder),
+                    ),
+              ];
+
+    final List<ServiceRecordsCompanion>? serviceRecordRows =
+        backup.serviceRecords == null
+            ? null
+            : <ServiceRecordsCompanion>[
+                for (final BackupServiceRecord r in backup.serviceRecords!)
+                  ServiceRecordsCompanion(
+                    id: Value<String>(r.id),
+                    machineId: Value<String>(r.machineId),
+                    serviceDate: Value<DateTime>(r.serviceDate),
+                    serviceType: Value<String>(r.serviceType),
+                    reportedIssue: Value<String>(r.reportedIssue),
+                    workPerformed: Value<String>(r.workPerformed),
+                    observations: Value<String>(r.observations),
+                    findings: Value<String>(r.findings),
+                    unresolved: Value<String>(r.unresolved),
+                    nextServiceDate: Value<DateTime?>(r.nextServiceDate),
+                    projectId: Value<String?>(r.projectId),
+                    technician: Value<String>(r.technician),
+                    notes: Value<String>(r.notes),
+                    labourMinor: Value<int>(r.labourMinor),
+                    partsMinor: Value<int>(r.partsMinor),
+                    otherMinor: Value<int>(r.otherMinor),
+                    currency: Value<String>(r.currency),
+                    createdAt: Value<DateTime>(r.createdAt),
+                    updatedAt: Value<DateTime>(r.updatedAt),
+                  ),
+              ];
+
+    final List<ServicePartsCompanion>? servicePartRows =
+        backup.serviceRecords == null
+            ? null
+            : <ServicePartsCompanion>[
+                for (final BackupServiceRecord r in backup.serviceRecords!)
+                  for (final BackupServicePart pt in r.parts)
+                    ServicePartsCompanion(
+                      id: Value<String>(pt.id),
+                      serviceId: Value<String>(r.id),
+                      stockItemId: Value<String>(pt.stockItemId),
+                      quantity: Value<int>(pt.quantity),
+                      unitCostMinor: Value<int?>(pt.unitCostMinor),
+                      note: Value<String>(pt.note),
+                      createdAt: Value<DateTime>(pt.createdAt),
+                    ),
+              ];
+
+    final List<MaintenanceSchedulesCompanion>? scheduleRows =
+        backup.schedules == null
+            ? null
+            : <MaintenanceSchedulesCompanion>[
+                for (final BackupMaintenanceSchedule sc in backup.schedules!)
+                  MaintenanceSchedulesCompanion(
+                    id: Value<String>(sc.id),
+                    machineId: Value<String>(sc.machineId),
+                    name: Value<String>(sc.name),
+                    kind: Value<String>(sc.kind),
+                    dueDate: Value<DateTime>(sc.dueDate),
+                    intervalDays: Value<int?>(sc.intervalDays),
+                    status: Value<String>(sc.status),
+                    notifyEnabled: Value<bool>(sc.notifyEnabled),
+                    lastNotifiedDate: Value<DateTime?>(sc.lastNotifiedDate),
+                    completedAt: Value<DateTime?>(sc.completedAt),
+                    createdAt: Value<DateTime>(sc.createdAt),
+                    updatedAt: Value<DateTime>(sc.updatedAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
@@ -1322,6 +1643,13 @@ class BackupRepository {
         quoteLineRows: quoteLineRows,
         invoiceRows: invoiceRows,
         serviceLinkRows: serviceLinkRows,
+        machineRows: machineRows,
+        investigationRows: investigationRows,
+        inspectionRows: inspectionRows,
+        inspectionItemRows: inspectionItemRows,
+        serviceRecordRows: serviceRecordRows,
+        servicePartRows: servicePartRows,
+        scheduleRows: scheduleRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -1362,6 +1690,12 @@ class BackupRepository {
       restoredInvoices: backup.invoices?.length ?? 0,
       restoredServiceLinks: backup.serviceLinks?.length ?? 0,
       phase06SectionPresent: backup.customers != null,
+      restoredMachines: backup.machines?.length ?? 0,
+      restoredInvestigations: backup.investigations?.length ?? 0,
+      restoredInspections: backup.inspections?.length ?? 0,
+      restoredServiceRecords: backup.serviceRecords?.length ?? 0,
+      restoredSchedules: backup.schedules?.length ?? 0,
+      phase07SectionPresent: backup.machines != null,
     );
   }
 }

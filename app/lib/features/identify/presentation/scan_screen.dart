@@ -1,7 +1,8 @@
 /// m29 / mcapture — Confirm scanned part number.
 ///
 /// The flow the specification requires, with the honest OCR boundary
-/// (blocker B-OCR-1, see `ocr_reader.dart`). The scanner is family-aware:
+/// (Phase 07 closed blocker B-OCR-1: the reviewed ML Kit reader is the
+/// production adapter — see `ocr_reader.dart`). The scanner is family-aware:
 /// the family selector picks the family, and the confirmed marking is
 /// searched through that family's dedicated route (bearing/belt) or the
 /// family-scoped designation matcher — never a cross-family guess:
@@ -22,6 +23,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_routes.dart';
@@ -84,21 +86,36 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     super.dispose();
   }
 
-  /// User-initiated capture. The port answers honestly; no image source is
-  /// fabricated and no text is invented.
+  /// User-initiated capture (Phase 07): a real photo through
+  /// image_picker, handed to the reviewed on-device reader. The port
+  /// answers honestly — no text is ever invented, and a cancelled picker
+  /// is not an error.
   Future<void> _capture() async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      // No image source (camera/gallery plugin) is integrated in this build
-      // either — see the reader's answer, which states the whole boundary.
+      final XFile? file = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1920,
+        imageQuality: 92,
+      );
+      if (file == null) {
+        setState(() => _outcome = const OcrCancelled());
+        return;
+      }
       final OcrOutcome outcome = await ref
           .read(ocrReaderProvider)
-          .recognizeText(imagePath: '');
+          .recognizeText(imagePath: file.path);
       setState(() => _outcome = outcome);
       if (outcome is OcrText) {
         _recognized.text = outcome.text;
       }
+    } on Object catch (e) {
+      setState(() => _outcome = OcrUnavailable(
+            'The photo could not be read (${e.runtimeType}). Type or '
+            'correct the marking below — the manual path searches the '
+            'same catalogue.',
+          ));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

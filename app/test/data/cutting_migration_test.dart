@@ -27,10 +27,47 @@ AppDatabase _openAt(String path) =>
 void _downgradeToFive(String path) {
   final Database raw = sqlite3.open(path);
   try {
+    // Phase 05 objects under test.
     raw.execute('DROP TABLE IF EXISTS cut_plans');
     raw.execute('DROP TABLE IF EXISTS cut_jobs');
     raw.execute('DROP TABLE IF EXISTS stock_movements');
     raw.execute('DROP TABLE IF EXISTS stock_items');
+    // A real Phase 05 install has no Phase 06/07 objects either — strip
+    // them so the 6→7 and 7→8 branches run against a genuine v5 file
+    // (attachments is kept: the 7→8 branch recreates it in place).
+    raw.execute('DROP TABLE IF EXISTS project_service_links');
+    raw.execute('DROP TABLE IF EXISTS customers');
+    raw.execute('DROP TABLE IF EXISTS quotations');
+    raw.execute('DROP TABLE IF EXISTS quote_lines');
+    raw.execute('DROP TABLE IF EXISTS invoices');
+    raw.execute('DROP TABLE IF EXISTS machines');
+    raw.execute('DROP TABLE IF EXISTS investigations');
+    raw.execute('DROP TABLE IF EXISTS inspections');
+    raw.execute('DROP TABLE IF EXISTS inspection_items');
+    raw.execute('DROP TABLE IF EXISTS service_records');
+    raw.execute('DROP TABLE IF EXISTS service_parts');
+    raw.execute('DROP TABLE IF EXISTS maintenance_schedules');
+    raw.execute('DROP INDEX IF EXISTS idx_projects_job_number');
+    for (final String col in <String>[
+      'job_number', 'customer_id', 'status', 'priority', 'due_date', 'notes',
+    ]) {
+      raw.execute('ALTER TABLE projects DROP COLUMN $col');
+    }
+    for (final String col in <String>[
+      'workshop_name', 'workshop_logo_path', 'workshop_address',
+      'workshop_phone', 'workshop_email', 'workshop_tax_id',
+      'default_currency', 'quotation_terms', 'quote_validity_days',
+      'payment_instructions', 'doc_quote_prefix', 'doc_invoice_prefix',
+      'doc_receipt_prefix', 'doc_quote_seq', 'doc_invoice_seq',
+      'doc_receipt_seq',
+    ]) {
+      raw.execute('ALTER TABLE app_settings DROP COLUMN $col');
+    }
+    for (final String col in <String>[
+      'category', 'supplier', 'bin_location', 'min_stock', 'unit', 'notes',
+    ]) {
+      raw.execute('ALTER TABLE stock_items DROP COLUMN $col');
+    }
     raw.execute('PRAGMA user_version = 5');
   } finally {
     raw.dispose();
@@ -72,7 +109,7 @@ void main() {
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 6);
+      expect(version.single.read<int>('user_version'), 8);
 
       // Pre-existing row survived.
       final List<QueryRow> projects =
@@ -147,7 +184,7 @@ void main() {
       addTearDown(again.close);
       final List<QueryRow> version2 =
           await again.customSelect('PRAGMA user_version').get();
-      expect(version2.single.read<int>('user_version'), 6);
+      expect(version2.single.read<int>('user_version'), 8);
     });
 
     test('restore keeps cutting sections when the backup predates them '

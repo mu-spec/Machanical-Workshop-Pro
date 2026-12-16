@@ -22,6 +22,10 @@ import '../../features/attachments/attachment_service.dart';
 import '../../features/home/domain/project.dart';
 import '../../features/identify/application/identify_controller.dart';
 import '../../features/identify/domain/ocr_reader.dart';
+import '../../features/machine_doctor/data/machine_doctor_repository.dart';
+import '../../features/machine_doctor/domain/maintenance_notifier.dart';
+import '../../features/machine_doctor/infrastructure/flutter_maintenance_notifier.dart';
+import '../../features/machine_doctor/infrastructure/maintenance_schedule_service.dart';
 import '../../features/cutting/application/plan_service.dart';
 import '../../features/cutting/application/stock_service.dart';
 import '../../features/projects/application/project_actions.dart';
@@ -304,6 +308,41 @@ final NotifierProvider<IdentifyController, IdentifyState>
 final Provider<OcrReader> ocrReaderProvider = Provider<OcrReader>(
   (Ref ref) => const UnavailableOcrReader(),
   name: 'ocrReader',
+);
+
+/// Phase 07 overrides [ocrReaderProvider] in `main()` with the reviewed
+/// ML Kit adapter; the default above stays the honest fallback and the
+/// unit-test default (see ocr_reader.dart).
+
+/// Phase 07 Machine Doctor data access.
+final StreamProvider<List<MachineRow>> machineListProvider =
+    StreamProvider<List<MachineRow>>(
+  (Ref ref) =>
+      ref.watch(machineDoctorRepositoryProvider).watchMachines(),
+  name: 'machineList',
+);
+
+final Provider<MachineDoctorRepository> machineDoctorRepositoryProvider =
+    Provider<MachineDoctorRepository>(
+  (Ref ref) => DriftMachineDoctorRepository(ref.watch(appDatabaseProvider)),
+  name: 'machineDoctorRepository',
+);
+
+/// Maintenance-reminder delivery (local notifications, inexact 09:00).
+final Provider<MaintenanceNotifierPort> maintenanceNotifierProvider =
+    Provider<MaintenanceNotifierPort>(
+  (Ref ref) => FlutterMaintenanceNotifier(),
+  name: 'maintenanceNotifier',
+);
+
+/// Reconciles maintenance-schedule rows with [maintenanceNotifierProvider].
+final Provider<MaintenanceScheduleService> maintenanceScheduleServiceProvider =
+    Provider<MaintenanceScheduleService>(
+  (Ref ref) => MaintenanceScheduleService(
+    db: ref.watch(appDatabaseProvider),
+    notifier: ref.watch(maintenanceNotifierProvider),
+  ),
+  name: 'maintenanceScheduleService',
 );
 
 /// Global Search → Parts: genuine catalogue results as search entries.

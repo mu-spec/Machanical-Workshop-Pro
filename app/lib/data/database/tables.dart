@@ -950,7 +950,19 @@ class Invoices extends Table {
 @DataClassName('AttachmentRow')
 class Attachments extends Table {
   TextColumn get id => text()();
-  TextColumn get projectId => text()();
+
+  /// Owning project — nullable since the Phase 07 (schema 8) recreate:
+  /// machine / investigation / inspection / service attachments have no
+  /// project and set [subjectKind]/[subjectId] instead. Project-scoped rows
+  /// keep behaving exactly as Phase 06 did.
+  TextColumn get projectId => text().nullable()();
+
+  /// 'project' | 'machine' | 'investigation' | 'inspection' | 'service'.
+  TextColumn get subjectKind =>
+      text().withDefault(const Constant('project'))();
+
+  /// Record id inside [subjectKind] for non-project attachments.
+  TextColumn get subjectId => text().nullable()();
   /// Original user file name, sanitised to a safe basename (<= 120 chars).
   TextColumn get fileName => text()();
   /// Path relative to the app's attachments directory; unique — a collision
@@ -981,6 +993,235 @@ class ProjectServiceLinks extends Table {
   /// has a record to point at (shown honestly as "not linked yet").
   TextColumn get refId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+// ── Phase 07: Machine Doctor & service manager ───────────────────────────
+
+/// A machine / equipment record. `assetId` is the stable local identity the
+/// QR label encodes; specs are user-entered (nameplate-confirmed) data —
+/// nothing here is ever inferred by the app.
+@DataClassName('MachineRow')
+class Machines extends Table {
+  TextColumn get id => text()();
+
+  /// Stable asset identifier (e.g. `M-0001`), unique — the QR payload key.
+  TextColumn get assetId => text().unique()();
+
+  TextColumn get name => text().withLength(min: 1, max: 120)();
+
+  /// EquipmentFamily.name slug: pump | compressor | fan | gearbox |
+  /// conveyor | hydraulic.
+  TextColumn get family => text().customConstraint(
+          "NOT NULL CHECK (family IN ('pump','compressor','fan','gearbox',"
+          "'conveyor','hydraulic'))")();
+
+  TextColumn get manufacturer => text().withDefault(const Constant(''))();
+  TextColumn get model => text().withDefault(const Constant(''))();
+  TextColumn get serialNumber => text().withDefault(const Constant(''))();
+  TextColumn get location => text().withDefault(const Constant(''))();
+
+  /// Installation date where known; null = not known, never guessed.
+  DateTimeColumn get installDate => dateTime().nullable()();
+
+  /// Rated RPM from the nameplate (user-confirmed). Null = not known.
+  IntColumn get ratedRpm => integer().nullable()();
+
+  /// Rated power as written on the nameplate (e.g. "11 kW") — free text
+  /// because nameplates are not uniform; confirmed, not parsed.
+  TextColumn get ratedPower => text().withDefault(const Constant(''))();
+
+  /// Other confirmed nameplate fields as JSON object (string keys).
+  TextColumn get nameplateJson => text().withDefault(const Constant(''))();
+
+  /// Default maintenance interval in days (feeds schedule suggestions).
+  IntColumn get defaultIntervalDays => integer().nullable()();
+
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get archivedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_investigations_machine', columns: {#machineId})
+/// A saved fault investigation (m60/m61). Answers travel as JSON so a
+/// historical run replays exactly as it happened.
+@DataClassName('InvestigationRow')
+class Investigations extends Table {
+  TextColumn get id => text()();
+
+  /// Null = a standalone investigation not yet associated with a machine.
+  TextColumn get machineId => text().nullable()();
+
+  /// EquipmentFamily slug.
+  TextColumn get family => text()();
+  TextColumn get symptom => text()();
+  TextColumn get component => text().withDefault(const Constant(''))();
+  TextColumn get title => text().withDefault(const Constant(''))();
+
+  /// JSON array of Answer objects — the preserved investigation history.
+  TextColumn get answersJson => text().withDefault(const Constant('[]'))();
+
+  /// open | closed.
+  TextColumn get status => text().withDefault(const Constant('open'))();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_inspections_machine', columns: {#machineId})
+/// One checklist run (m65).
+@DataClassName('InspectionRow')
+class Inspections extends Table {
+  TextColumn get id => text()();
+  TextColumn get machineId => text()();
+
+  /// ChecklistDefinition key.
+  TextColumn get checklistKey => text()();
+
+  /// in_progress | complete — an unfinished run is never auto-completed.
+  TextColumn get status => text().withDefault(const Constant('in_progress'))();
+
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_inspection_items_inspection', columns: {#inspectionId})
+/// One item's recorded outcome within a checklist run.
+@DataClassName('InspectionItemRow')
+class InspectionItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get inspectionId => text()();
+
+  /// ChecklistItem key.
+  TextColumn get itemKey => text()();
+
+  /// satisfactory | requires_attention | not_inspected | not_applicable.
+  TextColumn get outcome =>
+      text().withDefault(const Constant('not_inspected'))();
+
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  /// Phase 06 attachment id when the user attached evidence; nullable.
+  TextColumn get attachmentId => text().nullable()();
+
+  /// Mirrors `outcome == requires_attention` for report queries.
+  BoolColumn get unresolved => boolean().withDefault(const Constant(false))();
+
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_service_records_machine', columns: {#machineId})
+/// A completed-work service log entry (m64). History rows are preserved;
+/// edits are the user's explicit correction, timestamped via updated_at.
+@DataClassName('ServiceRecordRow')
+class ServiceRecords extends Table {
+  TextColumn get id => text()();
+  TextColumn get machineId => text()();
+  DateTimeColumn get serviceDate => dateTime()();
+
+  /// preventive | corrective | inspection | other.
+  TextColumn get serviceType => text().withDefault(const Constant('other'))();
+
+  TextColumn get reportedIssue => text().withDefault(const Constant(''))();
+  TextColumn get workPerformed => text().withDefault(const Constant(''))();
+  TextColumn get observations => text().withDefault(const Constant(''))();
+  TextColumn get findings => text().withDefault(const Constant(''))();
+
+  /// Unresolved issues carried forward — never silently closed.
+  TextColumn get unresolved => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get nextServiceDate => dateTime().nullable()();
+
+  /// Workshop project association (validated in Dart, no SQL FK).
+  TextColumn get projectId => text().nullable()();
+
+  /// User-entered technician / contractor name — never fabricated.
+  TextColumn get technician => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  /// Actual recorded expenses in minor units (money engine rules).
+  IntColumn get labourMinor => integer().withDefault(const Constant(0))();
+  IntColumn get partsMinor => integer().withDefault(const Constant(0))();
+  IntColumn get otherMinor => integer().withDefault(const Constant(0))();
+
+  /// Currency code for the expense fields ('' when all expenses are 0).
+  TextColumn get currency => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_service_parts_service', columns: {#serviceId})
+/// Parts consumed by a service record, referencing real stock items.
+/// Consumption itself is a separate, explicit StockService action.
+@DataClassName('ServicePartRow')
+class ServiceParts extends Table {
+  TextColumn get id => text()();
+  TextColumn get serviceId => text()();
+  TextColumn get stockItemId => text()();
+
+  /// Quantity in whole stock units (matches StockItems.quantity being int).
+  IntColumn get quantity => integer().withDefault(const Constant(1))();
+
+  /// Optional per-unit cost snapshot at time of service (minor units).
+  IntColumn get unitCostMinor => integer().nullable()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_maintenance_schedules_machine', columns: {#machineId})
+/// A maintenance schedule (m66). Due status is always computed from these
+/// persisted dates — never estimated, never a badge without a schedule.
+@DataClassName('MaintenanceScheduleRow')
+class MaintenanceSchedules extends Table {
+  TextColumn get id => text()();
+  TextColumn get machineId => text()();
+
+  TextColumn get name => text().withLength(min: 1, max: 120)();
+
+  /// once | recurring.
+  TextColumn get kind => text().withDefault(const Constant('once'))();
+  DateTimeColumn get dueDate => dateTime()();
+
+  /// Required when kind = recurring; days between services.
+  IntColumn get intervalDays => integer().nullable()();
+
+  /// pending | completed | cancelled.
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+
+  BoolColumn get notifyEnabled => boolean().withDefault(const Constant(true))();
+
+  /// Last local calendar day a notification was shown — the dedup key.
+  DateTimeColumn get lastNotifiedDate => dateTime().nullable()();
+
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};

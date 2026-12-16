@@ -23,6 +23,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../machine_doctor/domain/knowledge_catalog.dart';
+import '../../machine_doctor/domain/knowledge_types.dart';
+
 import '../../../core/providers/app_providers.dart';
 import '../../../data/database/app_database.dart';
 import '../../../core/theme/app_colors.dart';
@@ -92,6 +95,10 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
             const <CustomerRow>[];
     final List<StockItemRow> stock =
         ref.watch(stockListProvider).valueOrNull ?? const <StockItemRow>[];
+    // Phase 07: machines from their live rows; knowledge records are the
+    // reviewed code registry (All segment only, Phase 06 pattern).
+    final List<MachineRow> machines =
+        ref.watch(machineListProvider).valueOrNull ?? const <MachineRow>[];
     final List<SearchableProject> searchable = projects.valueOrNull
             ?.map(
               (Project p) => SearchableProject(
@@ -157,6 +164,34 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
                 routeName: 'stockItem',
                 pathParameters: <String, String>{'id': item.id},
               ),
+            for (final MachineRow m in machines)
+              SearchEntry(
+                category: SearchCategory.destinations,
+                title: m.name,
+                subtitle: 'Machine · ${m.assetId}',
+                keywords: <String>[
+                  'machine', 'equipment', m.assetId, m.family,
+                  if (m.model.isNotEmpty) m.model,
+                  if (m.serialNumber.isNotEmpty) m.serialNumber,
+                  if (m.location.isNotEmpty) m.location,
+                ],
+                route: '/tools/machine-doctor/machines/${m.id}',
+                routeName: 'machineDetail',
+                pathParameters: <String, String>{'id': m.id},
+              ),
+            for (final KnowledgeRecord r in kKnowledgeRecords)
+              if (r.runnable)
+                SearchEntry(
+                  category: SearchCategory.destinations,
+                  title: '${r.family.label} — ${r.symptomText}',
+                  subtitle: 'Guidance · symptom check',
+                  keywords: <String>[
+                    'machine', 'doctor', 'diagnose', 'fault',
+                    r.family.label, r.symptom.label, ...r.components,
+                  ],
+                  route: '/tools/machine-doctor/fault-tree',
+                  routeName: 'faultTree',
+                ),
           ],
         ],
       ),

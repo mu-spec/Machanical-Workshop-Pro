@@ -189,7 +189,7 @@ void main() {
       // Touching the schema forces the migration to run.
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 2);
+      expect(version.single.read<int>('user_version'), 8);
 
       final List<QueryRow> tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -318,7 +318,7 @@ void main() {
       addTearDown(second.close);
       final List<QueryRow> version =
           await second.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 2);
+      expect(version.single.read<int>('user_version'), 8);
 
       final List<ProjectRow> rows = await second.watchRecentProjects().first;
       expect(rows, hasLength(3));
@@ -326,13 +326,13 @@ void main() {
   });
 
   group('fresh installation', () {
-    test('creates schema 2 with both tables and no settings row', () async {
+    test('creates the current schema with both tables and no settings row', () async {
       final AppDatabase db = _openAt(path);
       addTearDown(db.close);
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 2);
+      expect(version.single.read<int>('user_version'), 8);
 
       final List<QueryRow> tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")

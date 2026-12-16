@@ -247,6 +247,42 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
     route: '/settings/about',
     routeName: 'settingsAbout',
   ),
+
+  // ── Phase 07: Machine Doctor destinations (All segment only) ────────────
+  SearchEntry(
+    category: SearchCategory.destinations,
+    title: 'Machine Doctor',
+    subtitle: 'Symptom checks, inspections and maintenance guidance',
+    keywords: <String>['machine', 'doctor', 'diagnose', 'fault', 'symptom',
+        'troubleshoot', 'maintenance'],
+    route: '/tools/machine-doctor',
+    routeName: 'machineDoctor',
+  ),
+  SearchEntry(
+    category: SearchCategory.destinations,
+    title: 'Machines',
+    subtitle: 'Equipment records and service due dates',
+    keywords: <String>['machine', 'equipment', 'fleet', 'asset', 'service due'],
+    route: '/tools/machine-doctor/machines',
+    routeName: 'machineList',
+  ),
+  SearchEntry(
+    category: SearchCategory.destinations,
+    title: 'Maintenance reminders',
+    subtitle: 'Local service reminders and schedules',
+    keywords: <String>['reminder', 'schedule', 'due', 'notification',
+        'interval'],
+    route: '/tools/machine-doctor/reminders',
+    routeName: 'reminders',
+  ),
+  SearchEntry(
+    category: SearchCategory.destinations,
+    title: 'Error-code finder',
+    subtitle: 'Manufacturer code lookup (verified records only)',
+    keywords: <String>['error', 'code', 'fault code', 'alarm', 'manufacturer'],
+    route: '/tools/machine-doctor/error-codes',
+    routeName: 'errorCodes',
+  ),
 ];
 
 /// One project, flattened to what search needs.

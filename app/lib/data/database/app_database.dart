@@ -43,6 +43,13 @@ part 'app_database.g.dart';
     Invoices,
     Attachments,
     ProjectServiceLinks,
+    Machines,
+    Investigations,
+    Inspections,
+    InspectionItems,
+    ServiceRecords,
+    ServiceParts,
+    MaintenanceSchedules,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -57,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -191,6 +198,63 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(stockItems, stockItems.minStock);
             await m.addColumn(stockItems, stockItems.unit);
             await m.addColumn(stockItems, stockItems.notes);
+          }
+          if (from < 8) {
+            // 7 -> 8 adds the Phase 07 Machine Doctor & service manager:
+            // seven additive tables (machines, investigations, inspections
+            // + items, service records + parts, maintenance schedules) with
+            // their indexes, plus ONE recreate: `attachments` gains a
+            // nullable project_id and subject_kind/subject_id columns so
+            // machine, investigation, inspection and service evidence can
+            // associate honestly. Every existing row is copied with
+            // subject_kind='project' — nothing is lost, no value rewritten.
+            await m.createTable(machines);
+            await m.createTable(investigations);
+            await m.createTable(inspections);
+            await m.createTable(inspectionItems);
+            await m.createTable(serviceRecords);
+            await m.createTable(serviceParts);
+            await m.createTable(maintenanceSchedules);
+
+            await m.createIndex(idxInvestigationsMachine);
+            await m.createIndex(idxInspectionsMachine);
+            await m.createIndex(idxInspectionItemsInspection);
+            await m.createIndex(idxServiceRecordsMachine);
+            await m.createIndex(idxServicePartsService);
+            await m.createIndex(idxMaintenanceSchedulesMachine);
+
+            // SQLite cannot relax a column's nullability in place — the
+            // documented table-recreate path: build the new shape, copy,
+            // swap. Column order below matches the drift definition; names
+            // and defaults are what the schema check compares.
+            await m.customStatement(
+              'CREATE TABLE attachments_new ('
+              'id TEXT NOT NULL PRIMARY KEY, '
+              'project_id TEXT, '
+              "subject_kind TEXT NOT NULL DEFAULT 'project', "
+              'subject_id TEXT, '
+              'file_name TEXT NOT NULL, '
+              'stored_path TEXT NOT NULL UNIQUE, '
+              "mime_type TEXT NOT NULL DEFAULT '', "
+              'size_bytes INTEGER NOT NULL DEFAULT 0, '
+              "kind TEXT NOT NULL DEFAULT 'other', "
+              "note TEXT NOT NULL DEFAULT '', "
+              'created_at INTEGER NOT NULL)',
+            );
+            await m.customStatement(
+              'INSERT INTO attachments_new (id, project_id, subject_kind, '
+              'subject_id, file_name, stored_path, mime_type, size_bytes, '
+              "kind, note, created_at) SELECT id, project_id, 'project', "
+              'NULL, file_name, stored_path, mime_type, size_bytes, kind, '
+              'note, created_at FROM attachments',
+            );
+            await m.customStatement('DROP TABLE attachments');
+            await m.customStatement(
+              'ALTER TABLE attachments_new RENAME TO attachments',
+            );
+            // The recreate dropped the old table's index with it — put the
+            // project index back so an upgraded schema matches a fresh one.
+            await m.createIndex(idxAttachmentsProject);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -900,6 +964,13 @@ class AppDatabase extends _$AppDatabase {
     List<QuoteLinesCompanion>? quoteLineRows,
     List<InvoicesCompanion>? invoiceRows,
     List<ProjectServiceLinksCompanion>? serviceLinkRows,
+    List<MachinesCompanion>? machineRows,
+    List<InvestigationsCompanion>? investigationRows,
+    List<InspectionsCompanion>? inspectionRows,
+    List<InspectionItemsCompanion>? inspectionItemRows,
+    List<ServiceRecordsCompanion>? serviceRecordRows,
+    List<ServicePartsCompanion>? servicePartRows,
+    List<MaintenanceSchedulesCompanion>? scheduleRows,
     // Attachments are intentionally absent: files are never stored inside a
     // backup archive, so a restore must not replace attachment rows either
     // (the table is simply left untouched). Disclosed in the ledger.
@@ -1035,6 +1106,52 @@ class AppDatabase extends _$AppDatabase {
         }
       }
 
+      // Phase 07: the same null-means-keep-current rule — a pre-v7 file
+      // leaves the user's machines, investigations, inspections, service
+      // records and schedules untouched; a v7 file replaces wholesale.
+      if (machineRows != null) {
+        await delete(machines).go();
+        for (final MachinesCompanion r in machineRows) {
+          await into(machines).insert(r);
+        }
+      }
+      if (investigationRows != null) {
+        await delete(investigations).go();
+        for (final InvestigationsCompanion r in investigationRows) {
+          await into(investigations).insert(r);
+        }
+      }
+      if (inspectionRows != null) {
+        await delete(inspections).go();
+        for (final InspectionsCompanion r in inspectionRows) {
+          await into(inspections).insert(r);
+        }
+      }
+      if (inspectionItemRows != null) {
+        await delete(inspectionItems).go();
+        for (final InspectionItemsCompanion r in inspectionItemRows) {
+          await into(inspectionItems).insert(r);
+        }
+      }
+      if (serviceRecordRows != null) {
+        await delete(serviceRecords).go();
+        for (final ServiceRecordsCompanion r in serviceRecordRows) {
+          await into(serviceRecords).insert(r);
+        }
+      }
+      if (servicePartRows != null) {
+        await delete(serviceParts).go();
+        for (final ServicePartsCompanion r in servicePartRows) {
+          await into(serviceParts).insert(r);
+        }
+      }
+      if (scheduleRows != null) {
+        await delete(maintenanceSchedules).go();
+        for (final MaintenanceSchedulesCompanion r in scheduleRows) {
+          await into(maintenanceSchedules).insert(r);
+        }
+      }
+
       // Same keep-the-row, drop-the-link rule as calculations above: a
       // customer or project id that is not in the restored set becomes NULL
       // rather than dangling. Issued quotes keep their frozen JSON snapshots,
@@ -1068,6 +1185,37 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'DELETE FROM project_service_links '
         'WHERE project_id NOT IN (SELECT id FROM projects)',
+      );
+      // Phase 07 records that require a machine drop when the machine is
+      // not in the restored set (their machine id is NOT NULL — there is no
+      // honest orphan state). Service rows keep their data and lose only a
+      // dangling project link; parts whose stock item vanished are dropped
+      // (stockItemId is NOT NULL). Machine attachments (project_id IS
+      // NULL) are untouched by the project rule above.
+      await customStatement(
+        'DELETE FROM investigations WHERE machine_id IS NOT NULL '
+        'AND machine_id NOT IN (SELECT id FROM machines)',
+      );
+      await customStatement(
+        'DELETE FROM inspections WHERE machine_id NOT IN '
+        '(SELECT id FROM machines)',
+      );
+      await customStatement(
+        'DELETE FROM service_records WHERE machine_id NOT IN '
+        '(SELECT id FROM machines)',
+      );
+      await customStatement(
+        'DELETE FROM maintenance_schedules WHERE machine_id NOT IN '
+        '(SELECT id FROM machines)',
+      );
+      await customStatement(
+        'UPDATE service_records SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      await customStatement(
+        'DELETE FROM service_parts WHERE stock_item_id NOT IN '
+        '(SELECT id FROM stock_items)',
       );
 
       // Projects were replaced wholesale: any history row exported to a
@@ -1371,6 +1519,71 @@ class AppDatabase extends _$AppDatabase {
     return (select(projectServiceLinks)
           ..orderBy([
             (ProjectServiceLinks t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  // ── Phase 07 backup readers (same shape as every section above) ─────────
+
+  Future<List<MachineRow>> readAllMachinesForBackup() {
+    return (select(machines)
+          ..orderBy([
+            (Machines t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<InvestigationRow>> readAllInvestigationsForBackup() {
+    return (select(investigations)
+          ..orderBy([
+            (Investigations t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<InspectionRow>> readAllInspectionsForBackup() {
+    return (select(inspections)
+          ..orderBy([
+            (Inspections t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<InspectionItemRow>> readAllInspectionItemsForBackup() {
+    return (select(inspectionItems)
+          ..orderBy([
+            (InspectionItems t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<ServiceRecordRow>> readAllServiceRecordsForBackup() {
+    return (select(serviceRecords)
+          ..orderBy([
+            (ServiceRecords t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<ServicePartRow>> readAllServicePartsForBackup() {
+    return (select(serviceParts)
+          ..orderBy([
+            (ServiceParts t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<MaintenanceScheduleRow>> readAllSchedulesForBackup() {
+    return (select(maintenanceSchedules)
+          ..orderBy([
+            (MaintenanceSchedules t) =>
                 OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();
