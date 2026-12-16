@@ -27,6 +27,11 @@ part 'app_database.g.dart';
     CatalogueState,
     SavedParts,
     ProjectParts,
+    CalculationHistory,
+    CalcPresets,
+    CustomFormulas,
+    MaterialLinks,
+    FabricationDesigns,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -41,7 +46,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +112,16 @@ class AppDatabase extends _$AppDatabase {
             await m.createIndex(idxCalcHistoryCalculator);
             await m.createIndex(idxCalcPresetsCalculator);
             await m.createIndex(idxMaterialLinksMaterial);
+          }
+          if (from < 5) {
+            // 4 -> 5 adds the Phase 04 fabrication designs table. Purely
+            // additive: one `CREATE TABLE IF NOT EXISTS` and two
+            // `CREATE INDEX IF NOT EXISTS`. Nothing existing is recreated,
+            // copied or altered; no row is seeded (the first save is the
+            // user's own action, not a version stamp).
+            await m.createTable(fabricationDesigns);
+            await m.createIndex(idxFabricationDesignsProject);
+            await m.createIndex(idxFabricationDesignsFamily);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -806,6 +821,7 @@ class AppDatabase extends _$AppDatabase {
     List<CalcPresetsCompanion>? presetRows,
     List<CustomFormulasCompanion>? formulaRows,
     List<MaterialLinksCompanion>? materialLinkRows,
+    List<FabricationDesignsCompanion>? fabricationDesignRows,
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -862,6 +878,16 @@ class AppDatabase extends _$AppDatabase {
         }
       }
 
+      // Phase 04: null means the backup predates the section and the
+      // user's current designs stay untouched; a v4 backup passes a real
+      // list (possibly empty) and the table replaces wholesale.
+      if (fabricationDesignRows != null) {
+        await delete(fabricationDesigns).go();
+        for (final FabricationDesignsCompanion r in fabricationDesignRows) {
+          await into(fabricationDesigns).insert(r);
+        }
+      }
+
       // Projects were replaced wholesale: any history row exported to a
       // project that is not in the restored set loses its link rather than
       // pointing at a record that does not exist. The row itself — inputs,
@@ -869,6 +895,14 @@ class AppDatabase extends _$AppDatabase {
       // No DateTime is touched, so a statement (not the drift DSL) is safe.
       await customStatement(
         'UPDATE calculation_history SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      // The backup validator already refuses a design whose projectId is
+      // not in the file, so this never fires on a file it accepted — it
+      // keeps the invariant true after restore regardless.
+      await customStatement(
+        'UPDATE fabrication_designs SET project_id = NULL '
         'WHERE project_id IS NOT NULL '
         'AND project_id NOT IN (SELECT id FROM projects)',
       );
@@ -1073,6 +1107,15 @@ class AppDatabase extends _$AppDatabase {
     return (select(customFormulas)
           ..orderBy(<OrderingTerm>[
             (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<FabricationDesignRow>> readAllFabricationDesignsForBackup() {
+    return (select(fabricationDesigns)
+          ..orderBy([
+            ($FabricationDesignsTable t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();
   }

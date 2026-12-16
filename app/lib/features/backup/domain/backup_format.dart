@@ -57,12 +57,16 @@ const String kBackupFormat = 'mwp-backup';
 /// their own history. Each accepted version pins the exact schema it was
 /// written from: v3 files → [kBackupSchemaVersion] (schema 4), v2 files →
 /// schema 3, v1 files → [kBackupLegacyV1SchemaVersion] (schema 2).
-const int kBackupFormatVersion = 3;
+const int kBackupFormatVersion = 4;
 
-/// The database schema a **version-3** backup was written from (drift
-/// `schemaVersion 4`: the Phase 03 additive tables). Version-2 files record
-/// schema 3 and version-1 files schema 2 — see [kBackupFormatVersion].
-const int kBackupSchemaVersion = 4;
+/// The database schema a **version-4** backup was written from (drift
+/// `schemaVersion 5`: the Phase 04 fabrication-designs table). Version-3
+/// files record schema 4, version-2 files schema 3 and version-1 files
+/// schema 2 — see [kBackupFormatVersion].
+const int kBackupSchemaVersion = 5;
+
+/// Schema recorded in every v3 file this build still accepts.
+const int kBackupLegacyV3SchemaVersion = 4;
 
 /// Schema recorded in every v1 file this build still accepts.
 const int kBackupLegacyV1SchemaVersion = 2;
@@ -168,6 +172,13 @@ enum BackupRejection {
 
   /// The SHA-256 does not match the payload.
   checksumMismatch,
+
+  /// A fabrication design id repeats. The id is the identity of the design.
+  duplicateFabricationId,
+
+  /// A fabrication design entry fails field validation (id, name, JSON
+  /// payload caps, or a project link that points nowhere in this file).
+  invalidFabricationDesign,
 }
 
 /// A rejected file, with the enum for the UI to switch on and a developer-facing
@@ -442,6 +453,66 @@ class BackupMaterialLink {
       };
 }
 
+/// One saved fabrication design as it exists in the backup (Phase 04).
+///
+/// The editable form state rides in [inputsJson] (capped at 64 KB) and the
+/// full Pattern DTO in [patternJson] (capped at 4 MB) — both validated as
+/// JSON objects here so a corrupt column is refused as an invalid file,
+/// never half-restored.
+class BackupFabricationDesign {
+  const BackupFabricationDesign({
+    required this.id,
+    required this.projectId,
+    required this.name,
+    required this.familyId,
+    required this.engineId,
+    required this.engineVersion,
+    required this.revision,
+    required this.status,
+    required this.quantity,
+    required this.thicknessM,
+    required this.inputsJson,
+    required this.patternJson,
+    required this.fingerprint,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? projectId;
+  final String name;
+  final String familyId;
+  final String engineId;
+  final int engineVersion;
+  final int revision;
+  final String status;
+  final int quantity;
+  final double thicknessM;
+  final String inputsJson;
+  final String patternJson;
+  final String fingerprint;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'name': name,
+        'familyId': familyId,
+        'engineId': engineId,
+        'engineVersion': engineVersion,
+        'revision': revision,
+        'status': status,
+        'quantity': quantity,
+        'thicknessM': thicknessM,
+        'inputsJson': inputsJson,
+        'patternJson': patternJson,
+        'fingerprint': fingerprint,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
 /// A fully validated backup. Constructing one is only possible through
 /// [BackupFormat.parse], so holding one means the file passed every check.
 class ParsedBackup {
@@ -455,6 +526,7 @@ class ParsedBackup {
     this.calcPresets,
     this.customFormulas,
     this.materialLinks,
+    this.fabricationDesigns,
   });
 
   final DateTime createdAt;
@@ -484,6 +556,12 @@ class ParsedBackup {
   final List<BackupCustomFormula>? customFormulas;
   final List<BackupMaterialLink>? materialLinks;
 
+  /// Phase 04 section — null when the file is a v1/v2/v3 backup that
+  /// predates it (same null-vs-empty rule as [savedParts]: null leaves the
+  /// user's current fabrication designs untouched; an empty list means the
+  /// file genuinely recorded "none saved").
+  final List<BackupFabricationDesign>? fabricationDesigns;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -492,6 +570,7 @@ class ParsedBackup {
 
   int get savedPartCount => savedParts?.length ?? 0;
   int get calculationCount => calculationHistory?.length ?? 0;
+  int get fabricationDesignCount => fabricationDesigns?.length ?? 0;
 }
 
 /// Canonical JSON, hashing and parsing for `.mwp` files.
@@ -513,6 +592,8 @@ abstract final class BackupFormat {
     List<BackupPreset> calcPresets = const <BackupPreset>[],
     List<BackupCustomFormula> customFormulas = const <BackupCustomFormula>[],
     List<BackupMaterialLink> materialLinks = const <BackupMaterialLink>[],
+    List<BackupFabricationDesign> fabricationDesigns =
+        const <BackupFabricationDesign>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -564,6 +645,12 @@ abstract final class BackupFormat {
                         : a.refId.compareTo(b.refId)))
           .map((BackupMaterialLink l) => l.toJson())
           .toList(),
+      // Phase 04 user data. Sorted by id for the same determinism reason.
+      'fabricationDesigns': (fabricationDesigns.toList()
+            ..sort((BackupFabricationDesign a, BackupFabricationDesign b) =>
+                a.id.compareTo(b.id)))
+          .map((BackupFabricationDesign d) => d.toJson())
+          .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -586,6 +673,7 @@ abstract final class BackupFormat {
         'presetCount': calcPresets.length,
         'formulaCount': customFormulas.length,
         'materialLinkCount': materialLinks.length,
+        'fabricationDesignCount': fabricationDesigns.length,
       },
       'contents': contents,
     };
@@ -713,12 +801,13 @@ abstract final class BackupFormat {
         'formatVersion is not an integer',
       );
     }
-    // Exactly the released versions: v1 (schema 2), v2 (schema 3) and
-    // v3 (schema 4). A version from the future is refused rather than
-    // half-read.
+    // Exactly the released versions: v1 (schema 2), v2 (schema 3),
+    // v3 (schema 4) and v4 (schema 5). A version from the future is
+    // refused rather than half-read.
     if (formatVersion != kBackupFormatVersion &&
         formatVersion != 1 &&
-        formatVersion != 2) {
+        formatVersion != 2 &&
+        formatVersion != 3) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -736,7 +825,9 @@ abstract final class BackupFormat {
         ? kBackupLegacyV1SchemaVersion
         : formatVersion == 2
             ? kBackupLegacyV2SchemaVersion
-            : kBackupSchemaVersion;
+            : formatVersion == 3
+                ? kBackupLegacyV3SchemaVersion
+                : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -793,6 +884,9 @@ abstract final class BackupFormat {
     final int? presetCount = _optionalInt(manifestRaw, 'presetCount');
     final int? formulaCount = _optionalInt(manifestRaw, 'formulaCount');
     final int? materialLinkCount = _optionalInt(manifestRaw, 'materialLinkCount');
+    // Phase 04 count is optional only because v1/v2/v3 files never had it.
+    final int? fabricationDesignCount =
+        _optionalInt(manifestRaw, 'fabricationDesignCount');
     // A count for sections this file version cannot carry is a lie about the
     // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
     // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
@@ -812,6 +906,12 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.countMismatch,
         'v1/v2 manifest claims Phase 03 sections',
+      );
+    }
+    if (formatVersion < 4 && fabricationDesignCount != null) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1/v2/v3 manifest claims the Phase 04 section',
       );
     }
 
@@ -844,6 +944,13 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'v1/v2 contents carry Phase 03 sections',
+      );
+    }
+    if (formatVersion < 4 &&
+        contentsRaw.containsKey('fabricationDesigns')) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1/v2/v3 contents carry the Phase 04 section',
       );
     }
 
@@ -1076,6 +1183,45 @@ abstract final class BackupFormat {
       }
     }
 
+    // Phase 04 section — v4 files only. Same null-vs-empty rule as the
+    // sections above: an older file leaves the user's current designs alone.
+    List<BackupFabricationDesign>? fabricationDesigns;
+    if (formatVersion >= 4) {
+      final Object? fabRaw = contentsRaw['fabricationDesigns'];
+      if (fabRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 04 fabricationDesigns section is required in v4',
+        );
+      }
+      fabricationDesigns = <BackupFabricationDesign>[];
+      final Set<String> fabIds = <String>{};
+      for (final Object? entry in fabRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a fabrication design entry is not an object',
+          );
+        }
+        final BackupFabricationDesign d = _parseFabricationDesign(entry);
+        if (!fabIds.add(d.id)) {
+          throw BackupFormatException(
+            BackupRejection.duplicateFabricationId,
+            d.id,
+          );
+        }
+        // A design linked to a project must point at a project in this
+        // file — a dangling link would restore a row pointing nowhere.
+        if (d.projectId != null && !seenIds.contains(d.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidFabricationDesign,
+            'unknown project "${d.projectId}"',
+          );
+        }
+        fabricationDesigns.add(d);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -1148,6 +1294,22 @@ abstract final class BackupFormat {
         );
       }
     }
+    if (formatVersion >= 4) {
+      // v4 files must record the Phase 04 count — same rule as above.
+      if (fabricationDesignCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest fabricationDesignCount is required in v4',
+        );
+      }
+      if (fabricationDesignCount != fabricationDesigns!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $fabricationDesignCount fabrication designs, found '
+          '${fabricationDesigns.length}',
+        );
+      }
+    }
 
     return ParsedBackup(
       createdAt: createdAt,
@@ -1159,6 +1321,7 @@ abstract final class BackupFormat {
       calcPresets: calcPresets,
       customFormulas: customFormulas,
       materialLinks: materialLinks,
+      fabricationDesigns: fabricationDesigns,
     );
   }
 
@@ -1590,6 +1753,149 @@ abstract final class BackupFormat {
       refId: refId,
       note: note as String?,
       createdAt: _requireTimestamp(entry['createdAt'], 'materialLinks.createdAt'),
+    );
+  }
+
+  static BackupFabricationDesign _parseFabricationDesign(
+    Map<String, Object?> entry,
+  ) {
+    final Object? id = entry['id'];
+    if (id is! String ||
+        id.isEmpty ||
+        id.trim() != id ||
+        id.length > 64) {
+      throw BackupFormatException(BackupRejection.invalidFabricationDesign, 'id');
+    }
+    final Object? projectId = entry['projectId'];
+    if (projectId != null &&
+        (projectId is! String ||
+            projectId.isEmpty ||
+            projectId.length > 64)) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'projectId',
+      );
+    }
+    final Object? name = entry['name'];
+    if (name is! String || name.trim().isEmpty || name.length > 80) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'name',
+      );
+    }
+    final Object? familyId = entry['familyId'];
+    if (familyId is! String || familyId.isEmpty || familyId.length > 40) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'familyId',
+      );
+    }
+    final Object? engineId = entry['engineId'];
+    if (engineId is! String || engineId.isEmpty || engineId.length > 60) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'engineId',
+      );
+    }
+    final Object? engineVersion = entry['engineVersion'];
+    if (engineVersion is! int || engineVersion < 1) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'engineVersion',
+      );
+    }
+    final Object? revision = entry['revision'];
+    if (revision is! int || revision < 1) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'revision',
+      );
+    }
+    final Object? status = entry['status'];
+    if (status is! String ||
+        (status != 'valid' &&
+            status != 'nonDevelopable' &&
+            status != 'invalid' &&
+            status != 'refusal')) {
+      throw BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'status $status',
+      );
+    }
+    final Object? quantity = entry['quantity'];
+    if (quantity is! int || quantity < 1 || quantity > 100000) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'quantity',
+      );
+    }
+    final Object? thickness = entry['thicknessM'];
+    if (thickness is! double || !thickness.isFinite || thickness <= 0) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'thicknessM',
+      );
+    }
+    // Form state: ≤64 KB JSON object (the calculator-payload rule).
+    final String inputsJson = _requireJsonObjectString(
+      entry['inputsJson'],
+      BackupRejection.invalidFabricationDesign,
+      'inputsJson',
+    );
+    // Pattern DTO: ≤4 MB and a JSON object that still names its family —
+    // "validate pattern JSON" without pretending to re-run the engine.
+    final Object? patternRaw = entry['patternJson'];
+    if (patternRaw is! String ||
+        patternRaw.length > 4 * 1024 * 1024) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'patternJson',
+      );
+    }
+    Object? patternDecoded;
+    try {
+      patternDecoded = jsonDecode(patternRaw);
+    } on FormatException {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'patternJson is not JSON',
+      );
+    }
+    if (patternDecoded is! Map<String, Object?>) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'patternJson is not an object',
+      );
+    }
+    if (patternDecoded['familyId'] != familyId) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'patternJson familyId disagrees with the row',
+      );
+    }
+    final Object? fingerprint = entry['fingerprint'];
+    if (fingerprint is! String || fingerprint.isEmpty || fingerprint.length > 128) {
+      throw const BackupFormatException(
+        BackupRejection.invalidFabricationDesign,
+        'fingerprint',
+      );
+    }
+    return BackupFabricationDesign(
+      id: id as String,
+      projectId: projectId as String?,
+      name: name as String,
+      familyId: familyId as String,
+      engineId: engineId as String,
+      engineVersion: engineVersion as int,
+      revision: revision as int,
+      status: status as String,
+      quantity: quantity as int,
+      thicknessM: thickness as double,
+      inputsJson: inputsJson,
+      patternJson: patternRaw as String,
+      fingerprint: fingerprint as String,
+      createdAt: _requireTimestamp(entry['createdAt'], 'fabricationDesigns.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'fabricationDesigns.updatedAt'),
     );
   }
 

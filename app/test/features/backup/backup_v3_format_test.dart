@@ -138,6 +138,10 @@ Map<String, Object?> _downgrade(
       ..remove('formulaCount')
       ..remove('materialLinkCount');
   }
+  // The helper targets v1/v2 (and any pre-v4) — a genuine older file never
+  // carried the Phase 04 section, so it goes with the rest of the future.
+  contents.remove('fabricationDesigns');
+  manifest.remove('fabricationDesignCount');
   if (formatVersion == 1) {
     // A genuine v1 file never had Phase 02 either.
     contents
@@ -172,15 +176,15 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v3 writing and round trip', () {
-    test('build writes format 3 / schema 4 with all eight sections', () {
+    test('build writes format 4 / schema 5 with all nine sections', () {
       final Map<String, Object?> doc = _v3Doc(
         calculations: <BackupCalculation>[_calculation()],
         presets: <BackupPreset>[_preset()],
         formulas: <BackupCustomFormula>[_formula()],
         links: <BackupMaterialLink>[_link()],
       );
-      expect(doc['formatVersion'], 3);
-      expect(doc['schemaVersion'], 4);
+      expect(doc['formatVersion'], 4);
+      expect(doc['schemaVersion'], 5);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['savedParts'], isEmpty);
@@ -189,6 +193,7 @@ void main() {
       expect(contents['calcPresets'], hasLength(1));
       expect(contents['customFormulas'], hasLength(1));
       expect(contents['materialLinks'], hasLength(1));
+      expect(contents['fabricationDesigns'], isEmpty);
       final Map<String, Object?> manifest =
           doc['manifest'] as Map<String, Object?>;
       expect(manifest['savedPartCount'], 0);
@@ -197,6 +202,7 @@ void main() {
       expect(manifest['presetCount'], 1);
       expect(manifest['formulaCount'], 1);
       expect(manifest['materialLinkCount'], 1);
+      expect(manifest['fabricationDesignCount'], 0);
     });
 
     test('every Phase 03 field survives build → encode → parse', () {

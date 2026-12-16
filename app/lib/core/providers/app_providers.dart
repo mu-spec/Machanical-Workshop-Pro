@@ -13,6 +13,7 @@ import '../../data/repositories/android_backup_file_gateway.dart';
 import '../../data/repositories/backup_file_gateway.dart';
 import '../../data/repositories/backup_repository.dart';
 import '../../data/repositories/catalog_repository.dart';
+import '../../data/repositories/fabrication_repository.dart';
 import '../../data/repositories/project_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../features/home/domain/project.dart';
@@ -31,6 +32,13 @@ final Provider<AppDatabase> appDatabaseProvider = Provider<AppDatabase>(
     return db;
   },
   name: 'appDatabase',
+);
+
+/// Phase 04 saved fabrication designs.
+final Provider<FabricationRepository> fabricationRepositoryProvider =
+    Provider<FabricationRepository>(
+  (Ref ref) => DriftFabricationRepository(ref.watch(appDatabaseProvider)),
+  name: 'fabricationRepository',
 );
 
 final Provider<ProjectRepository> projectRepositoryProvider =

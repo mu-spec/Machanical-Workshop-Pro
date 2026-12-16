@@ -1,0 +1,493 @@
+/// m41 — the shared fabrication editor: one shell for all eight families.
+///
+/// Structure (approved navigation): header → family dimensions → thickness /
+/// quantity / material → Generate → pattern surface (or its honest state) →
+/// step chips to 2D, 3D, details, allowances (sheet), BOM and export.
+/// Undo/redo act on committed input snapshots only; the live pattern is
+/// regenerated from the current form and marked stale when the form is
+/// invalid, so the canvas can never be mistaken for the fields above it.
+library;
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/router/app_routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../tools/domain/materials/material_library.dart';
+import '../application/fabrication_editor_controller.dart';
+import '../domain/families/family_spec.dart';
+import '../domain/pattern/pattern_dto.dart';
+import 'allowances_sheet.dart';
+import 'pattern_canvas_2d.dart';
+import 'pattern_states.dart';
+
+class FabricationEditorScreen extends ConsumerStatefulWidget {
+  const FabricationEditorScreen({required this.familyId, super.key});
+  final String familyId;
+
+  @override
+  ConsumerState<FabricationEditorScreen> createState() =>
+      _FabricationEditorScreenState();
+}
+
+class _FabricationEditorScreenState
+    extends ConsumerState<FabricationEditorScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final state = ref.read(fabricationEditorProvider);
+      if (state.familyId != widget.familyId) {
+        ref
+            .read(fabricationEditorProvider.notifier)
+            .selectFamily(widget.familyId);
+      }
+    });
+  }
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.toolFabrication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final FabricationEditorState s = ref.watch(fabricationEditorProvider);
+    final FabricationEditorController c =
+        ref.read(fabricationEditorProvider.notifier);
+    final FamilySpec? spec = s.spec;
+    if (spec == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Unknown family')),
+        body: const Center(child: Text('This family does not exist.')),
+      );
+    }
+    final GenerationOutcome? outcome = s.outcome;
+    final PatternDesign? design = s.design;
+
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      appBar: AppBar(
+        backgroundColor: AppColors.canvas,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          key: const Key('editor-back'),
+          onPressed: _back,
+          icon: const Icon(Icons.arrow_back_rounded),
+          color: AppColors.navy900,
+          tooltip: 'Back to families',
+        ),
+        title: Text(spec.title,
+            style: AppTypography.pageTitle?.copyWith(color: AppColors.navy900)),
+        actions: <Widget>[
+          IconButton(
+            key: const Key('undo'),
+            tooltip: 'Undo input change',
+            onPressed: s.canUndo ? c.undo : null,
+            icon: const Icon(Icons.undo_rounded),
+            color: AppColors.navy900,
+          ),
+          IconButton(
+            key: const Key('redo'),
+            tooltip: 'Redo input change',
+            onPressed: s.canRedo ? c.redo : null,
+            icon: const Icon(Icons.redo_rounded),
+            color: AppColors.navy900,
+          ),
+          IconButton(
+            key: const Key('allowances'),
+            tooltip: 'Allowances',
+            onPressed: () => _openAllowances(c, s),
+            icon: const Icon(Icons.tune_rounded),
+            color: AppColors.navy900,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: <Widget>[
+            Text(spec.blurb,
+                style: AppTypography.pageSubtitle
+                    ?.copyWith(color: AppColors.ink600)),
+            for (final String note in spec.notes) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                note,
+                style: AppTypography.projectMeta
+                    ?.copyWith(color: const Color(0xFF8A5200)),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            _SectionLabel('Dimensions'),
+            const SizedBox(height: AppSpacing.sm),
+            for (final FamilyFieldSpec f in spec.fields)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextFormField(
+                        key: Key('field-${f.id}'),
+                        initialValue: s.rawText[f.id] ?? '',
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: '${f.label} (${f.unit})',
+                          helperText: f.help,
+                          isDense: true,
+                          border: const OutlineInputBorder(),
+                        ),
+                        onChanged: (String text) => c.setField(f.id, text),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (spec.familyId == 'cylinder')
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: TextFormField(
+                  key: const Key('field-seamAllowance'),
+                  initialValue: s.seamFieldText,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText:
+                        'Seam allowance (${s.unitSystem == "in" ? "in" : "mm"}) — '
+                        'added once',
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: c.setSeamField,
+                ),
+              ),
+            const SizedBox(height: AppSpacing.xs),
+            _SectionLabel('Stock'),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: TextFormField(
+                    key: const Key('field-thickness'),
+                    initialValue: s.thicknessText,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText:
+                          'Thickness (${s.unitSystem == "in" ? "in" : "mm"})',
+                      isDense: true,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: c.setThickness,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: TextFormField(
+                    key: const Key('field-quantity'),
+                    initialValue: s.quantityText,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Quantity (pcs)',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: c.setQuantity,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                SegmentedButton<String>(
+                  segments: const <ButtonSegment<String>>[
+                    ButtonSegment<String>(value: 'mm', label: Text('mm')),
+                    ButtonSegment<String>(value: 'in', label: Text('in')),
+                  ],
+                  selected: <String>{s.unitSystem},
+                  onSelectionChanged: (Set<String> v) =>
+                      c.setUnitSystem(v.first),
+                  showSelectedIcon: false,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            DropdownButtonFormField<String>(
+              key: const Key('material-select'),
+              value: s.materialId,
+              decoration: const InputDecoration(
+                labelText: 'Material',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+              items: <DropdownMenuItem<String>>[
+                for (final MaterialRecord r in kMaterialLibrary)
+                  DropdownMenuItem<String>(
+                    value: r.id,
+                    child: Text('${r.designation} · ${r.condition}'),
+                  ),
+                const DropdownMenuItem<String>(
+                  value: '__user_density__',
+                  child: Text('User-entered density…'),
+                ),
+              ],
+              onChanged: (String? v) {
+                if (v == null) return;
+                if (v == '__user_density__') {
+                  c.setMaterial(s.materialId, userDensity: s.userDensity ?? 7850);
+                } else {
+                  c.setMaterial(v);
+                }
+              },
+            ),
+            if (s.userDensity != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              TextFormField(
+                key: const Key('field-density'),
+                initialValue: (s.userDensity ?? 0).toStringAsFixed(0),
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Density (kg/m³) — user-entered, recorded as typed',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (String text) {
+                  final double d = double.tryParse(text.trim()) ?? 0;
+                  c.setMaterial(s.materialId, userDensity: d > 0 ? d : null);
+                },
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('generate'),
+                    onPressed: c.generate,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.blue600,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: Text(
+                      'Generate',
+                      style: AppTypography.actionLabel?.copyWith(
+                        color: AppColors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            // ── pattern surface + honest states ────────────────────────
+            if (s.stale && design != null) ...<Widget>[
+              const StaleBanner(),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (outcome != null &&
+                outcome.design == null &&
+                outcome.refusalReason != null) ...<Widget>[
+              RefusalBanner(outcome: outcome),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (outcome != null &&
+                outcome.refusalReason == null &&
+                outcome.issues.isNotEmpty) ...<Widget>[
+              IssueBanner(issues: outcome.issues),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (design != null &&
+                design.validation.status == PatternStatus.nonDevelopable) ...<Widget>[
+              NonDevelopableBanner(outcome: outcome!),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (design != null &&
+                design.validation.status == PatternStatus.valid)
+              Container(
+                height: 320,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: <Widget>[
+                    Expanded(child: PatternCanvas2D(design: design)),
+                    const PatternCanvasFooter(),
+                  ],
+                ),
+              )
+            else if (design == null &&
+                (outcome == null ||
+                    (outcome.refusalReason == null &&
+                        outcome.issues.isEmpty))) ...<Widget>[
+              Container(
+                height: 220,
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: const EmptyCanvasNote(),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            _SectionLabel('Next steps'),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                _StepChip(
+                  label: 'Preview 2D',
+                  icon: Icons.pan_tool_alt_rounded,
+                  enabled: design != null &&
+                      design.validation.status == PatternStatus.valid,
+                  onTap: () => context.push(
+                    AppRoutes.fabricationPreview(widget.familyId),
+                  ),
+                ),
+                _StepChip(
+                  label: '3D view',
+                  icon: Icons.view_in_ar_rounded,
+                  enabled: design != null,
+                  onTap: () => context.push(
+                    AppRoutes.fabricationPreview3d(widget.familyId),
+                  ),
+                ),
+                _StepChip(
+                  label: 'Pattern details',
+                  icon: Icons.info_outline_rounded,
+                  enabled: design != null,
+                  onTap: () => context.push(
+                    AppRoutes.fabricationDetails(widget.familyId),
+                  ),
+                ),
+                _StepChip(
+                  label: 'Allowances',
+                  icon: Icons.tune_rounded,
+                  enabled: true,
+                  onTap: () => _openAllowances(c, s),
+                ),
+                _StepChip(
+                  label: 'Bill of materials',
+                  icon: Icons.list_alt_rounded,
+                  enabled: design != null &&
+                      design.validation.status == PatternStatus.valid,
+                  onTap: () => context.push(
+                    AppRoutes.fabricationBom(widget.familyId),
+                  ),
+                ),
+                _StepChip(
+                  label: 'Export',
+                  icon: Icons.ios_share_rounded,
+                  enabled: design != null &&
+                      design.validation.status == PatternStatus.valid &&
+                      !s.stale,
+                  onTap: () => context.push(
+                    AppRoutes.fabricationExport(widget.familyId),
+                  ),
+                ),
+                _StepChip(
+                  label: 'Drawing',
+                  icon: Icons.draw_rounded,
+                  enabled: design != null &&
+                      design.validation.status == PatternStatus.valid,
+                  onTap: () => context.push(
+                    AppRoutes.fabricationDrawing(widget.familyId),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openAllowances(
+    FabricationEditorController c,
+    FabricationEditorState s,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.canvas,
+      builder: (BuildContext ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: AppSpacing.md,
+          right: AppSpacing.md,
+          top: AppSpacing.md,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.lg,
+        ),
+        child: AllowancesSheet(
+          familyId: s.familyId,
+          allowances: s.allowances,
+          onChanged: c.setAllowances,
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: AppTypography.fieldSectionLabel);
+  }
+}
+
+class _StepChip extends StatelessWidget {
+  const _StepChip({
+    required this.label,
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: Key('step-$label'),
+      borderRadius: BorderRadius.circular(20),
+      onTap: enabled ? onTap : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: enabled ? AppColors.white : AppColors.surface100,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: enabled ? AppColors.borderStrong : AppColors.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon,
+                size: 16,
+                color: enabled ? AppColors.navy900 : AppColors.ink400),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppTypography.projectMeta?.copyWith(
+                color: enabled ? AppColors.navy900 : AppColors.ink400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

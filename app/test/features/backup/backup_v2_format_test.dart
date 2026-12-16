@@ -163,9 +163,9 @@ void main() {
         projectParts: <BackupProjectPart>[_assoc()],
       );
       expect(doc['formatVersion'], kBackupFormatVersion);
-      expect(doc['formatVersion'], 3);
+      expect(doc['formatVersion'], 4);
       expect(doc['schemaVersion'], kBackupSchemaVersion);
-      expect(doc['schemaVersion'], 4);
+      expect(doc['schemaVersion'], 5);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['savedParts'], hasLength(1));

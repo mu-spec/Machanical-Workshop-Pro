@@ -29,6 +29,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../home/domain/project.dart';
 import '../../tools/domain/search_entries.dart';
+import '../../fabrication/domain/search_entries.dart';
 import '../domain/search_index.dart';
 
 class GlobalSearchScreen extends ConsumerStatefulWidget {
@@ -97,7 +98,10 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       // entries, contributed here because those registries are code.
       buildSearchIndex(
         searchable,
-        extraEntries: phase03SearchEntries(),
+        extraEntries: <SearchEntry>[
+          ...phase03SearchEntries(),
+          ...phase04SearchEntries(),
+        ],
       ),
       query: query,
       category: _category,

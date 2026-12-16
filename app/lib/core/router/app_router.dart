@@ -58,6 +58,14 @@ import '../../features/tools/presentation/materials/material_detail_screen.dart'
 import '../../features/tools/presentation/materials/materials_library_screen.dart';
 import '../../features/tools/presentation/tool_module_screen.dart';
 import '../../features/tools/presentation/tools_screen.dart';
+import '../../features/fabrication/presentation/bom_screen.dart';
+import '../../features/fabrication/presentation/export_screen.dart';
+import '../../features/fabrication/presentation/fabrication_editor_screen.dart';
+import '../../features/fabrication/presentation/family_drawing_screen.dart';
+import '../../features/fabrication/presentation/family_grid_screen.dart';
+import '../../features/fabrication/presentation/pattern_details_screen.dart';
+import '../../features/fabrication/presentation/pattern_preview_screen.dart';
+import '../../features/fabrication/presentation/preview3d_screen.dart';
 import '../providers/app_providers.dart';
 import '../../features/settings/domain/unit_system.dart';
 import 'app_routes.dart';
@@ -176,6 +184,12 @@ GoRouter _buildRouter({
     final bool inOnboarding =
         location == AppRoutes.onboarding || location.startsWith('${AppRoutes.onboarding}/');
 
+    // Phase 04: the Home task card opens the real Fabrication Studio
+    // (m40) — the honest placeholder it used to show is gone.
+    if (location == AppRoutes.fabricate) {
+      return AppRoutes.toolFabrication;
+    }
+
     if (!completed) {
       // A cold-start deep link (a notification, a saved shortcut, an OS-restored
       // route) must not skip the welcome flow. Before this, the gate only
@@ -242,9 +256,75 @@ GoRouter _buildRouter({
                       'part-identifier' => const IdentifyScreen(),
                       'calculators' => const CalculatorLibraryScreen(),
                       'materials' => const MaterialsLibraryScreen(),
+                      'fabrication' => const FamilyGridScreen(),
                       _ => ToolModuleScreen(module: module),
                     },
               ),
+
+            // ── Phase 04: Fabrication Studio ─────────────────────────────
+            //
+            // m40 (the module route above) → m41 editor at `f/:familyId`,
+            // then the pushed sub-screens. Absolute builders live in
+            // [AppRoutes] so a saved link matches this tree exactly.
+
+            GoRoute(
+              path: 'fabrication-studio/f/:familyId',
+              name: 'fabrication-family',
+              builder: (BuildContext context, GoRouterState state) =>
+                  FabricationEditorScreen(
+                familyId: state.pathParameters['familyId'] ?? '',
+              ),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'preview',
+                  name: 'fabrication-preview',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      PatternPreviewScreen(
+                    familyId: state.pathParameters['familyId'] ?? '',
+                  ),
+                ),
+                GoRoute(
+                  path: 'preview3d',
+                  name: 'fabrication-preview3d',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      Preview3dScreen(
+                    familyId: state.pathParameters['familyId'] ?? '',
+                  ),
+                ),
+                GoRoute(
+                  path: 'details',
+                  name: 'fabrication-details',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      PatternDetailsScreen(
+                    familyId: state.pathParameters['familyId'] ?? '',
+                  ),
+                ),
+                GoRoute(
+                  path: 'bom',
+                  name: 'fabrication-bom',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      BomScreen(
+                    familyId: state.pathParameters['familyId'] ?? '',
+                  ),
+                ),
+                GoRoute(
+                  path: 'export',
+                  name: 'fabrication-export',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      ExportScreen(
+                    familyId: state.pathParameters['familyId'] ?? '',
+                  ),
+                ),
+                GoRoute(
+                  path: 'drawing',
+                  name: 'fabrication-drawing',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      FamilyDrawingScreen(
+                    familyId: state.pathParameters['familyId'] ?? '',
+                  ),
+                ),
+              ],
+            ),
 
             // ── Phase 03: the calculator template and its siblings ─────
             //
@@ -512,18 +592,6 @@ GoRouter _buildRouter({
     // Two of the three task cards remain honest placeholders — no fake
     // calculator, no simulated diagnosis. Find a Part moved into the shell
     // above (Phase 02 Identify system).
-    GoRoute(
-      path: AppRoutes.fabricate,
-      name: 'fabricate',
-      builder: (BuildContext context, GoRouterState state) =>
-          const NotAvailableScreen(
-        title: 'Fabricate',
-        body: 'Patterns, developments, reducers and transitions need verified '
-            'formula sources before they can produce a number. That review is '
-            'outstanding, so no calculation is offered here yet.',
-        icon: Icons.architecture_rounded,
-      ),
-    ),
     GoRoute(
       path: AppRoutes.diagnose,
       name: 'diagnose',

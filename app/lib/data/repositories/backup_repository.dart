@@ -55,6 +55,8 @@ class BackupSummary {
     this.formulaCount = 0,
     this.materialLinkCount = 0,
     this.phase03SectionPresent = true,
+    this.fabricationDesignCount = 0,
+    this.phase04SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -80,6 +82,13 @@ class BackupSummary {
   /// False for a v1/v2 file — restoring it leaves the current calculation
   /// history, presets, formulas and material links untouched.
   final bool phase03SectionPresent;
+
+  /// Phase 04 section (0 for v1/v2/v3 files).
+  final int fabricationDesignCount;
+
+  /// False for a v1/v2/v3 file — restoring it leaves the current
+  /// fabrication designs untouched.
+  final bool phase04SectionPresent;
 }
 
 /// A rejected operation.
@@ -147,6 +156,8 @@ class RestoreOutcome {
     this.restoredFormulas = 0,
     this.restoredMaterialLinks = 0,
     this.phase03SectionPresent = true,
+    this.restoredFabricationDesigns = 0,
+    this.phase04SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -169,6 +180,12 @@ class RestoreOutcome {
   final int restoredFormulas;
   final int restoredMaterialLinks;
   final bool phase03SectionPresent;
+
+  /// Phase 04 section written from the file. 0 with [phase04SectionPresent]
+  /// false means a v1/v2/v3 file: the user's current fabrication designs
+  /// were preserved untouched.
+  final int restoredFabricationDesigns;
+  final bool phase04SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -229,6 +246,7 @@ class BackupRepository {
     final List<CalcPresetRow> presets;
     final List<CustomFormulaRow> formulas;
     final List<MaterialLinkRow> materialLinks;
+    final List<FabricationDesignRow> fabricationDesigns;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
@@ -238,6 +256,7 @@ class BackupRepository {
       presets = await _db.readAllPresetsForBackup();
       formulas = await _db.readAllCustomFormulasForBackup();
       materialLinks = await _db.readAllMaterialLinksForBackup();
+      fabricationDesigns = await _db.readAllFabricationDesignsForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -339,6 +358,26 @@ class BackupRepository {
             createdAt: l.createdAt,
           ),
       ],
+      fabricationDesigns: <BackupFabricationDesign>[
+        for (final FabricationDesignRow d in fabricationDesigns)
+          BackupFabricationDesign(
+            id: d.id,
+            projectId: d.projectId,
+            name: d.name,
+            familyId: d.familyId,
+            engineId: d.engineId,
+            engineVersion: d.engineVersion,
+            revision: d.revision,
+            status: d.status,
+            quantity: d.quantity,
+            thicknessM: d.thicknessM,
+            inputsJson: d.inputsJson,
+            patternJson: d.patternJson,
+            fingerprint: d.fingerprint,
+            createdAt: d.createdAt,
+            updatedAt: d.updatedAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -363,6 +402,8 @@ class BackupRepository {
         formulaCount: formulas.length,
         materialLinkCount: materialLinks.length,
         phase03SectionPresent: true,
+        fabricationDesignCount: fabricationDesigns.length,
+        phase04SectionPresent: true,
       ),
     );
   }
@@ -437,6 +478,8 @@ class BackupRepository {
       formulaCount: parsed.customFormulas?.length ?? 0,
       materialLinkCount: parsed.materialLinks?.length ?? 0,
       phase03SectionPresent: parsed.calculationHistory != null,
+      fabricationDesignCount: parsed.fabricationDesignCount,
+      phase04SectionPresent: parsed.fabricationDesigns != null,
     );
   }
 
@@ -712,6 +755,30 @@ class BackupRepository {
                   ),
               ];
 
+    final List<FabricationDesignsCompanion>? fabricationDesignRows =
+        backup.fabricationDesigns == null
+            ? null
+            : <FabricationDesignsCompanion>[
+                for (final BackupFabricationDesign d in backup.fabricationDesigns!)
+                  FabricationDesignsCompanion(
+                    id: Value<String>(d.id),
+                    projectId: Value<String?>(d.projectId),
+                    name: Value<String>(d.name),
+                    familyId: Value<String>(d.familyId),
+                    engineId: Value<String>(d.engineId),
+                    engineVersion: Value<int>(d.engineVersion),
+                    revision: Value<int>(d.revision),
+                    status: Value<String>(d.status),
+                    quantity: Value<int>(d.quantity),
+                    thicknessM: Value<double>(d.thicknessM),
+                    inputsJson: Value<String>(d.inputsJson),
+                    patternJson: Value<String>(d.patternJson),
+                    fingerprint: Value<String>(d.fingerprint),
+                    createdAt: Value<DateTime>(d.createdAt),
+                    updatedAt: Value<DateTime>(d.updatedAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
@@ -722,6 +789,7 @@ class BackupRepository {
         presetRows: presetRows,
         formulaRows: formulaRows,
         materialLinkRows: materialLinkRows,
+        fabricationDesignRows: fabricationDesignRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -749,6 +817,8 @@ class BackupRepository {
       restoredFormulas: backup.customFormulas?.length ?? 0,
       restoredMaterialLinks: backup.materialLinks?.length ?? 0,
       phase03SectionPresent: backup.calculationHistory != null,
+      restoredFabricationDesigns: backup.fabricationDesigns?.length ?? 0,
+      phase04SectionPresent: backup.fabricationDesigns != null,
     );
   }
 }

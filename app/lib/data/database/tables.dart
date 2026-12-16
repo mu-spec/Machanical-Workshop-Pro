@@ -535,3 +535,58 @@ class MaterialLinks extends Table {
   Set<Column<Object>> get primaryKey =>
       <Column<Object>>{materialId, kind, refId};
 }
+
+/// A saved fabrication design (Phase 04).
+///
+/// The row stores the editable form state (`inputsJson`) and the full
+/// Pattern DTO as JSON (`patternJson`) — one source of truth for restore,
+/// BOM and export, so a reloaded design reopens exactly what was saved.
+/// `status` is denormalised for list queries; `patternJson` still carries
+/// the complete validation block.
+@TableIndex(name: 'idx_fabrication_designs_project', columns: {#projectId})
+@TableIndex(name: 'idx_fabrication_designs_family', columns: {#familyId})
+@DataClassName('FabricationDesignRow')
+class FabricationDesigns extends Table {
+  TextColumn get id => text()();
+
+  /// Project the design belongs to; null = standalone (not yet linked).
+  /// The backup layer rejects a *non-null* id that dangles after restore.
+  TextColumn get projectId => text().nullable()();
+
+  /// User label, 1–80 chars (the backup cap matches this).
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+
+  TextColumn get familyId => text()();
+
+  TextColumn get engineId => text()();
+
+  IntColumn get engineVersion => integer()();
+
+  IntColumn get revision => integer()();
+
+  /// `valid`, `nonDevelopable`, `invalid` or `refusal` — the DTO status at
+  /// save time.
+  TextColumn get status => text()();
+
+  IntColumn get quantity => integer()();
+
+  /// Canonical metres.
+  RealColumn get thicknessM => double()();
+
+  /// JSON of the form: entered values, entered units, canonical dims,
+  /// selects, allowances and material snapshot. Backup cap: 64 KB.
+  TextColumn get inputsJson => text()();
+
+  /// Full `PatternDesign.toJson()` — pieces, validation, approximation,
+  /// references, notes, fingerprint. Backup cap: 4 MB.
+  TextColumn get patternJson => text()();
+
+  TextColumn get fingerprint => text()();
+
+  DateTimeColumn get createdAt => dateTime()();
+
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}

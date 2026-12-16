@@ -139,6 +139,37 @@ abstract final class AppRoutes {
   /// Absolute edit path for a project id.
   static String projectEditPath(String id) => '$projects/$id/edit';
 
+  // ── Phase 04: Fabrication Studio ─────────────────────────────────────────
+  //
+  // m40 lives on the reserved Batch 2 path [toolFabrication] (the tile keeps
+  // working, the bookmark keeps working). The editor and its sub-screens are
+  // children: `f/:familyId` plus the 2D / 3D / details / BOM / export /
+  // drawing routes. Absolute builders are functions because the family id is a
+  // path parameter.
+
+  static const String fabricationFamily = '$toolFabrication/f';
+
+  /// Absolute path to a family's editor (m41).
+  static String fabricationFamilyPath(String familyId) =>
+      '$toolFabrication/f/$familyId';
+
+  /// Absolute path to a family sub-screen.
+  static String fabricationSubPath(String familyId, String sub) =>
+      '$toolFabrication/f/$familyId/$sub';
+
+  static String fabricationPreview(String familyId) =>
+      fabricationSubPath(familyId, 'preview');
+  static String fabricationPreview3d(String familyId) =>
+      fabricationSubPath(familyId, 'preview3d');
+  static String fabricationDetails(String familyId) =>
+      fabricationSubPath(familyId, 'details');
+  static String fabricationBom(String familyId) =>
+      fabricationSubPath(familyId, 'bom');
+  static String fabricationExport(String familyId) =>
+      fabricationSubPath(familyId, 'export');
+  static String fabricationDrawing(String familyId) =>
+      fabricationSubPath(familyId, 'drawing');
+
   // ── Still reserved, still unregistered ────────────────────────────────────
   //
   // Nothing navigates to these and no screen is registered for them, so they
