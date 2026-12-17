@@ -157,7 +157,13 @@ Map<String, Object?> _downgrade(
     ..remove('investigations')
     ..remove('inspections')
     ..remove('serviceRecords')
-    ..remove('maintenanceSchedules');
+    ..remove('maintenanceSchedules')
+        ..remove('modelDocuments')
+        ..remove('drawingDocuments')
+        ..remove('drawingAnnotations')
+        ..remove('nestingJobs')
+        ..remove('nestingPlans')
+        ..remove('mechanicalAssemblies');
   manifest
     ..remove('cutJobCount')
     ..remove('cutPlanCount')
@@ -172,7 +178,13 @@ Map<String, Object?> _downgrade(
     ..remove('investigationCount')
     ..remove('inspectionCount')
     ..remove('serviceRecordCount')
-    ..remove('scheduleCount');
+    ..remove('scheduleCount')
+        ..remove('modelDocumentCount')
+        ..remove('drawingDocumentCount')
+        ..remove('drawingAnnotationCount')
+        ..remove('nestingJobCount')
+        ..remove('nestingPlanCount')
+        ..remove('mechanicalAssemblyCount');
   if (formatVersion == 1) {
     // A genuine v1 file never had Phase 02 either.
     contents

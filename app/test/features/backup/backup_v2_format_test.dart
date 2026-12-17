@@ -98,7 +98,13 @@ Map<String, Object?> _v2Doc({
         ..remove('investigations')
         ..remove('inspections')
         ..remove('serviceRecords')
-        ..remove('maintenanceSchedules');
+        ..remove('maintenanceSchedules')
+        ..remove('modelDocuments')
+        ..remove('drawingDocuments')
+        ..remove('drawingAnnotations')
+        ..remove('nestingJobs')
+        ..remove('nestingPlans')
+        ..remove('mechanicalAssemblies');
   final Map<String, Object?> manifest =
       Map<String, Object?>.from(built['manifest'] as Map<String, Object?>)
         ..remove('calculationCount')
@@ -119,7 +125,13 @@ Map<String, Object?> _v2Doc({
         ..remove('investigationCount')
         ..remove('inspectionCount')
         ..remove('serviceRecordCount')
-        ..remove('scheduleCount');
+        ..remove('scheduleCount')
+        ..remove('modelDocumentCount')
+        ..remove('drawingDocumentCount')
+        ..remove('drawingAnnotationCount')
+        ..remove('nestingJobCount')
+        ..remove('nestingPlanCount')
+        ..remove('mechanicalAssemblyCount');
   final Map<String, Object?> unsigned = Map<String, Object?>.from(built)
     ..remove('checksum')
     ..['formatVersion'] = 2

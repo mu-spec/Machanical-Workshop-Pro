@@ -701,7 +701,7 @@ class PatternDesign {
           r! as String,
       ],
       inputFingerprint: j['inputFingerprint']! as String,
-      generatedAt: DateTime.parse(j['generatedAt']! as String).toLocal(),
+      generatedAt: DateTime.parse(j['generatedAt']! as String).toUtc(),
       kerfApplied: j['kerfApplied']! as bool,
       notes: <String>[
         for (final Object? n in (j['notes'] as List<Object?>? ?? <Object?>[]))
@@ -730,7 +730,7 @@ class PatternDesign {
       other.approximation == approximation &&
       _listEq(other.references, references) &&
       other.inputFingerprint == inputFingerprint &&
-      other.generatedAt == generatedAt &&
+      other.generatedAt.isAtSameMomentAs(generatedAt) &&
       other.kerfApplied == kerfApplied &&
       _listEq(other.notes, notes);
 
@@ -741,11 +741,11 @@ class PatternDesign {
         familyId,
         engineId,
         engineVersion,
-        Object.hashAll(enteredValues.entries
+        Object.hashAllUnordered(enteredValues.entries
             .map((MapEntry<String, double> e) => Object.hash(e.key, e.value))),
-        Object.hashAll(enteredUnits.entries
+        Object.hashAllUnordered(enteredUnits.entries
             .map((MapEntry<String, String> e) => Object.hash(e.key, e.value))),
-        Object.hashAll(canonicalDims.entries
+        Object.hashAllUnordered(canonicalDims.entries
             .map((MapEntry<String, double> e) => Object.hash(e.key, e.value))),
         material,
         thicknessM,
@@ -756,7 +756,7 @@ class PatternDesign {
         approximation,
         Object.hashAll(references),
         inputFingerprint,
-        generatedAt,
+        generatedAt.toUtc(),
         kerfApplied,
         Object.hashAll(notes),
       ]);
@@ -895,9 +895,12 @@ List<ValidationIssue> validatePatternStructure(PatternDesign d) {
     issues.add(const ValidationIssue(
         code: 'no-pieces', message: 'The pattern contains no pieces.'));
   }
-  if (d.thicknessM <= 0) {
+  // Zero represents the explicitly supported ideal, zero-thickness
+  // development; it does not represent a measured sheet thickness.
+  if (!d.thicknessM.isFinite || d.thicknessM < 0) {
     issues.add(const ValidationIssue(
-        code: 'thickness', message: 'Sheet thickness must be positive.'));
+        code: 'thickness',
+        message: 'Sheet thickness must be finite and non-negative.'));
   }
   if (d.quantity < 1) {
     issues.add(const ValidationIssue(

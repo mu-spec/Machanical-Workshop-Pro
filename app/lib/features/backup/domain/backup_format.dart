@@ -2429,6 +2429,13 @@ abstract final class BackupFormat {
       );
     }
 
+    if (formatVersion < 9 && mechanicalAssemblyCount != null) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1…v8 manifest claims the Phase 09 section',
+      );
+    }
+
     // ── contents ─────────────────────────────────────────────────────────────
     final Object? contentsRaw = doc['contents'];
     if (contentsRaw is! Map<String, Object?>) {

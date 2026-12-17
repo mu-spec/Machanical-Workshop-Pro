@@ -96,6 +96,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
 
   final List<EditorSnapshot> _undo = <EditorSnapshot>[];
   final List<EditorSnapshot> _redo = <EditorSnapshot>[];
+  late EditorSnapshot _lastCommitted;
 
   /// The saved design this editor session is editing (null = unsaved
   /// new design). Save bumps [loadedRevision] and keeps the id, so a
@@ -107,7 +108,9 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   @override
   FabricationEditorState build() {
     final String initial = kFamilySpecs.first.familyId;
-    return _stateFor(initial);
+    final FabricationEditorState initialState = _stateFor(initial);
+    _lastCommitted = _snapshotOf(initialState);
+    return initialState;
   }
 
   /// Switch to another family (m40 → m41): history clears, defaults load.
@@ -118,6 +121,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     loadedDesignId = null;
     loadedRevision = 0;
     state = _stateFor(familyId);
+    _lastCommitted = _snapshotOf(state);
   }
 
   /// Reopen a saved design: the STORED inputs and the STORED pattern are
@@ -204,6 +208,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     );
     loadedDesignId = designId;
     loadedRevision = revision;
+    _lastCommitted = _snapshotOf(state);
   }
 
   /// Forget the loaded design (after delete, or starting fresh).
@@ -228,6 +233,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     if (system == state.unitSystem) return;
     _commit();
     state = _rebuild(unitSystem: system);
+    _lastCommitted = _snapshotOf(state);
   }
 
   /// F01 seam form field.
@@ -236,17 +242,22 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   void setAllowances(AllowanceSet allowances) {
     _commit();
     state = _rebuild(allowances: allowances);
+    _lastCommitted = _snapshotOf(state);
   }
 
   void setMaterial(String materialId, {double? userDensity}) {
     _commit();
     state = _rebuild(materialId: materialId, userDensity: userDensity);
+    _lastCommitted = _snapshotOf(state);
   }
 
   /// Explicit Generate — also commits the current inputs for undo.
   void generate() {
-    _commit();
+    _undo.add(_lastCommitted);
+    if (_undo.length > kMaxUndoDepth) _undo.removeAt(0);
+    _redo.clear();
     state = _rebuild();
+    _lastCommitted = _snapshotOf(state);
   }
 
   void undo() {
@@ -254,6 +265,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     _redo.add(_snapshotOf(state));
     final EditorSnapshot snap = _undo.removeLast();
     state = _restore(snap);
+    _lastCommitted = _snapshotOf(state);
   }
 
   void redo() {
@@ -261,6 +273,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     _undo.add(_snapshotOf(state));
     final EditorSnapshot snap = _redo.removeLast();
     state = _restore(snap);
+    _lastCommitted = _snapshotOf(state);
   }
 
   // ── internals ──────────────────────────────────────────────────────────

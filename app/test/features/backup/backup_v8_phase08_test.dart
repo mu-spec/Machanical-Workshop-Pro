@@ -22,9 +22,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/features/backup/domain/backup_format.dart';
 
 Map<String, Object?> _signed(Map<String, Object?> unsigned) {
-  final String canonical = BackupFormat.canonicalJson(unsigned);
+  final Map<String, Object?> payload = Map<String, Object?>.from(unsigned)
+    ..remove('checksum');
+  final String canonical = BackupFormat.canonicalJson(payload);
   final String sum = sha256.convert(utf8.encode(canonical)).toString();
-  return <String, Object?>{...unsigned, 'checksum': sum};
+  return <String, Object?>{...payload, 'checksum': sum};
 }
 
 Uint8List _bytes(Map<String, Object?> doc) =>
@@ -164,8 +166,9 @@ Map<String, Object?> _toV8(
       ..remove('nestingJobCount')
       ..remove('nestingPlanCount');
   }
-  // Sections added by phases after 08 must not appear in a v8-era file.
-  // (Intentionally empty today — future phases extend this list.)
+  // A format-8 document predates mechanical assemblies (format 9).
+  contents.remove('mechanicalAssemblies');
+  manifest.remove('mechanicalAssemblyCount');
   return <String, Object?>{
     ...current,
     'formatVersion': 8,
@@ -268,6 +271,15 @@ void main() {
   });
 
   group('version boundary', () {
+    test('a pre-v9 manifest cannot claim mechanical assemblies', () {
+      final Map<String, Object?> doc = _toV8(_v8Doc(), keepPhase08: true);
+      final Map<String, Object?> manifest =
+          Map<String, Object?>.from(doc['manifest'] as Map<String, Object?>)
+            ..['mechanicalAssemblyCount'] = 0;
+      expectRejection(<String, Object?>{...doc, 'manifest': manifest},
+          BackupRejection.countMismatch);
+    });
+
     test('a genuine v7-era file (no Phase 08 sections) still parses', () {
       // Downgrade the current writer's output all the way to the v7
       // era: sections + counts gone, legacy schema pair, re-signed.
@@ -299,9 +311,17 @@ void main() {
       // Format7 with its LEGACY schema pair (8) passes the version
       // gates, then the contents gate refuses Phase 08 data an older
       // writer could never have produced.
+      final Map<String, Object?> manifest =
+          Map<String, Object?>.from(doc['manifest'] as Map<String, Object?>)
+            ..remove('modelDocumentCount')
+            ..remove('drawingDocumentCount')
+            ..remove('drawingAnnotationCount')
+            ..remove('nestingJobCount')
+            ..remove('nestingPlanCount');
       final Map<String, Object?> v7 = <String, Object?>{...doc}
         ..['formatVersion'] = 7
-        ..['schemaVersion'] = kBackupLegacyV7SchemaVersion;
+        ..['schemaVersion'] = kBackupLegacyV7SchemaVersion
+        ..['manifest'] = manifest;
       expectRejection(v7, BackupRejection.invalidStructure);
     });
 
@@ -327,7 +347,7 @@ void main() {
             ..remove('investigations')
             ..remove('inspections')
             ..remove('serviceRecords')
-            ..remove('schedules');
+            ..remove('maintenanceSchedules');
       final Map<String, Object?> manifest =
           Map<String, Object?>.from(v6['manifest'] as Map<String, Object?>)
             ..remove('machineCount')

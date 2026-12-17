@@ -149,6 +149,18 @@ void main() {
       expect(back.enteredUnits['D'], 'mm');
     });
 
+    test('round-trip contours have structural equality and matching hashes', () {
+      final PatternDesign original = engine.generate(buildRequest(
+        canonical: <String, double>{'D': 0.1, 'L': 0.2},
+        thicknessM: 0,
+      )).design!;
+      final PatternDesign restored = PatternDesign.decode(original.encode());
+      expect(restored, original);
+      expect(restored.hashCode, original.hashCode);
+      expect(restored.generatedAt.isUtc, isTrue);
+      expect(restored.generatedAt.isAtSameMomentAs(original.generatedAt), isTrue);
+    });
+
     test('impossible geometry is refused as invalid input', () {
       // Negative length is nonsense, not a pattern.
       final GenerationOutcome out = engine.generate(buildRequest(

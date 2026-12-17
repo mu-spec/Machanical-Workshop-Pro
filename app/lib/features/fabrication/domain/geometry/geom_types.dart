@@ -26,6 +26,13 @@ class GeomLine {
   Vec2 pointAt(double t) => start.lerp(end, t);
 
   bool isFinite() => start.isFinite() && end.isFinite();
+
+  @override
+  bool operator ==(Object other) =>
+      other is GeomLine && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
 }
 
 /// A circular arc. Sweep is signed: positive = counter-clockwise from
@@ -81,6 +88,14 @@ class GeomArc {
 
   bool isFinite() =>
       center.isFinite() && radius.isFinite && startAngle.isFinite && sweep.isFinite;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GeomArc && other.center == center && other.radius == radius &&
+      other.startAngle == startAngle && other.sweep == sweep;
+
+  @override
+  int get hashCode => Object.hash(center, radius, startAngle, sweep);
 }
 
 /// One edge of a contour: exactly one of line or arc. Arcs carry their own
@@ -114,6 +129,13 @@ class ContourEdge {
   Vec2 get end => line?.end ?? arc!.end;
 
   double get length => line?.length ?? arc!.length;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ContourEdge && other.line == line && other.arc == arc;
+
+  @override
+  int get hashCode => Object.hash(line, arc);
 }
 
 /// A contour: an ordered edge chain. When [closed] the end of the last
@@ -170,6 +192,19 @@ class Contour2 {
 
   bool get isFinite =>
       edges.isNotEmpty && edges.every((ContourEdge e) => e.start.isFinite() && e.end.isFinite());
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! Contour2 || other.closed != closed || other.role != role ||
+        other.edges.length != edges.length) return false;
+    for (int i = 0; i < edges.length; i++) {
+      if (other.edges[i] != edges[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(closed, role, Object.hashAll(edges));
 
   /// Distance between last edge end and first edge start (0 for a
   /// perfectly closed chain).

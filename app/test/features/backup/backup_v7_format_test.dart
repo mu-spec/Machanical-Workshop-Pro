@@ -205,7 +205,9 @@ void main() {
       for (final String key in <String>[
         'customers', 'quotations', 'quoteLines', 'invoices',
         'projectServiceLinks', 'machines', 'investigations', 'inspections',
-        'serviceRecords', 'maintenanceSchedules',
+        'serviceRecords', 'maintenanceSchedules', 'modelDocuments',
+        'drawingDocuments', 'drawingAnnotations', 'nestingJobs',
+        'nestingPlans', 'mechanicalAssemblies',
       ]) {
         contents5.remove(key);
       }
@@ -215,11 +217,14 @@ void main() {
         'customerCount', 'quotationCount', 'quoteLineCount', 'invoiceCount',
         'serviceLinkCount', 'machineCount', 'investigationCount',
         'inspectionCount', 'serviceRecordCount', 'scheduleCount',
+        'modelDocumentCount', 'drawingDocumentCount',
+        'drawingAnnotationCount', 'nestingJobCount', 'nestingPlanCount',
+        'mechanicalAssemblyCount',
       ]) {
         manifest5.remove(key);
       }
       final Map<String, Object?> settings =
-          doc['settings']! as Map<String, Object?>;
+          contents5['settings']! as Map<String, Object?>;
       const List<String> workshopKeys = <String>[
         'workshopName', 'workshopLogoPath', 'workshopAddress',
         'workshopPhone', 'workshopEmail', 'workshopTaxId',
