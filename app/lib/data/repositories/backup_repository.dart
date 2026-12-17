@@ -74,6 +74,12 @@ class BackupSummary {
     this.serviceRecordCount = 0,
     this.scheduleCount = 0,
     this.phase07SectionPresent = true,
+    this.modelDocumentCount = 0,
+    this.drawingDocumentCount = 0,
+    this.drawingAnnotationCount = 0,
+    this.nestingJobCount = 0,
+    this.nestingPlanCount = 0,
+    this.phase08SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -139,6 +145,19 @@ class BackupSummary {
   /// False for a v1…v6 file — restoring it leaves the current machines,
   /// investigations, inspections, service records and schedules untouched.
   final bool phase07SectionPresent;
+
+  /// Phase 08 sections (0 for v1…v7 files). Imported model / drawing
+  /// FILES are never archived — only their rows travel, so a restore
+  /// discloses missing files instead of hiding the records.
+  final int modelDocumentCount;
+  final int drawingDocumentCount;
+  final int drawingAnnotationCount;
+  final int nestingJobCount;
+  final int nestingPlanCount;
+
+  /// False for a v1…v7 file — restoring it leaves the current imported
+  /// models, drawings, annotations and nesting history untouched.
+  final bool phase08SectionPresent;
 }
 
 /// A rejected operation.
@@ -225,6 +244,12 @@ class RestoreOutcome {
     this.restoredServiceRecords = 0,
     this.restoredSchedules = 0,
     this.phase07SectionPresent = true,
+    this.restoredModelDocuments = 0,
+    this.restoredDrawingDocuments = 0,
+    this.restoredDrawingAnnotations = 0,
+    this.restoredNestingJobs = 0,
+    this.restoredNestingPlans = 0,
+    this.phase08SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -283,6 +308,19 @@ class RestoreOutcome {
   final int restoredServiceRecords;
   final int restoredSchedules;
   final bool phase07SectionPresent;
+
+  /// Phase 08 sections written from the file. 0 with
+  /// [phase08SectionPresent] false means a v1…v7 file: the user's current
+  /// imported models, drawings, annotations and nesting history were
+  /// preserved untouched. Files themselves are never archived — only
+  /// rows travel — so a missing file on disk is disclosed by the UI
+  /// rather than hidden.
+  final int restoredModelDocuments;
+  final int restoredDrawingDocuments;
+  final int restoredDrawingAnnotations;
+  final int restoredNestingJobs;
+  final int restoredNestingPlans;
+  final bool phase08SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -360,6 +398,11 @@ class BackupRepository {
     final List<ServiceRecordRow> serviceRecords;
     final List<ServicePartRow> serviceParts;
     final List<MaintenanceScheduleRow> schedules;
+    final List<ModelDocumentRow> modelDocuments;
+    final List<DrawingDocumentRow> drawingDocuments;
+    final List<DrawingAnnotationRow> drawingAnnotations;
+    final List<NestingJobRow> nestingJobs;
+    final List<NestingPlanRow> nestingPlans;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
@@ -386,6 +429,11 @@ class BackupRepository {
       serviceRecords = await _db.readAllServiceRecordsForBackup();
       serviceParts = await _db.readAllServicePartsForBackup();
       schedules = await _db.readAllSchedulesForBackup();
+      modelDocuments = await _db.readAllModelDocumentsForBackup();
+      drawingDocuments = await _db.readAllDrawingDocumentsForBackup();
+      drawingAnnotations = await _db.readAllDrawingAnnotationsForBackup();
+      nestingJobs = await _db.readAllNestingJobsForBackup();
+      nestingPlans = await _db.readAllNestingPlansForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -790,6 +838,85 @@ class BackupRepository {
             updatedAt: sc.updatedAt,
           ),
       ],
+      modelDocuments: <BackupModelDocument>[
+        for (final ModelDocumentRow m in modelDocuments)
+          BackupModelDocument(
+            id: m.id,
+            projectId: m.projectId,
+            name: m.name,
+            family: m.family,
+            sourceKind: m.sourceKind,
+            filePath: m.filePath,
+            originalFileName: m.originalFileName,
+            licence: m.licence,
+            attribution: m.attribution,
+            geometryRevision: m.geometryRevision,
+            triangleCount: m.triangleCount,
+            byteSize: m.byteSize,
+            componentCount: m.componentCount,
+            technicalReviewStatus: m.technicalReviewStatus,
+            lastExportPath: m.lastExportPath,
+            createdAt: m.createdAt,
+            updatedAt: m.updatedAt,
+          ),
+      ],
+      drawingDocuments: <BackupDrawingDocument>[
+        for (final DrawingDocumentRow d in drawingDocuments)
+          BackupDrawingDocument(
+            id: d.id,
+            projectId: d.projectId,
+            title: d.title,
+            sourceKind: d.sourceKind,
+            originalPath: d.originalPath,
+            originalBytes: d.originalBytes,
+            pageIndex: d.pageIndex,
+            pageCount: d.pageCount,
+            widthPt: d.widthPt,
+            heightPt: d.heightPt,
+            calibrationJson: d.calibrationJson,
+            lastExportPath: d.lastExportPath,
+            createdAt: d.createdAt,
+            updatedAt: d.updatedAt,
+          ),
+      ],
+      drawingAnnotations: <BackupDrawingAnnotation>[
+        for (final DrawingAnnotationRow a in drawingAnnotations)
+          BackupDrawingAnnotation(
+            id: a.id,
+            documentId: a.documentId,
+            projectId: a.projectId,
+            kind: a.kind,
+            dataJson: a.dataJson,
+            createdAt: a.createdAt,
+            updatedAt: a.updatedAt,
+          ),
+      ],
+      nestingJobs: <BackupNestingJob>[
+        for (final NestingJobRow j in nestingJobs)
+          BackupNestingJob(
+            id: j.id,
+            projectId: j.projectId,
+            name: j.name,
+            units: j.units,
+            inputJson: j.inputJson,
+            provenanceJson: j.provenanceJson,
+            createdAt: j.createdAt,
+            updatedAt: j.updatedAt,
+          ),
+      ],
+      nestingPlans: <BackupNestingPlan>[
+        for (final NestingPlanRow pl in nestingPlans)
+          BackupNestingPlan(
+            id: pl.id,
+            jobId: pl.jobId,
+            planJson: pl.planJson,
+            strategy: pl.strategy,
+            complete: pl.complete,
+            unplacedCount: pl.unplacedCount,
+            utilization: pl.utilization,
+            createdAt: pl.createdAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -833,6 +960,12 @@ class BackupRepository {
         serviceRecordCount: serviceRecords.length,
         scheduleCount: schedules.length,
         phase07SectionPresent: true,
+        modelDocumentCount: modelDocuments.length,
+        drawingDocumentCount: drawingDocuments.length,
+        drawingAnnotationCount: drawingAnnotations.length,
+        nestingJobCount: nestingJobs.length,
+        nestingPlanCount: nestingPlans.length,
+        phase08SectionPresent: true,
       ),
     );
   }
@@ -926,6 +1059,12 @@ class BackupRepository {
       serviceRecordCount: parsed.serviceRecordCount,
       scheduleCount: parsed.scheduleCount,
       phase07SectionPresent: parsed.machines != null,
+      modelDocumentCount: parsed.modelDocumentCount,
+      drawingDocumentCount: parsed.drawingDocumentCount,
+      drawingAnnotationCount: parsed.drawingAnnotationCount,
+      nestingJobCount: parsed.nestingJobCount,
+      nestingPlanCount: parsed.nestingPlanCount,
+      phase08SectionPresent: parsed.modelDocuments != null,
     );
   }
 
@@ -1623,6 +1762,107 @@ class BackupRepository {
                   ),
               ];
 
+    final List<ModelDocumentsCompanion>? modelDocumentRows =
+        backup.modelDocuments == null
+            ? null
+            : <ModelDocumentsCompanion>[
+                for (final BackupModelDocument m in backup.modelDocuments!)
+                  ModelDocumentsCompanion(
+                    id: Value<String>(m.id),
+                    projectId: Value<String?>(m.projectId),
+                    name: Value<String>(m.name),
+                    family: Value<String>(m.family),
+                    sourceKind: Value<String>(m.sourceKind),
+                    filePath: Value<String>(m.filePath),
+                    originalFileName: Value<String?>(m.originalFileName),
+                    licence: Value<String>(m.licence),
+                    attribution: Value<String>(m.attribution),
+                    geometryRevision: Value<String>(m.geometryRevision),
+                    triangleCount: Value<int>(m.triangleCount),
+                    byteSize: Value<int>(m.byteSize),
+                    componentCount: Value<int>(m.componentCount),
+                    technicalReviewStatus:
+                        Value<String>(m.technicalReviewStatus),
+                    lastExportPath: Value<String?>(m.lastExportPath),
+                    createdAt: Value<DateTime>(m.createdAt),
+                    updatedAt: Value<DateTime>(m.updatedAt),
+                  ),
+              ];
+
+    final List<DrawingDocumentsCompanion>? drawingDocumentRows =
+        backup.drawingDocuments == null
+            ? null
+            : <DrawingDocumentsCompanion>[
+                for (final BackupDrawingDocument d in backup.drawingDocuments!)
+                  DrawingDocumentsCompanion(
+                    id: Value<String>(d.id),
+                    projectId: Value<String?>(d.projectId),
+                    title: Value<String>(d.title),
+                    sourceKind: Value<String>(d.sourceKind),
+                    originalPath: Value<String>(d.originalPath),
+                    originalBytes: Value<int>(d.originalBytes),
+                    pageIndex: Value<int>(d.pageIndex),
+                    pageCount: Value<int>(d.pageCount),
+                    widthPt: Value<double>(d.widthPt),
+                    heightPt: Value<double>(d.heightPt),
+                    calibrationJson: Value<String?>(d.calibrationJson),
+                    lastExportPath: Value<String?>(d.lastExportPath),
+                    createdAt: Value<DateTime>(d.createdAt),
+                    updatedAt: Value<DateTime>(d.updatedAt),
+                  ),
+              ];
+
+    final List<DrawingAnnotationsCompanion>? drawingAnnotationRows =
+        backup.drawingAnnotations == null
+            ? null
+            : <DrawingAnnotationsCompanion>[
+                for (final BackupDrawingAnnotation a
+                    in backup.drawingAnnotations!)
+                  DrawingAnnotationsCompanion(
+                    id: Value<String>(a.id),
+                    documentId: Value<String>(a.documentId),
+                    projectId: Value<String?>(a.projectId),
+                    kind: Value<String>(a.kind),
+                    dataJson: Value<String>(a.dataJson),
+                    createdAt: Value<DateTime>(a.createdAt),
+                    updatedAt: Value<DateTime>(a.updatedAt),
+                  ),
+              ];
+
+    final List<NestingJobsCompanion>? nestingJobRows =
+        backup.nestingJobs == null
+            ? null
+            : <NestingJobsCompanion>[
+                for (final BackupNestingJob j in backup.nestingJobs!)
+                  NestingJobsCompanion(
+                    id: Value<String>(j.id),
+                    projectId: Value<String?>(j.projectId),
+                    name: Value<String>(j.name),
+                    units: Value<String>(j.units),
+                    inputJson: Value<String>(j.inputJson),
+                    provenanceJson: Value<String?>(j.provenanceJson),
+                    createdAt: Value<DateTime>(j.createdAt),
+                    updatedAt: Value<DateTime>(j.updatedAt),
+                  ),
+              ];
+
+    final List<NestingPlansCompanion>? nestingPlanRows =
+        backup.nestingPlans == null
+            ? null
+            : <NestingPlansCompanion>[
+                for (final BackupNestingPlan pl in backup.nestingPlans!)
+                  NestingPlansCompanion(
+                    id: Value<String>(pl.id),
+                    jobId: Value<String>(pl.jobId),
+                    planJson: Value<String>(pl.planJson),
+                    strategy: Value<String>(pl.strategy),
+                    complete: Value<bool>(pl.complete),
+                    unplacedCount: Value<int>(pl.unplacedCount),
+                    utilization: Value<double>(pl.utilization),
+                    createdAt: Value<DateTime>(pl.createdAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
@@ -1650,6 +1890,11 @@ class BackupRepository {
         serviceRecordRows: serviceRecordRows,
         servicePartRows: servicePartRows,
         scheduleRows: scheduleRows,
+        modelDocumentRows: modelDocumentRows,
+        drawingDocumentRows: drawingDocumentRows,
+        drawingAnnotationRows: drawingAnnotationRows,
+        nestingJobRows: nestingJobRows,
+        nestingPlanRows: nestingPlanRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -1696,6 +1941,12 @@ class BackupRepository {
       restoredServiceRecords: backup.serviceRecords?.length ?? 0,
       restoredSchedules: backup.schedules?.length ?? 0,
       phase07SectionPresent: backup.machines != null,
+      restoredModelDocuments: backup.modelDocuments?.length ?? 0,
+      restoredDrawingDocuments: backup.drawingDocuments?.length ?? 0,
+      restoredDrawingAnnotations: backup.drawingAnnotations?.length ?? 0,
+      restoredNestingJobs: backup.nestingJobs?.length ?? 0,
+      restoredNestingPlans: backup.nestingPlans?.length ?? 0,
+      phase08SectionPresent: backup.modelDocuments != null,
     );
   }
 }

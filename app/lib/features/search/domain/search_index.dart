@@ -85,6 +85,42 @@ class SearchEntry {
 /// Kept in one place so every entry is reviewable: there is no hidden generation
 /// of results, and no entry here can appear from nowhere.
 const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
+  // ── Phase 08 ─────────────────────────────────────────────────────────────
+  SearchEntry(
+    category: SearchCategory.tools,
+    title: '3D Models',
+    subtitle: 'Browse licensed verified-scale models',
+    keywords: <String>['model', '3d', 'glb', 'viewer', 'library'],
+    route: '/tools/3d-viewer',
+    routeName: 'tool-viewer3d',
+  ),
+  SearchEntry(
+    category: SearchCategory.tools,
+    title: '3D Viewer',
+    subtitle: 'View and inspect mechanical components',
+    keywords: <String>['viewer', 'orbit', 'explode', 'measure', 'layers'],
+    route: '/tools/3d-viewer/viewer',
+    routeName: 'viewer3dModel',
+  ),
+  SearchEntry(
+    category: SearchCategory.tools,
+    title: 'Drawing & Measurement',
+    subtitle: 'Calibrated drawing and photo annotation',
+    keywords: <String>['drawing', 'pdf', 'photo', 'calibration',
+      'annotation', 'measure'],
+    route: '/tools/drawing-measurement',
+    routeName: 'drawingMeasurement',
+  ),
+  SearchEntry(
+    category: SearchCategory.tools,
+    title: 'Irregular Nesting',
+    subtitle: 'Polygonal sheet nesting with real outlines',
+    keywords: <String>['nesting', 'polygon', 'irregular', 'sheet',
+      'kerf', 'nest'],
+    route: '/tools/cutting-optimizer/polygon-nesting',
+    routeName: 'polygonNesting',
+  ),
+
   // ── Tools: the six module destinations ───────────────────────────────────
   // Subtitles describe what the module *is*, never a claim that it produces a
   // result. The module screens themselves state their own availability.

@@ -79,6 +79,15 @@ class CutHomeScreen extends ConsumerWidget {
                         ),
                         _tile(
                           context,
+                          icon: Icons.polyline_outlined,
+                          title: 'Irregular nesting',
+                          subtitle:
+                              'Polygonal sheets, real outlines, kerf + spacing',
+                          onTap: () =>
+                              context.push(AppRoutes.toolPolygonNesting),
+                        ),
+                        _tile(
+                          context,
                           icon: Icons.compare_arrows,
                           title: 'Compare plans',
                           subtitle: 'Run two strategies and choose',

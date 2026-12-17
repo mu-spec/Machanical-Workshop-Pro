@@ -354,11 +354,36 @@ class Layout2DPainter extends CustomPainter {
         }
       }
 
-      // parts
+      // parts — polygon placements draw their REAL outline (never a
+      // bounding-box stand-in); rectangular placements keep the rect.
       for (final PiecePlacement p in parts) {
         final Rect r = Rect.fromLTWH(
             sx + p.xM * sc, sy + p.yM * sc, p.wM * sc, p.hM * sc);
         final bool selected = p.pieceId == selectedPieceId;
+        final List<double>? outline = p.outlineM;
+        final bool hasOutline = outline != null && outline.length >= 6;
+        if (hasOutline) {
+          final Path path = Path()
+            ..moveTo(sx + outline[0] * sc, sy + outline[1] * sc);
+          for (int k = 2; k + 1 < outline.length; k += 2) {
+            path.lineTo(sx + outline[k] * sc, sy + outline[k + 1] * sc);
+          }
+          path.close();
+          canvas.drawPath(
+              path,
+              Paint()
+                ..color = selected
+                    ? const Color(0xFFF59E0B)
+                    : const Color(0xFFBCDBFD));
+          canvas.drawPath(
+              path,
+              Paint()
+                ..color = selected
+                    ? const Color(0xFFB45309)
+                    : const Color(0xFF2563EB)
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.1);
+        } else {
         canvas.drawRect(
             r,
             Paint()
@@ -373,6 +398,7 @@ class Layout2DPainter extends CustomPainter {
                   : const Color(0xFF2563EB)
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1.1);
+        }
         if (r.width > 30 && r.height > 14) {
           final TextPainter tp = TextPainter(
             text: TextSpan(

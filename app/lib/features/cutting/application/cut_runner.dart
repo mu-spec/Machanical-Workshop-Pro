@@ -20,6 +20,7 @@ import '../domain/cut_types.dart';
 import '../domain/plan_validator.dart';
 import '../domain/solver1d.dart';
 import '../domain/solver2d.dart';
+import '../domain/solver_polygon.dart';
 
 const Duration kRunTimeout = Duration(seconds: 60);
 
@@ -207,9 +208,12 @@ void _runEntry(_RunTask task) {
     return false;
   };
 
-  final CutPlanResult? plan = input.mode == CutMode.cut1d
-      ? solve1d(input, strategy: task.strategy, shouldStop: poll)
-      : solve2d(input, strategy: task.strategy, shouldStop: poll);
+  final CutPlanResult? plan = switch (input.mode) {
+    CutMode.cut1d => solve1d(input, strategy: task.strategy, shouldStop: poll),
+    CutMode.cut2d => solve2d(input, strategy: task.strategy, shouldStop: poll),
+    CutMode.cutPolygon =>
+      solvePolygon(input, strategy: task.strategy, shouldStop: poll),
+  };
 
   if (stop) {
     task.toParent

@@ -64,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -255,6 +255,25 @@ class AppDatabase extends _$AppDatabase {
             // The recreate dropped the old table's index with it — put the
             // project index back so an upgraded schema matches a fresh one.
             await m.createIndex(idxAttachmentsProject);
+          }
+          if (from < 9) {
+            // 8 -> 9 adds the Phase 08 persistence: five additive tables
+            // (imported model documents, drawing documents + annotations,
+            // nesting jobs + plans) with their indexes. Purely additive —
+            // every existing row and column is untouched, and the new
+            // project/document/job keys are all nullable so nothing
+            // dangles when a parent is missing.
+            await m.createTable(modelDocuments);
+            await m.createTable(drawingDocuments);
+            await m.createTable(drawingAnnotations);
+            await m.createTable(nestingJobs);
+            await m.createTable(nestingPlans);
+
+            await m.createIndex(idxModelDocumentsProject);
+            await m.createIndex(idxDrawingDocumentsProject);
+            await m.createIndex(idxDrawingAnnotationsDocument);
+            await m.createIndex(idxNestingJobsProject);
+            await m.createIndex(idxNestingPlansJob);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -971,9 +990,16 @@ class AppDatabase extends _$AppDatabase {
     List<ServiceRecordsCompanion>? serviceRecordRows,
     List<ServicePartsCompanion>? servicePartRows,
     List<MaintenanceSchedulesCompanion>? scheduleRows,
+    List<ModelDocumentsCompanion>? modelDocumentRows,
+    List<DrawingDocumentsCompanion>? drawingDocumentRows,
+    List<DrawingAnnotationsCompanion>? drawingAnnotationRows,
+    List<NestingJobsCompanion>? nestingJobRows,
+    List<NestingPlansCompanion>? nestingPlanRows,
     // Attachments are intentionally absent: files are never stored inside a
     // backup archive, so a restore must not replace attachment rows either
-    // (the table is simply left untouched). Disclosed in the ledger.
+    // (the table is simply left untouched). Disclosed in the ledger. The
+    // same rule covers imported GLB models and drawing/photo originals:
+    // their rows restore, the files stay where they are on disk.
   }) async {
     await transaction(() async {
       // Delete first, then insert: the restored rows may legitimately reuse an id
@@ -1152,6 +1178,41 @@ class AppDatabase extends _$AppDatabase {
         }
       }
 
+      // Phase 08: same null-vs-empty rule — null means the backup
+      // predates the sections and current rows stay untouched; a v8
+      // backup passes real lists (possibly empty) and each table
+      // replaces wholesale. Append-only nesting history travels whole.
+      if (modelDocumentRows != null) {
+        await delete(modelDocuments).go();
+        for (final ModelDocumentsCompanion r in modelDocumentRows) {
+          await into(modelDocuments).insert(r);
+        }
+      }
+      if (drawingDocumentRows != null) {
+        await delete(drawingDocuments).go();
+        for (final DrawingDocumentsCompanion r in drawingDocumentRows) {
+          await into(drawingDocuments).insert(r);
+        }
+      }
+      if (drawingAnnotationRows != null) {
+        await delete(drawingAnnotations).go();
+        for (final DrawingAnnotationsCompanion r in drawingAnnotationRows) {
+          await into(drawingAnnotations).insert(r);
+        }
+      }
+      if (nestingJobRows != null) {
+        await delete(nestingJobs).go();
+        for (final NestingJobsCompanion r in nestingJobRows) {
+          await into(nestingJobs).insert(r);
+        }
+      }
+      if (nestingPlanRows != null) {
+        await delete(nestingPlans).go();
+        for (final NestingPlansCompanion r in nestingPlanRows) {
+          await into(nestingPlans).insert(r);
+        }
+      }
+
       // Same keep-the-row, drop-the-link rule as calculations above: a
       // customer or project id that is not in the restored set becomes NULL
       // rather than dangling. Issued quotes keep their frozen JSON snapshots,
@@ -1235,6 +1296,38 @@ class AppDatabase extends _$AppDatabase {
         'UPDATE fabrication_designs SET project_id = NULL '
         'WHERE project_id IS NOT NULL '
         'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      // Phase 08 dangling-link rules: project links are dropped to NULL
+      // (the row keeps its data); annotations whose document is gone and
+      // nesting plans whose job is gone are deleted outright (their
+      // parent id is NOT NULL — there is no honest orphan state).
+      await customStatement(
+        'UPDATE model_documents SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      await customStatement(
+        'UPDATE drawing_documents SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      await customStatement(
+        'UPDATE drawing_annotations SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      await customStatement(
+        'DELETE FROM drawing_annotations WHERE document_id NOT IN '
+        '(SELECT id FROM drawing_documents)',
+      );
+      await customStatement(
+        'UPDATE nesting_jobs SET project_id = NULL '
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
+      );
+      await customStatement(
+        'DELETE FROM nesting_plans WHERE job_id NOT IN '
+        '(SELECT id FROM nesting_jobs)',
       );
     });
   }
@@ -1575,6 +1668,51 @@ class AppDatabase extends _$AppDatabase {
     return (select(serviceParts)
           ..orderBy([
             (ServiceParts t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<ModelDocumentRow>> readAllModelDocumentsForBackup() {
+    return (select(modelDocuments)
+          ..orderBy([
+            (ModelDocuments t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<DrawingDocumentRow>> readAllDrawingDocumentsForBackup() {
+    return (select(drawingDocuments)
+          ..orderBy([
+            (DrawingDocuments t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<DrawingAnnotationRow>> readAllDrawingAnnotationsForBackup() {
+    return (select(drawingAnnotations)
+          ..orderBy([
+            (DrawingAnnotations t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<NestingJobRow>> readAllNestingJobsForBackup() {
+    return (select(nestingJobs)
+          ..orderBy([
+            (NestingJobs t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<NestingPlanRow>> readAllNestingPlansForBackup() {
+    return (select(nestingPlans)
+          ..orderBy([
+            (NestingPlans t) =>
                 OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();

@@ -1,0 +1,1264 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "docs/phase-08/model_generation/generate_models.py",
+  "scaleConvention": "glTF 1.0 =1 metre",
+  "reviewPolicy": "Every model ships with reviewStatus=pending-technical-review; public release requires owner sign-off.",
+  "models": [
+    {
+      "id": "bearing-6204",
+      "family": "bearings",
+      "name": "Deep-groove ball bearing 6204",
+      "path": "assets/models/bearing-6204.glb",
+      "description": "Four-part bearing: inner race, outer race, eight ball rolling elements and a brass cage. Internal geometry is simplified for education.",
+      "dimensions": [
+        {
+          "label": "Bore diameter",
+          "value": 20.0,
+          "unit": "mm",
+          "certainty": "catalogue-verified",
+          "note": "6204 envelope confirmed against the Phase 02 component catalogue"
+        },
+        {
+          "label": "Outside diameter",
+          "value": 47.0,
+          "unit": "mm",
+          "certainty": "catalogue-verified",
+          "note": "6204 envelope confirmed against the Phase 02 component catalogue"
+        },
+        {
+          "label": "Width",
+          "value": 14.0,
+          "unit": "mm",
+          "certainty": "catalogue-verified",
+          "note": "6204 envelope confirmed against the Phase 02 component catalogue"
+        },
+        {
+          "label": "Ball diameter",
+          "value": 6.35,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": "Representative ball size \u2014 internal geometry simplified"
+        },
+        {
+          "label": "Ball count",
+          "value": 8.0,
+          "unit": "count",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "inner-race",
+          "label": "Inner race",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.015
+        },
+        {
+          "id": "outer-race",
+          "label": "Outer race",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.015
+        },
+        {
+          "id": "rolling-elements",
+          "label": "8 \u00d7 ball rolling elements",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "cage",
+          "label": "Brass cage",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.01
+        }
+      ],
+      "animations": [
+        {
+          "name": "bearing-spin",
+          "durationSeconds": 4.0,
+          "description": "Inner race, cage and rolling elements spin about the bearing axis (educational playback)."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 2880,
+      "byteSize": 78812,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "bearing",
+        "ball-bearing",
+        "6204",
+        "rotating-element"
+      ],
+      "nodeCount": 4,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "fastener-hex-m12x60",
+      "family": "fasteners",
+      "name": "Hex bolt M12\u00d760 with nut and washer",
+      "path": "assets/models/fastener-hex-m12x60.glb",
+      "description": "Hex-head bolt with schematic thread rib, hex nut and flat washer as separate components.",
+      "dimensions": [
+        {
+          "label": "Thread",
+          "value": 12.0,
+          "unit": "mm",
+          "certainty": "standard-size",
+          "note": "ISO metric coarse M12 (pitch1.75 mm standard)"
+        },
+        {
+          "label": "Length under head",
+          "value": 60.0,
+          "unit": "mm",
+          "certainty": "standard-size",
+          "note": "Common M12\u00d760 length"
+        },
+        {
+          "label": "Head across flats",
+          "value": 18.0,
+          "unit": "mm",
+          "certainty": "standard-size",
+          "note": "ISO hex head size for M12"
+        },
+        {
+          "label": "Nut across flats",
+          "value": 19.0,
+          "unit": "mm",
+          "certainty": "standard-size",
+          "note": "ISO4032 size for M12"
+        },
+        {
+          "label": "Washer outside diameter",
+          "value": 24.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": "Representative flat washer"
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "head",
+          "label": "Hex head (M12)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.055
+        },
+        {
+          "id": "shank",
+          "label": "Shank with schematic thread rib",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "nut",
+          "label": "Hex nut (M12)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.03
+        },
+        {
+          "id": "washer",
+          "label": "Flat washer",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.016
+        }
+      ],
+      "animations": [
+        {
+          "name": "nut-travel",
+          "durationSeconds": 4.0,
+          "description": "Nut travels along the threaded shank (assembly motion demonstration)."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 3792,
+      "byteSize": 82684,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "bolt",
+        "fastener",
+        "M12",
+        "nut",
+        "washer"
+      ],
+      "nodeCount": 4,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "gear-assembly-20-40",
+      "family": "gears",
+      "name": "Gear assembly \u201420:40 spur, module2",
+      "path": "assets/models/gear-assembly-20-40.glb",
+      "description": "Pinion and gear on separate shafts. Tooth flanks are a schematic trapezoid form, not involute manufacturing geometry.",
+      "dimensions": [
+        {
+          "label": "Module",
+          "value": 2.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Pinion teeth",
+          "value": 20.0,
+          "unit": "count",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Gear teeth",
+          "value": 40.0,
+          "unit": "count",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Pinion pitch diameter",
+          "value": 40.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Gear pitch diameter",
+          "value": 80.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Face width",
+          "value": 12.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "pinion",
+          "label": "Pinion \u2014 20 teeth, module 2 (schematic teeth)",
+          "parentId": null,
+          "explodeDirection": [
+            -1,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.035
+        },
+        {
+          "id": "gear",
+          "label": "Gear \u2014 40 teeth, module 2 (schematic teeth)",
+          "parentId": null,
+          "explodeDirection": [
+            1,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.035
+        },
+        {
+          "id": "shaft-drive",
+          "label": "Drive shaft (pinion)",
+          "parentId": null,
+          "explodeDirection": [
+            -1,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.055
+        },
+        {
+          "id": "shaft-driven",
+          "label": "Driven shaft (gear)",
+          "parentId": null,
+          "explodeDirection": [
+            1,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.055
+        }
+      ],
+      "animations": [
+        {
+          "name": "meshing",
+          "durationSeconds": 6.0,
+          "description": "Pinion and gear counter-rotate at the drawn 2:1 ratio \u2014 visualisation only, tooth contact is not simulated."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 3328,
+      "byteSize": 139724,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "gear",
+        "spur",
+        "pinion",
+        "assembly"
+      ],
+      "nodeCount": 4,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "shaft-stepped",
+      "family": "shafts",
+      "name": "Stepped shaft with parallel key",
+      "path": "assets/models/shaft-stepped.glb",
+      "description": "Four-step shaft with a seated parallel key. The key seat is shown by the seated key; no material removal is modelled (schematic).",
+      "dimensions": [
+        {
+          "label": "Overall length",
+          "value": 180.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Largest diameter",
+          "value": 30.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Journal diameters",
+          "value": 24.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": "Steps:24 /20 /16 mm"
+        },
+        {
+          "label": "Key section",
+          "value": 4.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": "4\u00d73.5\u00d720 mm parallel key (representative)"
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "shaft",
+          "label": "Stepped shaft",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "key",
+          "label": "Parallel key (seated; seat is schematic)",
+          "parentId": "shaft",
+          "explodeDirection": [
+            0,
+            1,
+            0
+          ],
+          "explodeDistanceM": 0.03
+        }
+      ],
+      "animations": [
+        {
+          "name": "shaft-rotation",
+          "durationSeconds": 3.0,
+          "description": "Shaft and seated key rotate about the shaft axis."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 1132,
+      "byteSize": 36804,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "shaft",
+        "stepped",
+        "key"
+      ],
+      "nodeCount": 2,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "pulley-v-belt-125",
+      "family": "pulleys",
+      "name": "V-belt pulley system \u2014 sheave and belt",
+      "path": "assets/models/pulley-v-belt-125.glb",
+      "description": "V-groove sheave, belt band and shaft. The belt is shown as a round-section band (schematic).",
+      "dimensions": [
+        {
+          "label": "Pitch diameter",
+          "value": 125.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Bore diameter",
+          "value": 16.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Groove angle",
+          "value": 40.0,
+          "unit": "degree",
+          "certainty": "generic-educational",
+          "note": "Common V-belt groove angle"
+        },
+        {
+          "label": "Sheave width",
+          "value": 30.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "sheave",
+          "label": "V-belt sheave \u2014 pitch \u00d8125 mm",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "belt",
+          "label": "V-belt (round-section band, schematic)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.05
+        },
+        {
+          "id": "shaft",
+          "label": "Shaft",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.045
+        }
+      ],
+      "animations": [
+        {
+          "name": "drive",
+          "durationSeconds": 3.0,
+          "description": "Sheave and shaft rotate; belt follows (loop band shows no tread motion)."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 2104,
+      "byteSize": 44708,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "pulley",
+        "sheave",
+        "v-belt",
+        "belt",
+        "drive"
+      ],
+      "nodeCount": 3,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "coupling-jaw",
+      "family": "couplings",
+      "name": "Jaw coupling with elastomer spider",
+      "path": "assets/models/coupling-jaw.glb",
+      "description": "Two jaw hubs with an elastomer spider insert as three separate components.",
+      "dimensions": [
+        {
+          "label": "Overall length",
+          "value": 80.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Outer diameter",
+          "value": 70.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Bore diameter",
+          "value": 20.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Jaw count",
+          "value": 3.0,
+          "unit": "count",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "hub-drive",
+          "label": "Drive hub with jaws",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.05
+        },
+        {
+          "id": "hub-driven",
+          "label": "Driven hub with jaws",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.05
+        },
+        {
+          "id": "spider",
+          "label": "Elastomer spider insert",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        }
+      ],
+      "animations": [
+        {
+          "name": "coupling-rotation",
+          "durationSeconds": 3.0,
+          "description": "Both hubs rotate together \u2014 torque path visualisation."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 1400,
+      "byteSize": 63112,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "coupling",
+        "jaw",
+        "spider",
+        "flexible"
+      ],
+      "nodeCount": 3,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "pump-end-suction",
+      "family": "pumps",
+      "name": "Centrifugal pump \u2014 volute and impeller",
+      "path": "assets/models/pump-end-suction.glb",
+      "description": "Volute casing with axial suction and top discharge, six-blade impeller, seal plate and shaft. Interior is visible through the section plane.",
+      "dimensions": [
+        {
+          "label": "Impeller diameter",
+          "value": 68.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Suction flange outside diameter",
+          "value": 64.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Discharge flange outside diameter",
+          "value": 56.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Casing outside diameter",
+          "value": 110.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "casing",
+          "label": "Volute casing with suction/discharge flanges",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "impeller",
+          "label": "Six-blade impeller (inside casing)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.075
+        },
+        {
+          "id": "seal-plate",
+          "label": "Seal plate",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.035
+        },
+        {
+          "id": "shaft",
+          "label": "Pump shaft",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.065
+        }
+      ],
+      "animations": [
+        {
+          "name": "impeller-spin",
+          "durationSeconds": 2.0,
+          "description": "Impeller and shaft spin about the pump axis (visualisation; no fluid behaviour)."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 3144,
+      "byteSize": 92288,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "pump",
+        "centrifugal",
+        "volute",
+        "impeller"
+      ],
+      "nodeCount": 4,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "valve-gate-dn50",
+      "family": "valves",
+      "name": "Gate valve DN50",
+      "path": "assets/models/valve-gate-dn50.glb",
+      "description": "Rising-stem gate valve: body, gate, bonnet, stem and handwheel. Nominal size DN50 is a standard designation; envelope dimensions are generic.",
+      "dimensions": [
+        {
+          "label": "Nominal size",
+          "value": 50.0,
+          "unit": "mm",
+          "certainty": "standard-size",
+          "note": "DN50 designation"
+        },
+        {
+          "label": "Face-to-face length",
+          "value": 200.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": "Representative envelope"
+        },
+        {
+          "label": "Flange outside diameter",
+          "value": 100.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Handwheel diameter",
+          "value": 100.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "body",
+          "label": "Valve body (DN50 nominal; envelope generic)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "gate",
+          "label": "Gate disc (slides to open)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.02
+        },
+        {
+          "id": "bonnet",
+          "label": "Bonnet",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.045
+        },
+        {
+          "id": "stem",
+          "label": "Stem",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.075
+        },
+        {
+          "id": "handwheel",
+          "label": "Handwheel",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.11
+        }
+      ],
+      "animations": [
+        {
+          "name": "open-close",
+          "durationSeconds": 4.0,
+          "description": "Handwheel and stem rotate while the gate lifts to open and returns to close."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 2704,
+      "byteSize": 87500,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "valve",
+        "gate",
+        "DN50",
+        "handwheel"
+      ],
+      "nodeCount": 5,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "cylinder-hydraulic-63",
+      "family": "hydraulic-cylinders",
+      "name": "Hydraulic cylinder \u2014 bore \u00d863",
+      "path": "assets/models/cylinder-hydraulic-63.glb",
+      "description": "Double-acting cylinder: barrel, piston, chrome rod with rod eye, front cap and rear clevis. No fluid, seals or pressure behaviour is modelled.",
+      "dimensions": [
+        {
+          "label": "Bore diameter",
+          "value": 63.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Rod diameter",
+          "value": 32.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Modelled stroke",
+          "value": 60.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": "Animation travel distance in this model"
+        },
+        {
+          "label": "Barrel length",
+          "value": 160.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "barrel",
+          "label": "Cylinder barrel (\u00d863 bore, generic)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "piston",
+          "label": "Piston",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.06
+        },
+        {
+          "id": "front-cap",
+          "label": "Front end cap / gland",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.045
+        },
+        {
+          "id": "rod",
+          "label": "Chrome rod with rod eye",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.12
+        },
+        {
+          "id": "rear-mount",
+          "label": "Rear clevis mount",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.055
+        }
+      ],
+      "animations": [
+        {
+          "name": "extend-retract",
+          "durationSeconds": 4.0,
+          "description": "Rod and piston extend and retract together inside the barrel (kinematic demo only)."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 2696,
+      "byteSize": 88604,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "cylinder",
+        "hydraulic",
+        "piston",
+        "rod"
+      ],
+      "nodeCount": 5,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "gearbox-spur-2to1",
+      "family": "gearboxes",
+      "name": "Spur gearbox2:1",
+      "path": "assets/models/gearbox-spur-2to1.glb",
+      "description": "Two-stage-look housing with one16T pinion and one 32T gear on separate shafts. Tooth forms are schematic.",
+      "dimensions": [
+        {
+          "label": "Ratio",
+          "value": 2.0,
+          "unit": "ratio",
+          "certainty": "generic-educational",
+          "note": "16T input to32T output"
+        },
+        {
+          "label": "Housing length",
+          "value": 150.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Housing width",
+          "value": 120.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Input shaft diameter",
+          "value": 10.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Output shaft diameter",
+          "value": 16.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "housing",
+          "label": "Gearbox housing with bearing bosses",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "cover",
+          "label": "Inspection cover",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.06
+        },
+        {
+          "id": "pinion",
+          "label": "Input pinion \u2014 16 teeth (schematic)",
+          "parentId": null,
+          "explodeDirection": [
+            -1,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.03
+        },
+        {
+          "id": "gear",
+          "label": "Output gear \u2014 32 teeth (schematic), 2:1",
+          "parentId": null,
+          "explodeDirection": [
+            1,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.03
+        },
+        {
+          "id": "input-shaft",
+          "label": "Input shaft",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.055
+        },
+        {
+          "id": "output-shaft",
+          "label": "Output shaft",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.055
+        }
+      ],
+      "animations": [
+        {
+          "name": "gear-train",
+          "durationSeconds": 6.0,
+          "description": "Input train spins3\u00d7 while the output train spins1.5\u00d7 in reverse \u2014 the drawn2:1 ratio, not a contact simulation."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 3224,
+      "byteSize": 131936,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "gearbox",
+        "spur",
+        "housing",
+        "reduction"
+      ],
+      "nodeCount": 6,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    },
+    {
+      "id": "motor-industrial-blue",
+      "family": "workshop-machines",
+      "name": "Industrial motor (generic)",
+      "path": "assets/models/motor-industrial-blue.glb",
+      "description": "Generic blue industrial motor: finned housing, terminal box, mounting feet, output shaft with key, fan cover. No manufacturer, power rating, frame code or performance data is claimed.",
+      "dimensions": [
+        {
+          "label": "Overall length",
+          "value": 383.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Housing diameter",
+          "value": 90.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Shaft diameter",
+          "value": 16.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        },
+        {
+          "label": "Foot spacing",
+          "value": 104.0,
+          "unit": "mm",
+          "certainty": "generic-educational",
+          "note": null
+        }
+      ],
+      "scaleConvention": "glTF 1.0 =1 metre; all listed dimensions in millimetres",
+      "source": "original-procedural",
+      "licence": "Original procedural geometry created for Workshop Pro Phase 08; released with the application under the project licence \u2014 redistribution permitted with the app.",
+      "attribution": "Workshop Pro Phase 08 procedural generator (docs/phase-08/model_generation/generate_models.py)",
+      "geometryRevision": "g1",
+      "components": [
+        {
+          "id": "housing",
+          "label": "Finned motor housing (generic industrial motor)",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            0
+          ],
+          "explodeDistanceM": 0.0
+        },
+        {
+          "id": "terminal-box",
+          "label": "Terminal box",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            1,
+            0
+          ],
+          "explodeDistanceM": 0.045
+        },
+        {
+          "id": "mounting-feet",
+          "label": "Mounting feet",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            -1,
+            0
+          ],
+          "explodeDistanceM": 0.045
+        },
+        {
+          "id": "shaft",
+          "label": "Output shaft with key",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            1
+          ],
+          "explodeDistanceM": 0.045
+        },
+        {
+          "id": "fan-cover",
+          "label": "Fan cover",
+          "parentId": null,
+          "explodeDirection": [
+            0,
+            0,
+            -1
+          ],
+          "explodeDistanceM": 0.055
+        }
+      ],
+      "animations": [
+        {
+          "name": "shaft-rotation",
+          "durationSeconds": 3.0,
+          "description": "Output shaft rotates about its axis (visualisation; no electrical or thermal behaviour modelled)."
+        }
+      ],
+      "explodeSupported": true,
+      "sectionCapability": "clip-plane",
+      "triangleCount": 6860,
+      "byteSize": 138220,
+      "textureCount": 0,
+      "reviewStatus": "pending-technical-review",
+      "manufacturerValidated": false,
+      "tags": [
+        "motor",
+        "electric-motor",
+        "workshop-machine"
+      ],
+      "nodeCount": 5,
+      "generator": "WorkshopPro Phase 08 procedural generator"
+    }
+  ]
+}

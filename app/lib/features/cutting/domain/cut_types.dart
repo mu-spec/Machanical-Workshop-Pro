@@ -7,7 +7,11 @@
 /// reference the same rows years later.
 library;
 
-enum CutMode { cut1d, cut2d }
+/// Three job families. `cutPolygon` (Phase 08) nests irregular closed
+/// contours on sheets through the SAME job/stock/constraint/plan types —
+/// an extension of this system, never a second one. Guillotine planning
+/// does not apply to polygon jobs (no cutting sequence is claimed).
+enum CutMode { cut1d, cut2d, cutPolygon }
 
 /// What kind of stock a specification describes. The setup screen, the
 /// CSV/PDF exporters and the tests all tag specs with it; the solvers
@@ -147,6 +151,8 @@ class PieceSpec {
     this.grainSensitive = false,
     this.materialId = '',
     this.profileType = '',
+    this.polygon,
+    this.holes,
   });
 
   final String id;
@@ -170,7 +176,48 @@ class PieceSpec {
   final String materialId;
   final String profileType;
 
-  double get areaM2 => widthM * heightM;
+  /// Irregular outline for `cutPolygon` jobs: outer contour vertices as
+  /// `[x, y, x, y, …]` in METRES (SI, like every other dimension here).
+  /// Closed implicitly (last→first). Holes are separate rings. Null for
+  /// 1D/2D rectangle jobs.
+  final List<double>? polygon;
+
+  /// Hole rings in the same flat `[x, y, …]` metre format. Phase 08
+  /// NEVER nests other parts inside a hole (conservative occupancy —
+  /// the outer contour fully occupies its footprint; disclosed in the
+  /// plan limitations). Holes still subtract from part area for
+  /// utilisation and are drawn on results.
+  final List<List<double>>? holes;
+
+  /// True when this spec carries a genuine polygon outline.
+  bool get hasPolygon =>
+      polygon != null && polygon!.length >= 6 && polygon!.length.isEven;
+
+  /// Net part area (m²): outer contour minus holes. For rectangles this
+  /// equals [areaM2] — utilisation never uses a bounding box as area.
+  double netAreaM2 {
+    if (!hasPolygon) {
+      return widthM * heightM;
+    }
+    final double outer = _signedArea(polygon!);
+    double holeArea = 0;
+    for (final List<double> h in holes ?? const <List<double>>[]) {
+      if (h.length >= 6 && h.length.isEven) {
+        holeArea += _signedArea(h);
+      }
+    }
+    return (outer - holeArea).abs();
+  }
+
+  static double _signedArea(List<double> pts) {
+    double a = 0;
+    final int n = pts.length ~/ 2;
+    for (int i = 0; i < n; i++) {
+      final int j = (i + 1) % n;
+      a += pts[i * 2] * pts[j * 2 + 1] - pts[j * 2] * pts[i * 2 + 1];
+    }
+    return a / 2;
+  }
 
   Map<String, Object?> toJson() => <String, Object?>{
         'id': id,
@@ -183,6 +230,8 @@ class PieceSpec {
         'grainSensitive': grainSensitive,
         'materialId': materialId,
         'profileType': profileType,
+        if (polygon != null) 'polygon': polygon,
+        if (holes != null) 'holes': holes,
       };
 
   factory PieceSpec.fromJson(Map<String, Object?> j) => PieceSpec(
@@ -196,6 +245,14 @@ class PieceSpec {
         grainSensitive: (j['grainSensitive'] ?? false) as bool,
         materialId: (j['materialId'] ?? '') as String,
         profileType: (j['profileType'] ?? '') as String,
+        polygon: (j['polygon'] as List<Object?>?)
+            ?.map((Object? v) => (v! as num).toDouble())
+            .toList(),
+        holes: (j['holes'] as List<Object?>?)
+            ?.map((Object? ring) => (ring! as List<Object?>)
+                .map((Object? v) => (v! as num).toDouble())
+                .toList())
+            .toList(),
       );
 }
 
@@ -208,6 +265,7 @@ class CutConstraints {
     this.guillotine = true,
     this.rotationAllowed = true,
     this.grainMarked = false,
+    this.spacingM = 0,
   });
 
   /// Saw-kerf width consumed between adjacent pieces (both modes).
@@ -230,6 +288,11 @@ class CutConstraints {
   /// 2D: stock runs with grain — grain-sensitive parts never rotate.
   final bool grainMarked;
 
+  /// Polygon mode (Phase 08): extra spacing between parts ON TOP of the
+  /// kerf. The required edge gap is `kerfM + spacingM`. 0 by default so
+  /// legacy payloads decode unchanged.
+  final double spacingM;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'kerfM': kerfM,
         'trimM': trimM,
@@ -237,6 +300,7 @@ class CutConstraints {
         'guillotine': guillotine,
         'rotationAllowed': rotationAllowed,
         'grainMarked': grainMarked,
+        'spacingM': spacingM,
       };
 
   factory CutConstraints.fromJson(Map<String, Object?> j) => CutConstraints(
@@ -246,6 +310,7 @@ class CutConstraints {
         guillotine: (j['guillotine'] ?? true) as bool,
         rotationAllowed: (j['rotationAllowed'] ?? true) as bool,
         grainMarked: (j['grainMarked'] ?? false) as bool,
+        spacingM: (j['spacingM'] as num?)?.toDouble() ?? 0,
       );
 }
 
@@ -275,7 +340,9 @@ class CutJobInput {
   final String units;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'mode': mode == CutMode.cut1d ? '1d' : '2d',
+        'mode': mode == CutMode.cut1d
+            ? '1d'
+            : (mode == CutMode.cut2d ? '2d' : 'polygon'),
         'name': name,
         'units': units,
         'stocks': stocks.map((StockSpec s) => s.toJson()).toList(),
@@ -284,7 +351,11 @@ class CutJobInput {
       };
 
   factory CutJobInput.fromJson(Map<String, Object?> j) => CutJobInput(
-        mode: (j['mode'] as String?) == '2d' ? CutMode.cut2d : CutMode.cut1d,
+        mode: switch (j['mode'] as String?) {
+          '2d' => CutMode.cut2d,
+          'polygon' => CutMode.cutPolygon,
+          _ => CutMode.cut1d,
+        },
         // Legacy payloads (Phase 05) never carried these — the default
         // keeps them decodable; `savePlan` guards an empty name before it
         // ever reaches the `cut_jobs` min-length check.
@@ -323,6 +394,9 @@ class PiecePlacement {
     this.rotated = false,
     this.sequenceIndex = 0,
     this.requestIndex = 0,
+    this.outlineM,
+    this.holesM,
+    this.rotationRad = 0,
   });
 
   final String pieceId;
@@ -340,6 +414,17 @@ class PiecePlacement {
   final int sequenceIndex;
   final int requestIndex;
 
+  /// Polygon jobs (Phase 08): the placed outline in SHEET coordinates
+  /// as `[x, y, …]` metres — exactly what the solver produced, so the
+  /// results painter and the DXF/PDF exports draw the real geometry.
+  /// `xM/yM/wM/hM` remain the placement's bounding box (labels, hit
+  /// testing); [outlineM] is the authority for shape and area.
+  final List<double>? outlineM;
+  final List<List<double>>? holesM;
+
+  /// Rotation actually applied, radians CCW about the piece origin.
+  final double rotationRad;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'pieceId': pieceId,
         'label': label,
@@ -352,6 +437,9 @@ class PiecePlacement {
         'rotated': rotated,
         'sequenceIndex': sequenceIndex,
         'requestIndex': requestIndex,
+        if (outlineM != null) 'outlineM': outlineM,
+        if (holesM != null) 'holesM': holesM,
+        'rotationRad': rotationRad,
       };
 
   factory PiecePlacement.fromJson(Map<String, Object?> j) => PiecePlacement(
@@ -366,6 +454,15 @@ class PiecePlacement {
         rotated: (j['rotated'] ?? false) as bool,
         sequenceIndex: (j['sequenceIndex'] as num?)?.toInt() ?? 0,
         requestIndex: (j['requestIndex'] as num?)?.toInt() ?? 0,
+        outlineM: (j['outlineM'] as List<Object?>?)
+            ?.map((Object? v) => (v! as num).toDouble())
+            .toList(),
+        holesM: (j['holesM'] as List<Object?>?)
+            ?.map((Object? ring) => (ring! as List<Object?>)
+                .map((Object? v) => (v! as num).toDouble())
+                .toList())
+            .toList(),
+        rotationRad: (j['rotationRad'] as num?)?.toDouble() ?? 0,
       );
 }
 
@@ -595,7 +692,9 @@ class CutPlanResult {
   final double conservationError;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'mode': mode == CutMode.cut1d ? '1d' : '2d',
+        'mode': mode == CutMode.cut1d
+            ? '1d'
+            : (mode == CutMode.cut2d ? '2d' : 'polygon'),
         'strategy': strategy,
         'solverVersion': solverVersion,
         'placements': placements.map((PiecePlacement p) => p.toJson()).toList(),
@@ -609,7 +708,11 @@ class CutPlanResult {
       };
 
   factory CutPlanResult.fromJson(Map<String, Object?> j) => CutPlanResult(
-        mode: (j['mode'] as String?) == '2d' ? CutMode.cut2d : CutMode.cut1d,
+        mode: switch (j['mode'] as String?) {
+          '2d' => CutMode.cut2d,
+          'polygon' => CutMode.cutPolygon,
+          _ => CutMode.cut1d,
+        },
         strategy: (j['strategy'] ?? '') as String,
         solverVersion: (j['solverVersion'] as num?)?.toInt() ?? 0,
         placements: <PiecePlacement>[

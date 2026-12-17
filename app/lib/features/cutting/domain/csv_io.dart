@@ -270,14 +270,29 @@ String planToCsv(CutJobInput input, CutPlanResult plan) {
 
   b.writeln('# MWP cut plan export — solver v${plan.solverVersion}, '
       'strategy ${plan.strategy}, mode '
-      '${plan.mode == CutMode.cut1d ? '1D' : '2D'}');
+      '${plan.mode == CutMode.cut1d
+          ? '1D'
+          : plan.mode == CutMode.cutPolygon
+              ? 'Polygon'
+              : '2D'}');
   b.writeln('# units: metres; kerf ${input.constraints.kerfM} m, '
       'trim ${input.constraints.trimM} m');
   b.writeln();
-  final bool is2d = input.mode == CutMode.cut2d;
-  b.writeln('section,stock,ordinal,piece,label,x_or_start,length_or_w,'
-      'y,height,rotated,sequence');
+  final bool is2d = input.mode != CutMode.cut1d;
+  b.writeln('section,stock,ordinal,piece,label,x_or_start,length_or_w'
+      ',y,height,rotated,rotation_deg,sequence,outline_mm');
   for (final PiecePlacement p in plan.placements) {
+    String outline = '';
+    final List<double>? om = p.outlineM;
+    if (om != null && om.length >= 6) {
+      // Plan coordinates in millimetres: x,y pairs, semicolon-separated.
+      final List<String> pts = <String>[];
+      for (int k = 0; k + 1 < om.length; k += 2) {
+        pts.add('${(om[k] * 1000).toStringAsFixed(2)},'
+            '${(om[k + 1] * 1000).toStringAsFixed(2)}');
+      }
+      outline = pts.join(';');
+    }
     row(<Object?>[
       'placement',
       p.stockSpecId,
@@ -289,7 +304,9 @@ String planToCsv(CutJobInput input, CutPlanResult plan) {
       is2d ? p.yM : '',
       is2d ? p.hM : '',
       p.rotated ? 'yes' : 'no',
+      is2d ? ((p.rotationRad * 180 / 3.141592653589793).toStringAsFixed(1)) : '',
       p.sequenceIndex,
+      outline,
     ]);
   }
   for (final OffcutRecord o in plan.offcuts) {

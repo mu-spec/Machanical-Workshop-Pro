@@ -102,6 +102,12 @@ abstract final class AppRoutes {
       '/tools/cutting-optimizer/stock';
   static const String toolMaterials = '/tools/materials-library';
   static const String toolViewer3d = '/tools/3d-viewer';
+  // Phase 08
+  static const String viewer3dModel = '$toolViewer3d/viewer';
+  static const String modelDetails = '$toolViewer3d/details';
+  static const String drawingMeasurement = '/tools/drawing-measurement';
+  static const String toolPolygonNesting =
+      '/tools/cutting-optimizer/polygon-nesting';
 
   // ── Phase 03: engineering tools & materials ───────────────────────────────
   //

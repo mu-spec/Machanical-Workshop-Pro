@@ -55,26 +55,38 @@ const String kBackupFormat = 'mwp-backup';
 /// v5 (Phase 05) adds the cutting sections — `cutJobs`, `cutPlans`,
 /// `stockItems` and `stockMovements` — user data that must never be
 /// silently discarded. v6 (Phase 06) adds `customers`, `quotations`,
-/// `quoteLines`, `invoices` and `projectServiceLinks`. Reading still
-/// accepts v1…v5: every file ever released must stay restorable, and
-/// refusing one would delete the user's ability to restore their own
-/// history. Each accepted version pins the exact schema it was written
-/// from: v6 files → [kBackupSchemaVersion] (schema 7), v5 files →
+/// `quoteLines`, `invoices` and `projectServiceLinks`. v7 (Phase 07)
+/// adds the machine-doctor sections. v8 (Phase 08) adds
+/// `modelDocuments`, `drawingDocuments`, `drawingAnnotations`,
+/// `nestingJobs` and `nestingPlans`. Reading still accepts v1…v7: every
+/// file ever released must stay restorable, and refusing one would
+/// delete the user's ability to restore their own history. Each
+/// accepted version pins the exact schema it was written from: v8 files
+/// → [kBackupSchemaVersion] (schema 9), v7 files →
+/// [kBackupLegacyV7SchemaVersion] (schema 8), v6 files →
+/// [kBackupLegacyV6SchemaVersion] (schema 7), v5 files →
 /// [kBackupLegacyV5SchemaVersion] (schema 6), v4 files → schema 5, v3
 /// files → schema 4, v2 files → schema 3, v1 files →
 /// [kBackupLegacyV1SchemaVersion] (schema 2).
 ///
 /// Attachment rows and files are deliberately NOT part of any backup
 /// version: files never enter the archive, so a restore must not replace
-/// the rows either. Disclosed in the completion ledger.
-const int kBackupFormatVersion = 7;
+/// the rows either. The same rule covers Phase 08 binary payloads —
+/// imported GLB models and original drawing/photo files stay on disk and
+/// never enter the archive; their DB rows restore and the UI discloses
+/// when a referenced file is missing. Disclosed in the completion
+/// ledger.
+const int kBackupFormatVersion = 8;
 
 /// The database schema a **version-6** backup was written from (drift
 /// `schemaVersion 7`: the Phase 06 workspace tables). Version-5 files
 /// record schema 6, version-4 files schema 5, version-3 files schema 4,
 /// version-2 files schema 3 and version-1 files schema 2 — see
 /// [kBackupFormatVersion].
-const int kBackupSchemaVersion = 8;
+const int kBackupSchemaVersion = 9;
+
+/// Schema recorded in every v7 file this build still accepts.
+const int kBackupLegacyV7SchemaVersion = 8;
 
 /// Schema recorded in every v5 file this build still accepts.
 const int kBackupLegacyV5SchemaVersion = 6;
@@ -224,6 +236,14 @@ enum BackupRejection {
   /// A Phase 07 machine / investigation / inspection / service / schedule
   /// id repeats. Each id is the identity of its row.
   duplicateMachineId,
+
+  /// A Phase 08 record (model document, drawing, annotation, nesting
+  /// job or plan) fails field validation — or a link (project, document,
+  /// job) points nowhere in this file.
+  invalidPhase08Record,
+
+  /// A Phase 08 id repeats. Each id is the identity of its row.
+  duplicatePhase08Id,
 }
 
 /// A rejected file, with the enum for the UI to switch on and a developer-facing
@@ -1106,6 +1126,11 @@ class ParsedBackup {
     this.inspections,
     this.serviceRecords,
     this.schedules,
+    this.modelDocuments,
+    this.drawingDocuments,
+    this.drawingAnnotations,
+    this.nestingJobs,
+    this.nestingPlans,
   });
 
   final DateTime createdAt;
@@ -1171,6 +1196,18 @@ class ParsedBackup {
   final List<BackupServiceRecord>? serviceRecords;
   final List<BackupMaintenanceSchedule>? schedules;
 
+  /// Phase 08 sections — null when the file is a v1…v7 backup that
+  /// predates them (same null-vs-empty rule as [savedParts]: null leaves
+  /// the user's current imported models, drawings, annotations and
+  /// nesting history untouched; an empty list means the file genuinely
+  /// recorded "none" and replaces with nothing). Imported model and
+  /// drawing FILES are never in the archive — only these rows.
+  final List<BackupModelDocument>? modelDocuments;
+  final List<BackupDrawingDocument>? drawingDocuments;
+  final List<BackupDrawingAnnotation>? drawingAnnotations;
+  final List<BackupNestingJob>? nestingJobs;
+  final List<BackupNestingPlan>? nestingPlans;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -1194,6 +1231,11 @@ class ParsedBackup {
   int get inspectionCount => inspections?.length ?? 0;
   int get serviceRecordCount => serviceRecords?.length ?? 0;
   int get scheduleCount => schedules?.length ?? 0;
+  int get modelDocumentCount => modelDocuments?.length ?? 0;
+  int get drawingDocumentCount => drawingDocuments?.length ?? 0;
+  int get drawingAnnotationCount => drawingAnnotations?.length ?? 0;
+  int get nestingJobCount => nestingJobs?.length ?? 0;
+  int get nestingPlanCount => nestingPlans?.length ?? 0;
 }
 
 /// One machine record — Phase 07. Specs are user-entered/confirmed values;
@@ -1522,6 +1564,227 @@ class BackupMaintenanceSchedule {
       };
 }
 
+// ── Phase 08 rows ────────────────────────────────────────────────────────────
+
+/// One imported 3D model document — Phase 08. The GLB file itself never
+/// enters the archive (same rule as attachments); `filePath` restores so
+/// the UI can disclose a missing file instead of hiding the row.
+class BackupModelDocument {
+  const BackupModelDocument({
+    required this.id,
+    required this.projectId,
+    required this.name,
+    required this.family,
+    required this.sourceKind,
+    required this.filePath,
+    required this.originalFileName,
+    required this.licence,
+    required this.attribution,
+    required this.geometryRevision,
+    required this.triangleCount,
+    required this.byteSize,
+    required this.componentCount,
+    required this.technicalReviewStatus,
+    required this.lastExportPath,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? projectId;
+  final String name;
+  final String family;
+  final String sourceKind;
+  final String filePath;
+  final String? originalFileName;
+  final String licence;
+  final String attribution;
+  final String geometryRevision;
+  final int triangleCount;
+  final int byteSize;
+  final int componentCount;
+  final String technicalReviewStatus;
+  final String? lastExportPath;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'name': name,
+        'family': family,
+        'sourceKind': sourceKind,
+        'filePath': filePath,
+        'originalFileName': originalFileName,
+        'licence': licence,
+        'attribution': attribution,
+        'geometryRevision': geometryRevision,
+        'triangleCount': triangleCount,
+        'byteSize': byteSize,
+        'componentCount': componentCount,
+        'technicalReviewStatus': technicalReviewStatus,
+        'lastExportPath': lastExportPath,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One imported drawing / photo document — Phase 08. The original file
+/// stays on disk and is never rewritten; calibration rides as JSON.
+class BackupDrawingDocument {
+  const BackupDrawingDocument({
+    required this.id,
+    required this.projectId,
+    required this.title,
+    required this.sourceKind,
+    required this.originalPath,
+    required this.originalBytes,
+    required this.pageIndex,
+    required this.pageCount,
+    required this.widthPt,
+    required this.heightPt,
+    required this.calibrationJson,
+    required this.lastExportPath,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? projectId;
+  final String title;
+  final String sourceKind;
+  final String originalPath;
+  final int originalBytes;
+  final int pageIndex;
+  final int pageCount;
+  final double widthPt;
+  final double heightPt;
+  final String? calibrationJson;
+  final String? lastExportPath;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'title': title,
+        'sourceKind': sourceKind,
+        'originalPath': originalPath,
+        'originalBytes': originalBytes,
+        'pageIndex': pageIndex,
+        'pageCount': pageCount,
+        'widthPt': widthPt,
+        'heightPt': heightPt,
+        'calibrationJson': calibrationJson,
+        'lastExportPath': lastExportPath,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One annotation — Phase 08. `dataJson` holds NORMALISED coordinates
+/// (0..1 of page size), so restoring onto any screen density keeps the
+/// geometry exactly where the user put it.
+class BackupDrawingAnnotation {
+  const BackupDrawingAnnotation({
+    required this.id,
+    required this.documentId,
+    required this.projectId,
+    required this.kind,
+    required this.dataJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String documentId;
+  final String? projectId;
+  final String kind;
+  final String dataJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'documentId': documentId,
+        'projectId': projectId,
+        'kind': kind,
+        'dataJson': dataJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One irregular-nesting job input — Phase 08 (with optional
+/// fabrication Pattern DTO provenance).
+class BackupNestingJob {
+  const BackupNestingJob({
+    required this.id,
+    required this.projectId,
+    required this.name,
+    required this.units,
+    required this.inputJson,
+    required this.provenanceJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? projectId;
+  final String name;
+  final String units;
+  final String inputJson;
+  final String? provenanceJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'name': name,
+        'units': units,
+        'inputJson': inputJson,
+        'provenanceJson': provenanceJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
+/// One saved nesting plan — Phase 08. Append-only per job: a restore
+/// puts every historical plan back; none is ever replaced.
+class BackupNestingPlan {
+  const BackupNestingPlan({
+    required this.id,
+    required this.jobId,
+    required this.planJson,
+    required this.strategy,
+    required this.complete,
+    required this.unplacedCount,
+    required this.utilization,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String jobId;
+  final String planJson;
+  final String strategy;
+  final bool complete;
+  final int unplacedCount;
+  final double utilization;
+  final DateTime createdAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'jobId': jobId,
+        'planJson': planJson,
+        'strategy': strategy,
+        'complete': complete,
+        'unplacedCount': unplacedCount,
+        'utilization': utilization,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+}
+
 /// Canonical JSON, hashing and parsing for `.mwp` files.
 abstract final class BackupFormat {
   // ── writing ───────────────────────────────────────────────────────────────
@@ -1561,6 +1824,14 @@ abstract final class BackupFormat {
         const <BackupServiceRecord>[],
     List<BackupMaintenanceSchedule> schedules =
         const <BackupMaintenanceSchedule>[],
+    List<BackupModelDocument> modelDocuments =
+        const <BackupModelDocument>[],
+    List<BackupDrawingDocument> drawingDocuments =
+        const <BackupDrawingDocument>[],
+    List<BackupDrawingAnnotation> drawingAnnotations =
+        const <BackupDrawingAnnotation>[],
+    List<BackupNestingJob> nestingJobs = const <BackupNestingJob>[],
+    List<BackupNestingPlan> nestingPlans = const <BackupNestingPlan>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -1691,6 +1962,34 @@ abstract final class BackupFormat {
                 a.id.compareTo(b.id)))
             .map((BackupMaintenanceSchedule sc) => sc.toJson())
             .toList(),
+      // Phase 08 user data. Sorted by id for the same determinism
+      // reason. Imported model / drawing FILES remain absent — binary
+      // payloads never enter a backup.
+      'modelDocuments': (modelDocuments.toList()
+            ..sort((BackupModelDocument a, BackupModelDocument b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupModelDocument m) => m.toJson())
+            .toList(),
+      'drawingDocuments': (drawingDocuments.toList()
+            ..sort((BackupDrawingDocument a, BackupDrawingDocument b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupDrawingDocument d) => d.toJson())
+            .toList(),
+      'drawingAnnotations': (drawingAnnotations.toList()
+            ..sort((BackupDrawingAnnotation a, BackupDrawingAnnotation b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupDrawingAnnotation d) => d.toJson())
+            .toList(),
+      'nestingJobs': (nestingJobs.toList()
+            ..sort((BackupNestingJob a, BackupNestingJob b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupNestingJob j) => j.toJson())
+            .toList(),
+      'nestingPlans': (nestingPlans.toList()
+            ..sort((BackupNestingPlan a, BackupNestingPlan b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupNestingPlan pl) => pl.toJson())
+            .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -1728,6 +2027,11 @@ abstract final class BackupFormat {
         'inspectionCount': inspections.length,
         'serviceRecordCount': serviceRecords.length,
         'scheduleCount': schedules.length,
+        'modelDocumentCount': modelDocuments.length,
+        'drawingDocumentCount': drawingDocuments.length,
+        'drawingAnnotationCount': drawingAnnotations.length,
+        'nestingJobCount': nestingJobs.length,
+        'nestingPlanCount': nestingPlans.length,
       },
       'contents': contents,
     };
@@ -1864,7 +2168,8 @@ abstract final class BackupFormat {
         formatVersion != 3 &&
         formatVersion != 4 &&
         formatVersion != 5 &&
-        formatVersion != 6) {
+        formatVersion != 6 &&
+        formatVersion != 7) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -1890,7 +2195,9 @@ abstract final class BackupFormat {
                         ? kBackupLegacyV5SchemaVersion
                         : formatVersion == 6
                             ? kBackupLegacyV6SchemaVersion
-                            : kBackupSchemaVersion;
+                            : formatVersion == 7
+                                ? kBackupLegacyV7SchemaVersion
+                                : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -1969,6 +2276,15 @@ abstract final class BackupFormat {
     final int? serviceRecordCount =
         _optionalInt(manifestRaw, 'serviceRecordCount');
     final int? scheduleCount = _optionalInt(manifestRaw, 'scheduleCount');
+    // Phase 08 counts are optional only because v1…v7 files never had them.
+    final int? modelDocumentCount =
+        _optionalInt(manifestRaw, 'modelDocumentCount');
+    final int? drawingDocumentCount =
+        _optionalInt(manifestRaw, 'drawingDocumentCount');
+    final int? drawingAnnotationCount =
+        _optionalInt(manifestRaw, 'drawingAnnotationCount');
+    final int? nestingJobCount = _optionalInt(manifestRaw, 'nestingJobCount');
+    final int? nestingPlanCount = _optionalInt(manifestRaw, 'nestingPlanCount');
     // A count for sections this file version cannot carry is a lie about the
     // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
     // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
@@ -2026,6 +2342,17 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.countMismatch,
         'v1…v6 manifest claims the Phase 07 sections',
+      );
+    }
+    if (formatVersion < 8 &&
+        (modelDocumentCount != null ||
+            drawingDocumentCount != null ||
+            drawingAnnotationCount != null ||
+            nestingJobCount != null ||
+            nestingPlanCount != null)) {
+      throw const BackupFormatException(
+        BackupRejection.countMismatch,
+        'v1…v7 manifest claims the Phase 08 sections',
       );
     }
 
@@ -2097,6 +2424,17 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'v1…v6 contents carry the Phase 07 sections',
+      );
+    }
+    if (formatVersion < 8 &&
+        (contentsRaw.containsKey('modelDocuments') ||
+            contentsRaw.containsKey('drawingDocuments') ||
+            contentsRaw.containsKey('drawingAnnotations') ||
+            contentsRaw.containsKey('nestingJobs') ||
+            contentsRaw.containsKey('nestingPlans'))) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1…v7 contents carry the Phase 08 sections',
       );
     }
 
@@ -2547,6 +2885,11 @@ abstract final class BackupFormat {
     List<BackupInspection>? inspections;
     List<BackupServiceRecord>? serviceRecords;
     List<BackupMaintenanceSchedule>? schedules;
+    List<BackupModelDocument>? modelDocuments;
+    List<BackupDrawingDocument>? drawingDocuments;
+    List<BackupDrawingAnnotation>? drawingAnnotations;
+    List<BackupNestingJob>? nestingJobs;
+    List<BackupNestingPlan>? nestingPlans;
     if (formatVersion >= 6) {
       final Object? customersRaw = contentsRaw['customers'];
       if (customersRaw is! List) {
@@ -2881,6 +3224,171 @@ abstract final class BackupFormat {
       }
     }
 
+    // Phase 08 sections — v8 files only. Same null-vs-empty rule as
+    // every phase before: absent section = keep current, present =
+    // replace. Referential links (project, document, job) must resolve
+    // inside this file so a restore never writes a dangling row.
+    if (formatVersion >= 8) {
+      final Object? modelDocsRaw = contentsRaw['modelDocuments'];
+      if (modelDocsRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 08 modelDocuments section is required in v8',
+        );
+      }
+      modelDocuments = <BackupModelDocument>[];
+      final Set<String> modelDocIds = <String>{};
+      for (final Object? entry in modelDocsRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a model document entry is not an object',
+          );
+        }
+        final BackupModelDocument m = _parseModelDocument(entry);
+        if (!modelDocIds.add(m.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicatePhase08Id, 'model document ${m.id}');
+        }
+        if (m.projectId != null && !seenIds.contains(m.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase08Record,
+            'model document ${m.id} references unknown project '
+                '${m.projectId}',
+          );
+        }
+        modelDocuments.add(m);
+      }
+
+      final Object? drawingDocsRaw = contentsRaw['drawingDocuments'];
+      if (drawingDocsRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 08 drawingDocuments section is required in v8',
+        );
+      }
+      drawingDocuments = <BackupDrawingDocument>[];
+      final Set<String> drawingDocIds = <String>{};
+      for (final Object? entry in drawingDocsRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a drawing document entry is not an object',
+          );
+        }
+        final BackupDrawingDocument d = _parseDrawingDocument(entry);
+        if (!drawingDocIds.add(d.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicatePhase08Id, 'drawing document ${d.id}');
+        }
+        if (d.projectId != null && !seenIds.contains(d.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase08Record,
+            'drawing document ${d.id} references unknown project '
+                '${d.projectId}',
+          );
+        }
+        drawingDocuments.add(d);
+      }
+
+      final Object? annosRaw = contentsRaw['drawingAnnotations'];
+      if (annosRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 08 drawingAnnotations section is required in v8',
+        );
+      }
+      drawingAnnotations = <BackupDrawingAnnotation>[];
+      final Set<String> annoIds = <String>{};
+      for (final Object? entry in annosRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a drawing annotation entry is not an object',
+          );
+        }
+        final BackupDrawingAnnotation a = _parseDrawingAnnotation(entry);
+        if (!annoIds.add(a.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicatePhase08Id, 'annotation ${a.id}');
+        }
+        if (!drawingDocIds.contains(a.documentId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase08Record,
+            'annotation ${a.id} references unknown document '
+                '${a.documentId}',
+          );
+        }
+        if (a.projectId != null && !seenIds.contains(a.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase08Record,
+            'annotation ${a.id} references unknown project ${a.projectId}',
+          );
+        }
+        drawingAnnotations.add(a);
+      }
+
+      final Object? jobsRaw = contentsRaw['nestingJobs'];
+      if (jobsRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 08 nestingJobs section is required in v8',
+        );
+      }
+      nestingJobs = <BackupNestingJob>[];
+      final Set<String> jobIds = <String>{};
+      for (final Object? entry in jobsRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a nesting job entry is not an object',
+          );
+        }
+        final BackupNestingJob j = _parseNestingJob(entry);
+        if (!jobIds.add(j.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicatePhase08Id, 'nesting job ${j.id}');
+        }
+        if (j.projectId != null && !seenIds.contains(j.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase08Record,
+            'nesting job ${j.id} references unknown project ${j.projectId}',
+          );
+        }
+        nestingJobs.add(j);
+      }
+
+      final Object? plansRaw = contentsRaw['nestingPlans'];
+      if (plansRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 08 nestingPlans section is required in v8',
+        );
+      }
+      nestingPlans = <BackupNestingPlan>[];
+      final Set<String> planIds = <String>{};
+      for (final Object? entry in plansRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a nesting plan entry is not an object',
+          );
+        }
+        final BackupNestingPlan pl = _parseNestingPlan(entry);
+        if (!planIds.add(pl.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicatePhase08Id, 'nesting plan ${pl.id}');
+        }
+        if (!jobIds.contains(pl.jobId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase08Record,
+            'nesting plan ${pl.id} references unknown job ${pl.jobId}',
+          );
+        }
+        nestingPlans.add(pl);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -3099,6 +3607,55 @@ abstract final class BackupFormat {
       }
     }
 
+    if (formatVersion >= 8) {
+      // v8 files must record the Phase 08 counts — same rule as above.
+      if (modelDocumentCount == null ||
+          drawingDocumentCount == null ||
+          drawingAnnotationCount == null ||
+          nestingJobCount == null ||
+          nestingPlanCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest Phase 08 counts are required in v8',
+        );
+      }
+      if (modelDocumentCount != modelDocuments!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $modelDocumentCount model documents, found '
+              '${modelDocuments.length}',
+        );
+      }
+      if (drawingDocumentCount != drawingDocuments!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $drawingDocumentCount drawing documents, found '
+              '${drawingDocuments.length}',
+        );
+      }
+      if (drawingAnnotationCount != drawingAnnotations!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $drawingAnnotationCount drawing annotations, found '
+              '${drawingAnnotations.length}',
+        );
+      }
+      if (nestingJobCount != nestingJobs!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $nestingJobCount nesting jobs, found '
+              '${nestingJobs.length}',
+        );
+      }
+      if (nestingPlanCount != nestingPlans!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $nestingPlanCount nesting plans, found '
+              '${nestingPlans.length}',
+        );
+      }
+    }
+
     return ParsedBackup(
       createdAt: createdAt,
       projects: projects,
@@ -3124,6 +3681,184 @@ abstract final class BackupFormat {
       inspections: inspections,
       serviceRecords: serviceRecords,
       schedules: schedules,
+      modelDocuments: modelDocuments,
+      drawingDocuments: drawingDocuments,
+      drawingAnnotations: drawingAnnotations,
+      nestingJobs: nestingJobs,
+      nestingPlans: nestingPlans,
+    );
+  }
+
+  /// Phase 08 helpers — nullable id / defaulted numeric fields with the
+  /// same strictness family as the _p6 helpers (a value that is present
+  /// but the wrong type or out of range is refused, never coerced).
+  static String? _p6IdOrNull(Object? v, String field) {
+    if (v == null) return null;
+    return _p6Id(v, field);
+  }
+
+  static int _p6IntOr(Object? v, int fallback, String field,
+      {int min = 0, int max = 1000000000000000}) {
+    if (v == null) return fallback;
+    if (v is! int || v < min || v > max) {
+      throw BackupFormatException(BackupRejection.invalidPhase08Record, field);
+    }
+    return v;
+  }
+
+  static double _p6DoubleOr(Object? v, double fallback, String field,
+      {double min = 0, double max = 1000000000}) {
+    if (v == null) return fallback;
+    if (v is! num || v.isNaN || v < min || v > max) {
+      throw BackupFormatException(BackupRejection.invalidPhase08Record, field);
+    }
+    return v.toDouble();
+  }
+
+  static BackupModelDocument _parseModelDocument(Map<String, Object?> entry) {
+    return BackupModelDocument(
+      id: _p6Id(entry['id'], 'model document'),
+      projectId: _p6IdOrNull(entry['projectId'], 'model document projectId'),
+      name: _p6Text(entry['name'], 'model document name', maxLen: 120),
+      family: _p6Text(entry['family'] ?? '', 'model document family',
+          maxLen: 40, allowEmpty: true),
+      sourceKind:
+          _p6Text(entry['sourceKind'] ?? 'imported', 'model document sourceKind',
+              maxLen: 20),
+      filePath: _p6Text(entry['filePath'] ?? '', 'model document filePath',
+          maxLen: 1024, allowEmpty: true),
+      originalFileName: _p6TextOrNull(entry['originalFileName'],
+          'model document originalFileName',
+          maxLen: 512),
+      licence: _p6Text(entry['licence'] ?? '', 'model document licence',
+          maxLen: 500, allowEmpty: true),
+      attribution:
+          _p6Text(entry['attribution'] ?? '', 'model document attribution',
+              maxLen: 500, allowEmpty: true),
+      geometryRevision:
+          _p6Text(entry['geometryRevision'] ?? '', 'model document revision',
+              maxLen: 40, allowEmpty: true),
+      triangleCount: _p6IntOr(entry['triangleCount'], 0,
+          'model document triangleCount', min: 0, max: 1000000000),
+      byteSize: _p6IntOr(entry['byteSize'], 0, 'model document byteSize',
+          min: 0, max: 100000000000),
+      componentCount: _p6IntOr(entry['componentCount'], 0,
+          'model document componentCount', min: 0, max: 100000),
+      technicalReviewStatus: _p6Text(
+          entry['technicalReviewStatus'] ?? 'pending-technical-review',
+          'model document technicalReviewStatus',
+          maxLen: 60),
+      lastExportPath: _p6TextOrNull(entry['lastExportPath'],
+          'model document lastExportPath',
+          maxLen: 1024),
+      createdAt: _requireTimestamp(entry['createdAt'], 'modelDocuments.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'modelDocuments.updatedAt'),
+    );
+  }
+
+  static BackupDrawingDocument _parseDrawingDocument(
+      Map<String, Object?> entry) {
+    final String sourceKind =
+        _p6Text(entry['sourceKind'] ?? 'image', 'drawing document sourceKind',
+            maxLen: 10);
+    if (sourceKind != 'pdf' && sourceKind != 'image' && sourceKind != 'photo') {
+      throw BackupFormatException(BackupRejection.invalidPhase08Record,
+          'drawing document sourceKind $sourceKind');
+    }
+    return BackupDrawingDocument(
+      id: _p6Id(entry['id'], 'drawing document'),
+      projectId: _p6IdOrNull(entry['projectId'], 'drawing document projectId'),
+      title: _p6Text(entry['title'], 'drawing document title', maxLen: 200),
+      sourceKind: sourceKind,
+      originalPath:
+          _p6Text(entry['originalPath'] ?? '', 'drawing document originalPath',
+              maxLen: 1024, allowEmpty: true),
+      originalBytes: _p6IntOr(entry['originalBytes'], 0,
+          'drawing document originalBytes',
+          min: 0, max: 100000000000),
+      pageIndex: _p6IntOr(entry['pageIndex'], 0, 'drawing document pageIndex',
+          min: 0, max: 100000),
+      pageCount: _p6IntOr(entry['pageCount'], 1, 'drawing document pageCount',
+          min: 1, max: 100000),
+      widthPt: _p6DoubleOr(entry['widthPt'], 0, 'drawing document widthPt',
+          min: 0, max: 1000000),
+      heightPt: _p6DoubleOr(entry['heightPt'], 0, 'drawing document heightPt',
+          min: 0, max: 1000000),
+      calibrationJson: entry['calibrationJson'] is String
+          ? entry['calibrationJson']! as String
+          : null,
+      lastExportPath: _p6TextOrNull(entry['lastExportPath'],
+          'drawing document lastExportPath',
+          maxLen: 1024),
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'drawingDocuments.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'drawingDocuments.updatedAt'),
+    );
+  }
+
+  static BackupDrawingAnnotation _parseDrawingAnnotation(
+      Map<String, Object?> entry) {
+    final String kind =
+        _p6Text(entry['kind'], 'drawing annotation kind', maxLen: 20);
+    if (kind != 'dimension' &&
+        kind != 'text' &&
+        kind != 'line' &&
+        kind != 'marker' &&
+        kind != 'point') {
+      throw BackupFormatException(
+          BackupRejection.invalidPhase08Record, 'annotation kind $kind');
+    }
+    final String dataJson =
+        _p6Text(entry['dataJson'], 'drawing annotation dataJson',
+            maxLen: 200000);
+    return BackupDrawingAnnotation(
+      id: _p6Id(entry['id'], 'drawing annotation'),
+      documentId: _p6Id(entry['documentId'], 'drawing annotation documentId'),
+      projectId:
+          _p6IdOrNull(entry['projectId'], 'drawing annotation projectId'),
+      kind: kind,
+      dataJson: dataJson,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'drawingAnnotations.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'drawingAnnotations.updatedAt'),
+    );
+  }
+
+  static BackupNestingJob _parseNestingJob(Map<String, Object?> entry) {
+    final String inputJson =
+        _p6Text(entry['inputJson'], 'nesting job inputJson', maxLen: 2000000);
+    return BackupNestingJob(
+      id: _p6Id(entry['id'], 'nesting job'),
+      projectId: _p6IdOrNull(entry['projectId'], 'nesting job projectId'),
+      name: _p6Text(entry['name'], 'nesting job name', maxLen: 200),
+      units: _p6Text(entry['units'] ?? 'mm', 'nesting job units', maxLen: 10),
+      inputJson: inputJson,
+      provenanceJson: entry['provenanceJson'] is String
+          ? entry['provenanceJson']! as String
+          : null,
+      createdAt: _requireTimestamp(entry['createdAt'], 'nestingJobs.createdAt'),
+      updatedAt: _requireTimestamp(entry['updatedAt'], 'nestingJobs.updatedAt'),
+    );
+  }
+
+  static BackupNestingPlan _parseNestingPlan(Map<String, Object?> entry) {
+    return BackupNestingPlan(
+      id: _p6Id(entry['id'], 'nesting plan'),
+      jobId: _p6Id(entry['jobId'], 'nesting plan jobId'),
+      planJson: _p6Text(entry['planJson'], 'nesting plan planJson',
+          maxLen: 4000000),
+      strategy: _p6Text(entry['strategy'] ?? '', 'nesting plan strategy',
+          maxLen: 80, allowEmpty: true),
+      complete: (entry['complete'] ?? false) as bool,
+      unplacedCount: _p6IntOr(entry['unplacedCount'], 0,
+          'nesting plan unplacedCount',
+          min: 0, max: 1000000),
+      utilization: _p6DoubleOr(entry['utilization'], 0,
+          'nesting plan utilization',
+          min: 0, max: 10),
+      createdAt: _requireTimestamp(entry['createdAt'], 'nestingPlans.createdAt'),
     );
   }
 

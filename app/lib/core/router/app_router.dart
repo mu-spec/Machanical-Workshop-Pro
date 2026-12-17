@@ -46,6 +46,11 @@ import '../../features/machine_doctor/presentation/machine_doctor_hub_screen.dar
 import '../../features/machine_doctor/presentation/machine_form_screen.dart';
 import '../../features/machine_doctor/presentation/machine_list_screen.dart';
 import '../../features/machine_doctor/presentation/machine_scan_screen.dart';
+import '../../features/annotation/presentation/annotation_screen.dart';
+import '../../features/cutting/presentation/polygon_nesting/polygon_nesting_screen.dart';
+import '../../features/library3d/presentation/model_details_screen.dart';
+import '../../features/library3d/presentation/model_library_screen.dart';
+import '../../features/library3d/presentation/viewer_screen.dart';
 import '../../features/machine_doctor/presentation/nameplate_screen.dart';
 import '../../features/machine_doctor/presentation/reminders_screen.dart';
 import '../../features/machine_doctor/presentation/service_history_screen.dart';
@@ -291,9 +296,40 @@ GoRouter _buildRouter({
                       'materials' => const MaterialsLibraryScreen(),
                       'fabrication' => const FamilyGridScreen(),
                       'cutting-optimizer' => const CutHomeScreen(),
+                      'viewer3d' => const ModelLibraryScreen(),
                       _ => ToolModuleScreen(module: module),
                     },
               ),
+
+            // ── Phase 08 ──────────────────────────────────────────────
+            GoRoute(
+              path: '3d-viewer/viewer',
+              name: 'viewer3dModel',
+              builder: (BuildContext context, GoRouterState state) =>
+                  ModelViewerScreen(
+                entryId: state.uri.queryParameters['model'],
+                importedId: state.uri.queryParameters['imported'],
+              ),
+            ),
+            GoRoute(
+              path: '3d-viewer/details',
+              name: 'modelDetails',
+              builder: (BuildContext context, GoRouterState state) =>
+                  ModelDetailsById(
+                      entryId: state.uri.queryParameters['model'] ?? ''),
+            ),
+            GoRoute(
+              path: 'drawing-measurement',
+              name: 'drawingMeasurement',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const AnnotationScreen(),
+            ),
+            GoRoute(
+              path: 'cutting-optimizer/polygon-nesting',
+              name: 'polygonNesting',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const PolygonNestingScreen(),
+            ),
 
             // ── Phase 04: Fabrication Studio ─────────────────────────────
             //

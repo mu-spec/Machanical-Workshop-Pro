@@ -86,7 +86,7 @@ Uint8List buildCutPdf(
   CutPlanResult plan, {
   required String validatedBy,
 }) {
-  final bool is2d = input.mode == CutMode.cut2d;
+  final bool is2d = input.mode != CutMode.cut1d;
   final CutConstraints c = input.constraints;
   final PlanMetrics m = plan.metrics;
   final StringBuffer content = StringBuffer();
@@ -95,7 +95,11 @@ Uint8List buildCutPdf(
   // ── header ───────────────────────────────────────────────────────────
   fm.text('Cut Plan', _m, _ph - 56, size: 18, bold: true);
   fm.text(
-    is2d ? '2D sheet layout' : '1D bar layout',
+    input.mode == CutMode.cut2d
+        ? '2D sheet layout'
+        : input.mode == CutMode.cutPolygon
+            ? 'Irregular polygon nesting'
+            : '1D bar layout',
     _m,
     _ph - 72,
     size: 9,
@@ -209,8 +213,24 @@ Uint8List buildCutPdf(
         fm.setFill(0.74, 0.86, 0.99);
         fm.setStroke(0.16, 0.4, 0.85);
         fm.setWidth(0.8);
-        fm.rect(px, py, pw2, ph2);
-        fm.fillStroke();
+        final List<double>? outlinePdf = p.outlineM;
+        if (outlinePdf != null && outlinePdf.length >= 6) {
+          // Real polygon outline in plan coordinates (Y flipped into
+          // the page frame) — never a rectangle stand-in.
+          double sxp = ox + outlinePdf[0] * sc;
+          double syp = oy + dh - outlinePdf[1] * sc;
+          fm.moveTo(sxp, syp);
+          for (int k = 2; k + 1 < outlinePdf.length; k += 2) {
+            sxp = ox + outlinePdf[k] * sc;
+            syp = oy + dh - outlinePdf[k + 1] * sc;
+            fm.lineTo(sxp, syp);
+          }
+          fm.lineTo(ox + outlinePdf[0] * sc, oy + dh - outlinePdf[1] * sc);
+          fm.fillStroke();
+        } else {
+          fm.rect(px, py, pw2, ph2);
+          fm.fillStroke();
+        }
         if (pw2 > 26 && ph2 > 12) {
           fm.text(p.label, px + pw2 / 2 - p.label.length * 2.4,
               py + ph2 / 2 - 3,

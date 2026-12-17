@@ -1226,3 +1226,141 @@ class MaintenanceSchedules extends Table {
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
+
+// ── Phase 08 — 3D library, drawing annotations, nesting ─────────────────────
+
+@TableIndex(name: 'idx_model_documents_project', columns: {#projectId})
+/// A user-imported 3D model (mmodel-library "my models"): the GLB lives
+/// in app storage and is never part of a backup archive — only this row
+/// travels, so a restore can flag a missing file instead of pretending
+/// the geometry survived.
+@DataClassName('ModelDocumentRow')
+class ModelDocuments extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text().nullable()();
+  TextColumn get name => text().withLength(min: 1, max: 120)();
+  TextColumn get family => text().withDefault(const Constant(''))();
+
+  /// `imported` — bundled manifest models are assets, never rows here.
+  TextColumn get sourceKind => text().withDefault(const Constant('imported'))();
+
+  /// Absolute path of the copied GLB in app documents storage.
+  TextColumn get filePath => text().withDefault(const Constant(''))();
+  TextColumn get originalFileName => text().nullable()();
+  TextColumn get licence => text().withDefault(const Constant(''))();
+  TextColumn get attribution => text().withDefault(const Constant(''))();
+  TextColumn get geometryRevision => text().withDefault(const Constant(''))();
+  IntColumn get triangleCount => integer().withDefault(const Constant(0))();
+  IntColumn get byteSize => integer().withDefault(const Constant(0))();
+  IntColumn get componentCount => integer().withDefault(const Constant(0))();
+
+  /// `pending-technical-review` until an owner review is recorded.
+  TextColumn get technicalReviewStatus =>
+      text().withDefault(const Constant('pending-technical-review'))();
+  TextColumn get lastExportPath => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_drawing_documents_project', columns: {#projectId})
+/// An imported drawing, photo or PDF page (m69). The ORIGINAL file is
+/// copied to app storage untouched and never rewritten; annotations and
+/// calibration live in their own tables keyed by [id].
+@DataClassName('DrawingDocumentRow')
+class DrawingDocuments extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text().nullable()();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+
+  /// `pdf` | `image` | `photo`.
+  TextColumn get sourceKind => text().withDefault(const Constant('image'))();
+  TextColumn get originalPath => text().withDefault(const Constant(''))();
+  IntColumn get originalBytes => integer().withDefault(const Constant(0))();
+
+  /// Rendered page index (0-based) for PDFs;0 for images.
+  IntColumn get pageIndex => integer().withDefault(const Constant(0))();
+  IntColumn get pageCount => integer().withDefault(const Constant(1))();
+
+  /// Page/document size in PDF points — the coordinate space annotation
+  /// coordinates are normalised against.
+  RealColumn get widthPt => real().withDefault(const Constant(0))();
+  RealColumn get heightPt => real().withDefault(const Constant(0))();
+
+  /// Calibration record JSON (reference corners, homography, RMS
+  /// residual, method) — null when the document was never calibrated.
+  TextColumn get calibrationJson => text().nullable()();
+  TextColumn get lastExportPath => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_drawing_annotations_document', columns: {#documentId})
+/// One annotation on a drawing/photo. Coordinates inside `dataJson` are
+/// NORMALISED (0..1 of page size) so zoom, rotation and screen
+/// resolution can never move saved geometry.
+@DataClassName('DrawingAnnotationRow')
+class DrawingAnnotations extends Table {
+  TextColumn get id => text()();
+  TextColumn get documentId => text()();
+  TextColumn get projectId => text().nullable()();
+
+  /// `dimension` | `text` | `line` | `marker` | `point`.
+  TextColumn get kind => text()();
+  TextColumn get dataJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_nesting_jobs_project', columns: {#projectId})
+/// One saved irregular-nesting job (m70): the exact input the solver
+/// ran (including fabrication Pattern DTO provenance) plus its unit
+/// system. Results live in [NestingPlans] so historical plans are never
+/// overwritten.
+@DataClassName('NestingJobRow')
+class NestingJobs extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text().nullable()();
+  TextColumn get name => text().withLength(min: 1, max: 200)();
+  TextColumn get units => text().withDefault(const Constant('mm'))();
+
+  /// CutJobInput JSON (mode=polygon) exactly as solved.
+  TextColumn get inputJson => text()();
+
+  /// Pattern DTO provenance when the job came from Fabrication Studio
+  /// (design id, revision, fingerprint, approximation tolerance) —
+  /// null for hand-entered jobs.
+  TextColumn get provenanceJson => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+@TableIndex(name: 'idx_nesting_plans_job', columns: {#jobId})
+/// One saved plan result for a [NestingJobs] row. Every run appends a
+/// new row — reopening a job shows its history, and an old plan is
+/// never silently replaced.
+@DataClassName('NestingPlanRow')
+class NestingPlans extends Table {
+  TextColumn get id => text()();
+  TextColumn get jobId => text()();
+  TextColumn get planJson => text()();
+  TextColumn get strategy => text().withDefault(const Constant(''))();
+  BoolColumn get complete => boolean().withDefault(const Constant(false))();
+  IntColumn get unplacedCount => integer().withDefault(const Constant(0))();
+  RealColumn get utilization => real().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}

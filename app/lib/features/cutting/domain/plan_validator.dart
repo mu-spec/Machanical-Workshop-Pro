@@ -14,6 +14,7 @@ library;
 import 'dart:math' as math;
 
 import 'cut_types.dart';
+import 'polygon_ops.dart';
 
 class ValidationReport {
   const ValidationReport({required this.errors, required this.conservationError});
@@ -81,6 +82,8 @@ ValidationReport validatePlan(CutJobInput input, CutPlanResult plan) {
   // ── per-mode geometry ────────────────────────────────────────────────
   if (plan.mode == CutMode.cut1d) {
     _validate1d(input, plan, errors, stocks, byId, placedCount);
+  } else if (plan.mode == CutMode.cutPolygon) {
+    _validatePolygon(input, plan, errors, stocks, byId);
   } else {
     _validate2d(input, plan, errors, stocks, byId);
   }
@@ -99,9 +102,16 @@ ValidationReport validatePlan(CutJobInput input, CutPlanResult plan) {
 
   // ── conservation & metrics ───────────────────────────────────────────
   final PlanMetrics m = plan.metrics;
-  final double fromPlacements = plan.mode == CutMode.cut1d
-      ? plan.placements.fold<double>(0, (double a, PiecePlacement p) => a + p.wM)
-      : plan.placements.fold<double>(0, (double a, PiecePlacement p) => a + p.wM * p.hM);
+  final double fromPlacements = switch (plan.mode) {
+    CutMode.cut1d =>
+      plan.placements.fold<double>(0, (double a, PiecePlacement p) => a + p.wM),
+    CutMode.cutPolygon =>
+      // TRUE outline area (outer minus holes) — never the bbox.
+      plan.placements.fold<double>(0, (double a, PiecePlacement p) =>
+          p.outlineM == null ? p.wM * p.hM : PolygonOps.area(p.outlineM!)),
+    CutMode.cut2d =>
+      plan.placements.fold<double>(0, (double a, PiecePlacement p) => a + p.wM * p.hM),
+  };
   if ((fromPlacements - m.partsM).abs() > kConservationTol) {
     errors.add('metrics.partsM disagrees with the placements.');
   }
@@ -343,6 +353,126 @@ void _validate2d(
 
   if (c.guillotine) {
     _validateGuillotine(input, plan, errors, stocks);
+  }
+}
+
+/// Polygon mode (Phase 08): true-contour containment, true clearance,
+/// rotation/grain rules, quantity conservation and the deliberate
+/// no-nesting-in-holes rule — re-derived independently of the solver.
+void _validatePolygon(
+  CutJobInput input,
+  CutPlanResult plan,
+  List<String> errors,
+  Map<String, StockSpec> stocks,
+  Map<String, PieceSpec> byId,
+) {
+  final CutConstraints c = input.constraints;
+  final double gap = c.kerfM + c.spacingM;
+  final Map<String, Set<int>> opened = <String, Set<int>>{};
+  final Map<String, List<PiecePlacement>> bySheet =
+      <String, List<PiecePlacement>>{};
+
+  for (final PiecePlacement pl in plan.placements) {
+    final StockSpec? s = stocks[pl.stockSpecId];
+    if (s == null) {
+      errors.add('Placement references unknown stock ${pl.stockSpecId}.');
+      continue;
+    }
+    opened.putIfAbsent(pl.stockSpecId, () => <int>{}).add(pl.stockOrdinal);
+    bySheet
+        .putIfAbsent('${pl.stockSpecId}#${pl.stockOrdinal}',
+            () => <PiecePlacement>[])
+        .add(pl);
+
+    if (pl.outlineM == null || pl.outlineM!.length < 6) {
+      errors.add('Piece ${pl.label} has no polygon outline in the plan.');
+      continue;
+    }
+    final List<double> outline = pl.outlineM!;
+    if (!PolygonOps.allFinite(outline)) {
+      errors.add('Piece ${pl.label} outline has non-finite coordinates.');
+      continue;
+    }
+    // Containment inside the trim band (rect region ⇒ vertex test is
+    // sufficient).
+    if (!PolygonOps.polygonInsideRect(outline, c.trimM, c.trimM,
+        s.widthM - c.trimM, s.heightM - c.trimM)) {
+      errors.add('Piece ${pl.label} leaves the trimmed sheet area.');
+    }
+    // Area must match the requested part (rotation preserves area;
+    // holes subtract from both sides equally).
+    final PieceSpec? req = byId[pl.pieceId];
+    if (req != null && req.hasPolygon) {
+      final double a = PolygonOps.area(outline);
+      if ((a - req.netAreaM2).abs() > 1e-9) {
+        errors.add('Piece ${pl.label} outline area does not match the '
+            'requested geometry.');
+      }
+    }
+    // Rotation rules.
+    if (pl.rotationRad != 0) {
+      if (!c.rotationAllowed || (req != null && !req.allowRotation)) {
+        errors.add('Piece ${pl.label} is rotated against the rules.');
+      }
+      if (c.grainMarked && req != null && req.grainSensitive) {
+        errors.add('Piece ${pl.label} rotates against the grain.');
+      }
+      final double quarter = pl.rotationRad / (math.pi / 2);
+      if ((quarter - quarter.roundToDouble()).abs() > 1e-9) {
+        errors.add('Piece ${pl.label} uses a non-right-angle rotation.');
+      }
+    }
+  }
+  for (final MapEntry<String, Set<int>> e in opened.entries) {
+    final int qty = stocks[e.key]?.quantity ?? 0;
+    if (e.value.length > qty) {
+      errors.add('Sheet ${e.key}: ${e.value.length} instances opened but '
+          'only $qty available.');
+    }
+  }
+
+  // Pairwise: true clearance and no part inside another part's outer
+  // contour (this also forbids nesting inside holes — disclosed rule).
+  for (final MapEntry<String, List<PiecePlacement>> e in bySheet.entries) {
+    final List<PiecePlacement> list = e.value;
+    for (int i = 0; i < list.length; i++) {
+      final List<double>? a = list[i].outlineM;
+      if (a == null) continue;
+      for (int j = i + 1; j < list.length; j++) {
+        final List<double>? b = list[j].outlineM;
+        if (b == null) continue;
+        if (PolygonOps.collides(a, b, gap)) {
+          errors.add('Pieces ${list[i].label}/${list[j].label} overlap or '
+              'violate the ${gap} m clearance on ${e.key}.');
+        }
+      }
+    }
+  }
+
+  // Hole rings must be finite, inside their own outline, and recorded
+  // consistently with the request.
+  for (final PiecePlacement pl in plan.placements) {
+    final PieceSpec? req = byId[pl.pieceId];
+    if (req == null) continue;
+    final int reqHoles = req.holes?.length ?? 0;
+    final int planHoles = pl.holesM?.length ?? 0;
+    if (reqHoles != planHoles) {
+      errors.add('Piece ${pl.label} hole count does not match the request.');
+      continue;
+    }
+    for (int h = 0; h < planHoles; h++) {
+      final List<double> hole = pl.holesM![h];
+      if (!PolygonOps.allFinite(hole) || hole.length < 6) {
+        errors.add('Piece ${pl.label} has an invalid hole outline.');
+        continue;
+      }
+      for (int i = 0; i < hole.length; i += 2) {
+        if (!PolygonOps.pointInPolygon(hole[i], hole[i + 1], pl.outlineM!)) {
+          errors.add('Piece ${pl.label} has a hole outside its outline.');
+          break;
+        }
+      }
+    }
   }
 }
 

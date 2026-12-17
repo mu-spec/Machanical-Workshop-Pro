@@ -26,6 +26,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../library3d/presentation/model_library_screen.dart';
+
 import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -34,7 +36,6 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_record.dart';
-import '../application/saved_parts.dart';
 
 /// One Library category.
 ///
@@ -81,7 +82,7 @@ const List<LibraryCategory> kLibraryCategories = <LibraryCategory>[
     id: 'models',
     title: '3D models',
     subtitle: 'Explore mechanical components in 3D',
-    availability: 'Validated models arrive in Phase 08.',
+    availability: 'Browse licensed verified-scale models and your imports.',
     asset: 'assets/images/tools/exploded-assembly.webp',
     route: '/library/models',
   ),
@@ -373,6 +374,8 @@ class _CategoryBody extends StatelessWidget {
     // "not available yet" body below.
     if (category.id == 'parts') return const _PartsCategoryBody();
     if (category.id == 'saved') return const _SavedReferencesBody();
+    // Phase 08: the 3D model library is a real destination.
+    if (category.id == 'models') return const ModelLibraryScreen();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
