@@ -159,6 +159,7 @@ Future<void> _seedFavourite(AppDatabase db) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late _FakeGateway files;
   late BackupRepository repo;

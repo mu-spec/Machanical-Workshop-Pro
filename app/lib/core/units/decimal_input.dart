@@ -61,6 +61,12 @@ UnitResult<double> parseDecimal(String raw, {String? localeDecimalSeparator}) {
     return const UnitErr(UnitErrorCode.empty, detail: 'nothing typed');
   }
 
+  // Literal spellings are not numeric entry; overflow of a numeric exponent
+  // remains a distinct notFinite error.
+  if (RegExp(r'^[+-]?(nan|infinity|inf)$', caseSensitive: false)
+      .hasMatch(candidate)) {
+    return UnitErr(UnitErrorCode.notANumber, detail: 'cannot read "$raw"');
+  }
   final double? value = double.tryParse(candidate);
   if (value == null) {
     return UnitErr(UnitErrorCode.notANumber, detail: 'cannot read "$raw"');

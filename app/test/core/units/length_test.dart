@@ -96,6 +96,17 @@ void main() {
       );
     });
 
+    test('zero-width and non-finite tolerance do not widen the band', () {
+      final LengthTolerance exact =
+          LengthTolerance.plusMinus(Length.millimetres(0));
+      expect(exact.contains(nominal: Length.metres(1),
+          actual: Length.metres(1.0000000001)), isFalse);
+      final LengthTolerance invalid =
+          LengthTolerance.plusMinus(Length.metres(double.infinity));
+      expect(invalid.contains(nominal: Length.metres(1),
+          actual: Length.metres(1)), isFalse);
+    });
+
     test('NaN never counts as a match', () {
       final LengthTolerance t =
           LengthTolerance.plusMinus(Length.millimetres(0.05));

@@ -29,6 +29,7 @@ class EditorSnapshot {
     required this.allowances,
     required this.materialId,
     required this.userDensity,
+    required this.seamFieldText,
   });
 
   final Map<String, String> rawText;
@@ -38,6 +39,7 @@ class EditorSnapshot {
   final AllowanceSet allowances;
   final String materialId;
   final double? userDensity; // kg/m³ when the user types their own density
+  final String seamFieldText;
 }
 
 class FabricationEditorState {
@@ -181,7 +183,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     // Staleness: stored fingerprint vs the live request built from the
     // restored fields (same comparison the export gate uses).
     state = base;
-    final EngineRequest? req = _request();
+    final EngineRequest? req = _request(base);
     final bool stale = req == null ||
         stored == null ||
         stored.inputFingerprint != inputFingerprint(req);
@@ -271,6 +273,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
         allowances: s.allowances,
         materialId: s.materialId,
         userDensity: s.userDensity,
+        seamFieldText: s.seamFieldText,
       );
 
   void _commit() {
@@ -340,7 +343,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
           allowances: snap.allowances,
           materialId: snap.materialId,
           userDensity: snap.userDensity,
-          seamFieldText: state.seamFieldText,
+          seamFieldText: snap.seamFieldText,
           outcome: state.outcome,
           stale: true,
           canUndo: _undo.isNotEmpty,
@@ -353,10 +356,10 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
     return '$v';
   }
 
-  double? _parseLength(String text) {
+  double? _parseLength(String text, String unitSystem) {
     final double? v = double.tryParse(text.trim());
     if (v == null || !v.isFinite) return null;
-    return state.unitSystem == 'in' ? v * 0.0254 : v * 0.001;
+    return unitSystem == 'in' ? v * 0.0254 : v * 0.001;
   }
 
   double? _parseAngleDeg(String text) {
@@ -374,20 +377,20 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   /// Convert the current form to an [EngineRequest] (SI canonical), or null
   /// when a required number cannot be parsed (the outcome then carries the
   /// field issues and the previous pattern is marked stale).
-  EngineRequest? _request() {
-    final FamilySpec? spec = state.spec;
+  EngineRequest? _request(FabricationEditorState form) {
+    final FamilySpec? spec = form.spec;
     if (spec == null) return null;
     final Map<String, double> canonical = <String, double>{};
     final Map<String, double> entered = <String, double>{};
     final Map<String, String> units = <String, String>{};
     for (final FamilyFieldSpec f in spec.fields) {
-      final String raw = state.rawText[f.id] ?? '';
+      final String raw = form.rawText[f.id] ?? '';
       double? v;
       final double? typed = double.tryParse(raw.trim());
       switch (f.kind) {
         case FamilyFieldKind.length:
-          v = _parseLength(raw);
-          units[f.id] = state.unitSystem;
+          v = _parseLength(raw, form.unitSystem);
+          units[f.id] = form.unitSystem;
           break;
         case FamilyFieldKind.angle:
           v = _parseAngleDeg(raw);
@@ -402,21 +405,22 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
       canonical[f.id] = v;
       entered[f.id] = typed;
     }
-    final double? thickness = _parseLength(state.thicknessText);
+    final double? thickness = _parseLength(form.thicknessText, form.unitSystem);
     if (thickness == null) return null;
-    final int qty = int.tryParse(state.quantityText.trim()) ?? 1;
-    if (qty < 1) return null;
+    final int? qty = int.tryParse(form.quantityText.trim());
+    if (qty == null || qty < 1) return null;
 
     // F01: seam comes from the form field; other families use m44.
-    AllowanceSet allowances = state.allowances;
+    AllowanceSet allowances = form.allowances;
     if (spec.familyId == 'cylinder') {
-      final double seam = _parseLength(state.seamFieldText) ?? 0;
+      final double? seam = _parseLength(form.seamFieldText, form.unitSystem);
+      if (seam == null || seam < 0) return null;
       allowances = AllowanceSet(
         seamEnabled: seam > 0,
         seamOverlapM: seam,
         contourAdjustments:
             seam > 0 ? const <String>['seam'] : const <String>[],
-        kerfM: state.allowances.kerfM,
+        kerfM: form.allowances.kerfM,
       );
     }
 
@@ -424,9 +428,9 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
       enteredValues: entered,
       enteredUnits: units,
       canonical: canonical,
-      selects: <String, String>{'unitSystem': state.unitSystem},
+      selects: <String, String>{'unitSystem': form.unitSystem},
       allowances: allowances,
-      material: materialSnapshot(state.materialId, state.userDensity),
+      material: materialSnapshot(form.materialId, form.userDensity),
       thicknessM: thickness,
       quantity: qty,
       designId: newUuidV4(),
@@ -493,11 +497,9 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   FabricationEditorState _compute(FabricationEditorState base) {
     final FamilySpec? spec = base.spec;
     if (spec == null) return base;
-    // Parse into a temporary request using base's values.
-    final FabricationEditorState previous = state;
-    state = base;
-    final EngineRequest? req = _request();
-    state = previous;
+    // Compute from the supplied form without reading or publishing state.
+    // build() calls this before the notifier has an initial state.
+    final EngineRequest? req = _request(base);
     if (req == null) {
       // Unparseable form: keep the last pattern (the canvas never blanks
       // mid-edit) but attach the parse issue so the fields can show it,

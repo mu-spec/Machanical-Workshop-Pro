@@ -198,9 +198,13 @@ class LengthTolerance {
   /// NaN inputs are **outside** the band: an unknown dimension must never
   /// count as a match.
   bool contains({required Length nominal, required Length actual}) {
-    if (!nominal.isFinite || !actual.isFinite) return false;
-    final double delta = (actual.metres - nominal.metres).abs();
-    return delta <= halfWidth.metres;
+    if (!nominal.isFinite || !actual.isFinite || !halfWidth.isFinite) {
+      return false;
+    }
+    // Compare against the inclusive endpoints, avoiding cancellation in
+    // (actual - nominal), which can round an exact boundary outside.
+    return actual.metres >= nominal.metres - halfWidth.metres &&
+        actual.metres <= nominal.metres + halfWidth.metres;
   }
 
   @override

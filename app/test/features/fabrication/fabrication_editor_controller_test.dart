@@ -64,6 +64,19 @@ void main() {
       expect(state().outcome!.issues, isNotEmpty);
     });
 
+    test('invalid quantity and seam cannot produce a current pattern', () {
+      c.setQuantity('not a quantity');
+      expect(state().stale, isTrue);
+      expect(state().outcome!.issues, isNotEmpty);
+      c.setQuantity('1');
+      c.setSeamField('not a length');
+      expect(state().stale, isTrue);
+      expect(state().outcome!.issues, isNotEmpty);
+      c.setSeamField('-1');
+      expect(state().stale, isTrue);
+      expect(state().outcome!.issues, isNotEmpty);
+    });
+
     test('an out-of-range value produces field issues, no pattern', () {
       c.setField('D', '-1');
       expect(state().design, isNull);
