@@ -477,6 +477,13 @@ class _FabricationEditorScreenState
                 child: const EmptyCanvasNote(),
               ),
             ],
+            if (design != null &&
+                design.validation.status == PatternStatus.valid &&
+                !design.canEnterManufacturing) ...<Widget>[
+              const SizedBox(height: AppSpacing.sm),
+              const Text('Analytical pattern only: enter a positive material '
+                  'thickness before manufacturing or export.'),
+            ],
             const SizedBox(height: AppSpacing.md),
             _SectionLabel('Next steps'),
             const SizedBox(height: AppSpacing.sm),
@@ -528,7 +535,7 @@ class _FabricationEditorScreenState
                   label: 'Export',
                   icon: Icons.ios_share_rounded,
                   enabled: design != null &&
-                      design.validation.status == PatternStatus.valid &&
+                      design.canEnterManufacturing &&
                       !s.stale,
                   onTap: () => context.push(
                     AppRoutes.fabricationExport(widget.familyId),

@@ -39,7 +39,8 @@ void main() {
       expect(p.cutPathLengthM, p.perimeterM);
       expect(d.approximation.isExact, isTrue);
       expect(d.kerfApplied, isFalse);
-      expect(d.canEnterManufacturing, isTrue);
+      expect(d.canEnterManufacturing, isFalse,
+          reason: 'zero thickness is analytical only');
     });
 
     test('wall thickness develops on the neutral diameter D − t', () {

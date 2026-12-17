@@ -210,21 +210,26 @@ class DriftProjectRepository implements ProjectRepository {
     final DateTime now = DateTime.now();
     final String newId = newUuidV4();
     await _db.transaction(() async {
+      // Resolve the latest committed metadata inside the transaction. The
+      // caller's snapshot may predate a successful edit.
+      final ProjectRow current = await (_db.select(_db.projects)
+            ..where(($ProjectsTable t) => t.id.equals(source.id)))
+          .getSingle();
       await _db.into(_db.projects).insert(ProjectsCompanion(
             id: Value<String>(newId),
-            name: Value<String>('${source.name} (copy)'),
+            name: Value<String>('${current.name} (copy)'),
             createdAt: Value<DateTime>(now),
             updatedAt: Value<DateTime>(now),
             // No job number: a duplicate has not earned an identity that
             // would collide with its source.
             jobNumber: const Value<String?>(null),
-            customerId: Value<String?>(source.customerId),
+            customerId: Value<String?>(current.customerId),
             // Copies start as drafts — status describes *this* job's life,
             // not the one it was copied from.
             status: const Value<String>('draft'),
-            priority: Value<String>(source.priority),
-            dueDate: Value<DateTime?>(source.dueDate),
-            notes: Value<String>(source.notes),
+            priority: Value<String>(current.priority),
+            dueDate: Value<DateTime?>(current.dueDate),
+            notes: Value<String>(current.notes),
             deletedAt: const Value<DateTime?>(null),
           ));
       // Associations copy (they are references, not history). The original

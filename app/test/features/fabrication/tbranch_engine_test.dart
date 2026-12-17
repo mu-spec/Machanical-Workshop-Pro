@@ -41,7 +41,8 @@ void main() {
       expect(p.grossAreaM2, closeTo(0.010339672078302, 1e-12));
       expect(p.perimeterM, closeTo(0.50208604765012, 1e-9));
       expect(p.cutPathLengthM, p.perimeterM);
-      expect(d.canEnterManufacturing, isTrue);
+      expect(d.canEnterManufacturing, isFalse,
+          reason: 'zero thickness is analytical only');
       expect(d.kerfApplied, isFalse);
           });
 
@@ -58,6 +59,7 @@ void main() {
       expect(out.refused, isFalse);
       final PatternDesign d = out.design!;
       final p = d.pieces.first;
+      expect(d.canEnterManufacturing, isTrue);
       expect(p.bbox.maxX, closeTo(0.175929188601028, 1e-12));
       expect(p.bbox.maxY, closeTo(0.057005650656332, 1e-12));
       expect(p.netAreaM2, closeTo(0.009215598837089, 1e-12));
@@ -80,6 +82,26 @@ void main() {
       expect(p.bbox.maxY, closeTo(0.085681134185814, 1e-12));
       expect(p.netAreaM2, closeTo(0.011767141441047, 1e-12));
       expect(p.perimeterM, closeTo(0.568762771563503, 1e-9));
+    });
+
+    test('oblique trace satisfies the cylinder intersection equation', () {
+      const double rm = 0.05, rb = 0.03, offset = 0.005;
+      final double alpha = math.pi / 3;
+      final out = engine.generate(buildRequest(canonical: {
+        'mainD': 2 * rm, 'branchD': 2 * rb,
+        'angle': alpha, 'offset': offset,
+      }));
+      final points = out.design!.pieces.single.outerContours.single.sample();
+      final int n = points.length - 4;
+      double axial(double theta) =>
+          (math.sqrt(rm * rm - math.pow(offset + rb * math.cos(theta), 2)) -
+              rb * math.sin(theta) * math.cos(alpha)) / math.sin(alpha);
+      for (final int i in <int>[0, n ~/ 4, n ~/ 2, 3 * n ~/ 4, n]) {
+        final double theta = 2 * math.pi * i / n;
+        expect(points[i].x, closeTo(rb * theta, 1e-12));
+        expect(points[i].y - points[0].y,
+            closeTo(axial(theta) - axial(0), 1e-12));
+      }
     });
 
     test('offset d=10 mm', () {
@@ -185,7 +207,7 @@ void main() {
     test('metadata', () {
       expect(engine.familyId, 'tbranch');
       expect(engine.engineId, 'f07-tbranch');
-      expect(engine.engineVersion, 1);
+      expect(engine.engineVersion, 2);
     });
 
     test('mesh has main and branch rings', () {
@@ -200,6 +222,8 @@ void main() {
       ));
       final mesh = engine.buildMesh(out.design!);
       expect(mesh, hasLength(4 * 36));
+      expect(mesh.first.y, closeTo(0.05, 1e-12));
+      expect(mesh[72].y, closeTo(0.03, 1e-12));
     });
 
     test('saddle low edge sits at y = 0 and the outline is closed', () {

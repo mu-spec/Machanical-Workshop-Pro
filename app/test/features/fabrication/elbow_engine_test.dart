@@ -76,7 +76,8 @@ void main() {
       expect(d.approximation.isExact, isFalse);
       expect(d.approximation.maxErrorM, closeTo(bound, 1e-15));
       expect(d.approximation.method, 'sampled-plane-trace');
-      expect(d.canEnterManufacturing, isTrue);
+      expect(d.canEnterManufacturing, isFalse,
+          reason: 'zero thickness is analytical only');
       expect(d.kerfApplied, isFalse);
     });
 
@@ -90,12 +91,13 @@ void main() {
       // With 72 chords over exactly 2π, index 36 is θ = π.
       const double c1 = 0.009945618368982901;
       expect(pts[36].y, closeTo(2 * c1, 1e-15));
-      // Top edge peak at θ = π: v = 2(c0 + c1) = height.
-      const double height = 0.0795649469518632;
+      // At θ = π the top trace is 2c0; its peak 2(c0+c1)
+      // occurs at θ = 0, not π.
+      const double atPi = 2 * 0.0298368551069487;
       // Sampled contour: bottom[0..72] at indices 0..72, right edge adds
       // top[72] at 73, then top runs backwards: top[k] at 73 + (72 − k).
       // θ=π on the top edge is k=36 → index 109.
-      expect(pts[109].y, closeTo(height, 1e-15));
+      expect(pts[109].y, closeTo(atPi, 1e-15));
     });
 
     test('seam allowance opens the band exactly once', () {

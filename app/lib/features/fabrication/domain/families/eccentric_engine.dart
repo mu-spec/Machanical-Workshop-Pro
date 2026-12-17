@@ -53,7 +53,7 @@ class EccentricEngine implements FabricationEngine {
   String get engineId => 'f04-eccentric';
 
   @override
-  int get engineVersion => 1;
+  int get engineVersion => 2;
 
   @override
   GenerationOutcome generate(EngineRequest request) {
@@ -356,7 +356,7 @@ class EccentricEngine implements FabricationEngine {
       cy /= aPts.length;
       final Vec2 mid = (aPts[0] + bPts[0]) * 0.5;
       final Vec2 out = Vec2(cx - mid.x, cy - mid.y);
-      if (n.dot(out) < 0) n = -n;
+      if (n.dot(out) > 0) n = -n;
       outline.add(bPts[0] + n * seamM);
       outline.add(aPts[0] + n * seamM);
     }

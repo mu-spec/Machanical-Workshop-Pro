@@ -176,7 +176,7 @@ void main() {
       final CutJobInput input = _job(
         stocks: <StockSpec>[_sheet('s1', 1.0, 0.5)],
         pieces: <PieceSpec>[
-          _part('p1', 0.6, 0.9, grainSensitive: true), // fits only rotated
+          _part('p1', 0.4, 0.9, grainSensitive: true), // fits only rotated
         ],
         kerfM: 0.01,
         grainMarked: true,
@@ -195,7 +195,7 @@ void main() {
       final CutJobInput input = _job(
         stocks: <StockSpec>[_sheet('s1', 1.0, 0.5)],
         pieces: <PieceSpec>[
-          _part('p1', 0.6, 0.9, allowRotation: false),
+          _part('p1', 0.4, 0.9, allowRotation: false),
         ],
         kerfM: 0.01,
         rotationAllowed: true,

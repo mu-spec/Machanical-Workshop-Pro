@@ -155,10 +155,10 @@ BeltPath? beltPath({
       if (ratio.abs() >= 1) return null;
       final double gamma = math.asin(ratio);
       // Touch angles measured from each circle's centre.
-      final double a1 = phi + math.pi / 2 + gamma;
-      final double a2 = phi - math.pi / 2 - gamma;
-      final double b1 = phi + math.pi / 2 + gamma;
-      final double b2 = phi - math.pi / 2 - gamma;
+      final double a1 = phi + math.pi / 2 - gamma;
+      final double a2 = phi - math.pi / 2 + gamma;
+      final double b1 = phi + math.pi / 2 - gamma;
+      final double b2 = phi - math.pi / 2 + gamma;
       return BeltPath(
         tangentA: BeltTangent(
           driverX: driverX + R * math.cos(a1),
@@ -180,8 +180,8 @@ BeltPath? beltPath({
       final double ratio = (R + r) / c;
       if (ratio.abs() >= 1) return null;
       final double gamma = math.asin(ratio);
-      final double a1 = phi + math.pi / 2 + gamma;
-      final double a2 = phi - math.pi / 2 - gamma;
+      final double a1 = phi + math.pi / 2 - gamma;
+      final double a2 = phi - math.pi / 2 + gamma;
       // Crossed: the driven circle's tangents swap sides.
       final double b1 = a1 + math.pi;
       final double b2 = a2 + math.pi;

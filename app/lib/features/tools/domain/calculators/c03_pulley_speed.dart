@@ -65,13 +65,13 @@ final CalculatorSpec c03PulleySpeed = CalculatorSpec(
       name: 'Ø100 driven by Ø200 at 1500 RPM',
       inputs: <String, double>{'driverDiameter': 0.2, 'drivenDiameter': 0.1, 'driverSpeed': 157.07963267948966},
       expectedValues: <String, double>{
-        'outputSpeed': 78.53981633974483,
-        'speedFactor': 0.5,
-        'idealTorqueMultiplier': 2,
-        'speedChangePct': -50,
+        'outputSpeed': 314.1592653589793,
+        'speedFactor': 2,
+        'idealTorqueMultiplier': 0.5,
+        'speedChangePct': 100,
       },
       tolerance: 1e-12,
-      note: 'Driver Ø200 mm, driven Ø100 mm at 1500 RPM → 750 RPM (2× speed, torque halved).',
+      note: 'Driver Ø200 mm, driven Ø100 mm at 1500 RPM → 3000 RPM (2× speed, torque halved).',
     ),
     CalcFixture(
       name: 'Equal pulleys preserve speed',

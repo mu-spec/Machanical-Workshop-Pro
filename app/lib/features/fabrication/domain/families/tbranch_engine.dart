@@ -17,7 +17,7 @@ import 'engine_api.dart';
 /// direction (cos α, 0, sin α). The intersection (saddle) curve on the
 /// branch, measured axially from the branch origin:
 ///
-///   s(θ) = [ −r_b·cosθ·cosα + √( r_m² − (offset + r_b·cosθ)² ) ] / sinα
+///   s(θ) = [ −r_b·sinθ·cosα + √( r_m² − (offset + r_b·cosθ)² ) ] / sinα
 ///
 /// with θ measured from the +y (offset) direction; r_m, r_b are the
 /// **neutral** radii (formed minus t/2) because the cut line lies on the
@@ -44,7 +44,7 @@ class TBranchEngine implements FabricationEngine {
   String get engineId => 'f07-tbranch';
 
   @override
-  int get engineVersion => 1;
+  int get engineVersion => 2;
 
   @override
   GenerationOutcome generate(EngineRequest request) {
@@ -72,8 +72,8 @@ class TBranchEngine implements FabricationEngine {
     }
     if (issues.isNotEmpty) return invalidOutcome(issues);
 
-    final double rm = mainD!;
-    final double rb = branchD!;
+    final double rm = mainD! / 2;
+    final double rb = branchD! / 2;
     final double alpha = angle!;
     final double d = off!;
     final double sinA = math.sin(alpha);
@@ -91,7 +91,7 @@ class TBranchEngine implements FabricationEngine {
     }
     if (rm < d.abs() + rb - kGeomLinearEps) {
       return GenerationOutcome.refuse(
-        'Main diameter ${formatMm(rm)} does not clear the offset branch footprint '
+        'Main radius ${formatMm(rm)} does not clear the offset branch footprint '
         '(${formatMm(d.abs() + rb)}) — the branch misses the main wall and no '
         'intersection curve exists.',
         issues: <ValidationIssue>[
@@ -130,7 +130,7 @@ class TBranchEngine implements FabricationEngine {
     final List<double> theta = <double>[for (int i = 0; i <= n; i++) 2 * math.pi * i / n];
     final List<double> s = <double>[
       for (final double a in theta)
-        (-rbn * math.cos(a) * cosA +
+        (-rbn * math.sin(a) * cosA +
                 math.sqrt(math.max(
                     0.0, rmn * rmn - (d + rbn * math.cos(a)) * (d + rbn * math.cos(a)))))
             / sinA,
@@ -232,11 +232,13 @@ class TBranchEngine implements FabricationEngine {
 
   @override
   List<Vec3> buildMesh(PatternDesign design) {
-    final double? rm = design.canonicalDims['mainD'];
-    final double? rb = design.canonicalDims['branchD'];
+    final double? mainD = design.canonicalDims['mainD'];
+    final double? branchD = design.canonicalDims['branchD'];
     final double? alpha = design.canonicalDims['angle'];
     final double d = design.canonicalDims['offset'] ?? 0.0;
-    if (rm == null || rb == null || alpha == null) return const <Vec3>[];
+    if (mainD == null || branchD == null || alpha == null) return const <Vec3>[];
+    final double rm = mainD / 2;
+    final double rb = branchD / 2;
     final List<Vec3> pts = <Vec3>[];
     const int n = 36;
     // Main cylinder along x̂.

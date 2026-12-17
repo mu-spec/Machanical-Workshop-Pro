@@ -4,6 +4,8 @@
 // the Phase 04 standing rule). Expected values are hard-coded from
 // independent Python computations, independent of the production code.
 
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/features/fabrication/domain/families/engine_api.dart';
 import 'package:mwp_workshop/features/fabrication/domain/families/flange_engine.dart';
@@ -33,7 +35,10 @@ void main() {
       final p = d.pieces.first;
       expect(d.pieces.first.holes, hasLength(7)); // bore + 6 bolt holes
       // Python fixtures.
-      expect(p.grossAreaM2, closeTo(0.0058904862254808635, 1e-15));
+      // Gross is the unpierced outer disk; the bore is a cutout too.
+      expect(p.grossAreaM2, closeTo(math.pi * 0.05 * 0.05, 1e-15));
+      expect(p.grossAreaM2 - math.pi * 0.025 * 0.025,
+          closeTo(0.0058904862254808635, 1e-15));
       expect(p.netAreaM2, closeTo(0.0053202871588543159, 1e-15));
       expect(p.perimeterM, closeTo(0.52150438049590564, 1e-12));
       expect(p.cutPathLengthM, p.perimeterM);

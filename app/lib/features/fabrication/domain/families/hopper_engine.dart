@@ -42,7 +42,7 @@ class HopperEngine implements FabricationEngine {
   String get engineId => 'f05-hopper';
 
   @override
-  int get engineVersion => 1;
+  int get engineVersion => 2;
 
   @override
   GenerationOutcome generate(EngineRequest request) {
@@ -100,6 +100,9 @@ class HopperEngine implements FabricationEngine {
     for (final (String label, double a, double b, double otherDelta)
         in panels) {
       final double x1 = (b - a) / 2;
+      // The wider edge extends left by -x1; place the actual leftmost
+      // point at the row cursor rather than overlapping the previous panel.
+      final double originX = xCursor - math.min(0.0, x1);
       final double faceH = math.sqrt(leg * leg - x1 * x1);
       // Closed-form identity: faceH == √(otherDelta² + H²) — held as a
       // debug assertion (active under `flutter test`) and asserted with
@@ -118,28 +121,28 @@ class HopperEngine implements FabricationEngine {
       }
       // Outline in local panel coordinates (CCW), then shifted by xCursor.
       final List<Vec2> pts = <Vec2>[
-        Vec2(xCursor + 0, 0),
-        Vec2(xCursor + b, 0),
-        Vec2(xCursor + x1 + a, faceH), // top edge has length a
-        Vec2(xCursor + x1, faceH),
+        Vec2(originX + 0, 0),
+        Vec2(originX + b, 0),
+        Vec2(originX + x1 + a, faceH), // top edge has length a
+        Vec2(originX + x1, faceH),
       ];
       final Contour2 outer = Contour2.polygon(pts, role: ContourRole.cut);
       final List<DimensionAnnotation> dims = <DimensionAnnotation>[
         DimensionAnnotation(
-          a: Vec2(xCursor, -faceH * 0.1),
-          b: Vec2(xCursor + b, -faceH * 0.1),
+          a: Vec2(originX, -faceH * 0.1),
+          b: Vec2(originX + b, -faceH * 0.1),
           text: formatMm(b),
           kind: 'length',
         ),
         DimensionAnnotation(
-          a: Vec2(xCursor + x1, faceH + faceH * 0.1),
-          b: Vec2(xCursor + x1 + a, faceH + faceH * 0.1),
+          a: Vec2(originX + x1, faceH + faceH * 0.1),
+          b: Vec2(originX + x1 + a, faceH + faceH * 0.1),
           text: formatMm(a),
           kind: 'length',
         ),
         DimensionAnnotation(
-          a: Vec2(xCursor + x1, faceH),
-          b: Vec2(xCursor, 0),
+          a: Vec2(originX + x1, faceH),
+          b: Vec2(originX, 0),
           text: formatMm(leg),
           kind: 'length',
         ),

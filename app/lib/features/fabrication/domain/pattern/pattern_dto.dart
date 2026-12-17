@@ -601,9 +601,11 @@ class PatternDesign {
 
   /// The manufacturing gate: only a fully valid pattern may be exported
   /// or handed to a cutting workflow. Invalid and non-developable
-  /// patterns are retained for inspection but never pass this gate.
+  /// patterns are retained for inspection but never pass this gate. A zero-wall
+  /// analytical model is not a physical manufacturing blank.
   bool get canEnterManufacturing =>
-      validation.status == PatternStatus.valid;
+      validation.status == PatternStatus.valid &&
+      thicknessM.isFinite && thicknessM > 0;
 
   PatternDesign copyWithRevision(int newRevision) => PatternDesign(
         designId: designId,

@@ -60,7 +60,7 @@ void main() {
       expect(area, closeTo(analytic, 1e-12));
       expect(d.pieces.single.netAreaM2, closeTo(analytic, 1e-12));
       expect(d.pieces.single.grossAreaM2, closeTo(analytic, 1e-12));
-      expect(d.pieces.single.bbox.minX, closeTo(0, 1e-12));
+      expect(d.pieces.single.bbox.minX, closeTo(ri * math.cos(th), 1e-12));
       expect(d.pieces.single.bbox.minY, closeTo(0, 1e-12));
     });
 
@@ -169,8 +169,8 @@ void main() {
       // Seam line sits at the unextended sweep angle.
       final LineAnnotation seam = seamed.design!.pieces.single.lines
           .firstWhere((LineAnnotation l) => l.role == 'seam');
-      expect(seam.a.x, closeTo(ro * math.cos(th), 1e-9));
-      expect(seam.a.y, closeTo(ro * math.sin(th), 1e-9));
+      expect(seam.b.x, closeTo(ro * math.cos(th), 1e-9));
+      expect(seam.b.y, closeTo(ro * math.sin(th), 1e-9));
     });
 
     test('invalid inputs yield field issues and no pattern', () {

@@ -37,7 +37,7 @@ void main() {
       expect(d.pieces.single.netAreaM2, closeTo(0.20023802805517624, 1e-12));
       double? ro;
       for (final ContourEdge e in d.pieces.single.outerContours.single.edges) {
-        if (e.isArc) ro = e.arc!.radius;
+        if (e.isArc && ro == null) ro = e.arc!.radius;
       }
       expect(ro, closeTo(0.7648529270389179, 1e-12));
     });
@@ -83,7 +83,8 @@ void main() {
       expect(out.refused, isFalse);
       final PatternDesign d = out.design!;
       expect(d.validation.status, PatternStatus.valid);
-      expect(d.canEnterManufacturing, isTrue);
+      expect(d.canEnterManufacturing, isFalse,
+          reason: 'zero thickness is analytical only');
 
       final PatternPiece p = d.pieces.single;
       expect(p.netAreaM2, closeTo(0.201683288590185, 1e-9));
