@@ -404,12 +404,11 @@ void _validatePolygon(
         s.widthM - c.trimM, s.heightM - c.trimM)) {
       errors.add('Piece ${pl.label} leaves the trimmed sheet area.');
     }
-    // Area must match the requested part (rotation preserves area;
-    // holes subtract from both sides equally).
+    // Outer areas are gross: holes are checked separately below.
     final PieceSpec? req = byId[pl.pieceId];
     if (req != null && req.hasPolygon) {
       final double a = PolygonOps.area(outline);
-      if ((a - req.netAreaM2).abs() > 1e-9) {
+      if ((a - PolygonOps.area(req.polygon!)).abs() > 1e-9) {
         errors.add('Piece ${pl.label} outline area does not match the '
             'requested geometry.');
       }
@@ -458,7 +457,7 @@ void _validatePolygon(
   // consistently with the request.
   for (final PiecePlacement pl in plan.placements) {
     final PieceSpec? req = byId[pl.pieceId];
-    if (req == null) continue;
+    if (req == null || pl.outlineM == null) continue;
     final int reqHoles = req.holes?.length ?? 0;
     final int planHoles = pl.holesM?.length ?? 0;
     if (reqHoles != planHoles) {
@@ -470,6 +469,9 @@ void _validatePolygon(
       if (!PolygonOps.allFinite(hole) || hole.length < 6) {
         errors.add('Piece ${pl.label} has an invalid hole outline.');
         continue;
+      }
+      if ((PolygonOps.area(hole) - PolygonOps.area(req.holes![h])).abs() > 1e-9) {
+        errors.add('Piece ${pl.label} hole area does not match the request.');
       }
       for (int i = 0; i < hole.length; i += 2) {
         if (!PolygonOps.pointInPolygon(hole[i], hole[i + 1], pl.outlineM!)) {

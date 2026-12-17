@@ -59,6 +59,22 @@ void main() {
           reason: 'the engine never treats unknown as safe');
     });
 
+    test('every gate configured to escalate unknown stops assessment', () {
+      for (final KnowledgeRecord record in kKnowledgeRecords) {
+        for (final SafetyQuestion gate in record.safetyGate) {
+          if (!gate.escalateOnUnknown) continue;
+          final EngineView view = evaluate(record, <String, Answer>{
+            gate.id: Answer(questionId: gate.id, value: AnswerValue.unknown,
+                label: 'Unknown'),
+          });
+          expect(view.screening.escalate, isTrue, reason: gate.id);
+          expect(view.screening.triggered, contains(gate.id));
+          expect(view.causeViews, isEmpty, reason: gate.id);
+          expect(view.nextQuestionId, isNull, reason: gate.id);
+        }
+      }
+    });
+
     test('a no answer keeps the gate open', () {
       final SafetyScreening s = screen(
         _record(),

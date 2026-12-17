@@ -101,8 +101,8 @@ SafetyScreening screen(KnowledgeRecord record, Map<String, Answer> answers) {
     final bool stop = switch (a.value) {
       AnswerValue.yes => gate.escalateOn.contains(AnswerValue.yes),
       AnswerValue.no => gate.escalateOn.contains(AnswerValue.no),
-      AnswerValue.unknown =>
-        gate.escalateOnUnknown && gate.escalateOn.contains(AnswerValue.unknown),
+      AnswerValue.unknown => gate.escalateOnUnknown ||
+          gate.escalateOn.contains(AnswerValue.unknown),
       AnswerValue.observation =>
         gate.escalateOn.contains(AnswerValue.observation),
     };
@@ -155,7 +155,11 @@ EngineView evaluate(KnowledgeRecord record, Map<String, Answer> answers) {
       final List<String> evidence = <String>[];
       final List<String> gaps = <String>[];
       bool contradicted = false;
-      for (final Answer a in answers.values) {
+      for (final Question question in record.questions) {
+        final Answer? a = answers[question.id];
+        if (a == null) continue;
+        // Safety-gate responses are not diagnostic observations. In
+        // particular, a safe 'no' must not contradict an unrelated cause.
         // Exact, deterministic key: the chosen observation id, else the
         // answer value name ('yes' | 'no' | 'unknown'). The catalogue
         // declares which keys support or contradict each cause; "unknown"

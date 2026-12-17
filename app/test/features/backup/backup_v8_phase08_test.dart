@@ -381,7 +381,7 @@ void main() {
       contents['modelDocuments'] = rows;
       expectRejection(
         <String, Object?>{...doc, 'contents': contents}..remove('checksum'),
-        BackupRejection.invalidPhase08Record,
+        BackupRejection.invalidTimestamp,
       );
     });
   });

@@ -361,10 +361,33 @@ void main() {
             ..remove('cutPlanCount')
             ..remove('stockItemCount')
             ..remove('stockMovementCount');
+      // Keep the Phase 05 sections under test but remove all later
+      // sections and counts, so no unrelated version gate fires first.
+      final Map<String, Object?> contents =
+          Map<String, Object?>.from(built['contents'] as Map<String, Object?>);
+      for (final String key in <String>[
+        'customers', 'quotations', 'quoteLines', 'invoices',
+        'projectServiceLinks', 'machines', 'investigations', 'inspections',
+        'serviceRecords', 'maintenanceSchedules', 'modelDocuments',
+        'drawingDocuments', 'drawingAnnotations', 'nestingJobs',
+        'nestingPlans', 'mechanicalAssemblies',
+      ]) {
+        contents.remove(key);
+      }
+      for (final String key in <String>[
+        'customerCount', 'quotationCount', 'quoteLineCount', 'invoiceCount',
+        'serviceLinkCount', 'machineCount', 'investigationCount',
+        'inspectionCount', 'serviceRecordCount', 'scheduleCount',
+        'modelDocumentCount', 'drawingDocumentCount', 'drawingAnnotationCount',
+        'nestingJobCount', 'nestingPlanCount', 'mechanicalAssemblyCount',
+      ]) {
+        manifest.remove(key);
+      }
       final Map<String, Object?> v4 = Map<String, Object?>.from(built)
         ..remove('checksum')
         ..['formatVersion'] = 4
         ..['schemaVersion'] = 5
+        ..['contents'] = contents
         ..['manifest'] = manifest;
       expectRejection(_signed(v4), BackupRejection.invalidStructure);
     });

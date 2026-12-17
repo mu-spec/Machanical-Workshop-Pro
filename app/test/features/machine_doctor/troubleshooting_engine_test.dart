@@ -42,6 +42,18 @@ void main() {
       expect(view.nextQuestionId, 'pump-noise-q1');
     });
 
+    test('a cleared safety answer is not evidence about a cause', () {
+      final EngineView view = evaluate(_record(), <String, Answer>{
+        'pump-noise-g1': const Answer(
+            questionId: 'pump-noise-g1', value: AnswerValue.no, label: 'No'),
+      });
+      for (final CauseView cause in view.causeViews) {
+        expect(cause.standing, CauseStanding.possible);
+        expect(cause.evidence, isEmpty);
+        expect(cause.gaps, isEmpty);
+      }
+    });
+
     test('observations move causes between possible and supported', () {
       final Map<String, Answer> answers = <String, Answer>{
         'pump-noise-g1': const Answer(

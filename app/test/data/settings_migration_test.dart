@@ -189,7 +189,7 @@ void main() {
       // Touching the schema forces the migration to run.
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 8);
+      expect(version.single.read<int>('user_version'), 10);
 
       final List<QueryRow> tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -198,6 +198,37 @@ void main() {
           tables.map((QueryRow r) => r.read<String>('name')).toSet();
       expect(names, contains('app_settings'));
       expect(names, contains('projects'));
+    });
+
+    test('historical schema 1 upgrades to schema 10 with defaults and uniqueness',
+        () async {
+      // Schema-1 columns are independently specified above from the
+      // historical table definition at commit 1735c46; do not downgrade a
+      // current database to construct this fixture.
+      await _seedVersionOneDatabase(path);
+      final AppDatabase db = _openAt(path);
+      addTearDown(db.close);
+      final List<QueryRow> rows = await db.customSelect(
+          'SELECT id, status, priority, notes, job_number FROM projects '
+          'ORDER BY id').get();
+      expect(rows, hasLength(4));
+      for (final QueryRow row in rows) {
+        expect(row.read<String>('status'), 'draft');
+        expect(row.read<String>('priority'), 'normal');
+        expect(row.read<String>('notes'), '');
+        expect(row.read<String?>('job_number'), isNull);
+      }
+      await db.customStatement(
+          "UPDATE projects SET job_number = 'JOB-1' WHERE id = 'project-0'");
+      await expectLater(
+        db.customStatement(
+            "UPDATE projects SET job_number = 'JOB-1' WHERE id = 'project-1'"),
+        throwsA(predicate<Object>((Object error) => error.toString().contains(
+            'UNIQUE constraint failed: projects.job_number'))),
+      );
+      final List<QueryRow> unchanged = await db.customSelect(
+          "SELECT job_number FROM projects WHERE id = 'project-1'").get();
+      expect(unchanged.single.read<String?>('job_number'), isNull);
     });
 
     test('preserves every existing project record unchanged', () async {
@@ -318,7 +349,7 @@ void main() {
       addTearDown(second.close);
       final List<QueryRow> version =
           await second.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 8);
+      expect(version.single.read<int>('user_version'), 10);
 
       final List<ProjectRow> rows = await second.watchRecentProjects().first;
       expect(rows, hasLength(3));
@@ -332,7 +363,7 @@ void main() {
 
       final List<QueryRow> version =
           await db.customSelect('PRAGMA user_version').get();
-      expect(version.single.read<int>('user_version'), 8);
+      expect(version.single.read<int>('user_version'), 10);
 
       final List<QueryRow> tables = await db
           .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")

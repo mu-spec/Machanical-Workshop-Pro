@@ -32,7 +32,7 @@ void main() {
       final List<PolygonIssue> issues = PolygonOps.validateContour(
           <double>[0, 0, double.nan, 1, 1, 0]);
       expect(issues.map((PolygonIssue i) => i.code),
-          anyOf(contains('finite'), contains('nan')));
+          contains('non-finite'));
     });
 
     test('rejects a self-intersecting bow-tie', () {

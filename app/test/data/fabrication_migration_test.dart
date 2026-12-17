@@ -146,7 +146,7 @@ void main() {
       expect(projects[0].read<String>('id'), 'p-1');
       expect(projects[0].read<String>('name'), 'Booth rework');
       expect(projects[0].read<int>('created_at'), 1735689600);
-      expect(projects[0].read<int>('deleted_at'), isNull);
+      expect(projects[0].read<int?>('deleted_at'), isNull);
       expect(projects[1].read<String>('id'), 'p-2');
       expect(projects[1].read<int>('deleted_at'), 1735862400);
 

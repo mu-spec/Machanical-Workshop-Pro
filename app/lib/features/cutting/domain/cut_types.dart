@@ -202,14 +202,14 @@ class PieceSpec {
     if (!hasPolygon) {
       return widthM * heightM;
     }
-    final double outer = _signedArea(polygon!);
+    final double outer = _signedArea(polygon!).abs();
     double holeArea = 0;
     for (final List<double> h in holes ?? const <List<double>>[]) {
       if (h.length >= 6 && h.length.isEven) {
-        holeArea += _signedArea(h);
+        holeArea += _signedArea(h).abs();
       }
     }
-    return (outer - holeArea).abs();
+    return outer - holeArea;
   }
 
   static double _signedArea(List<double> pts) {

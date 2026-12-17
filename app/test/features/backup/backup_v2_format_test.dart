@@ -185,7 +185,7 @@ void expectRejection(Map<String, Object?> doc, BackupRejection reason) {
 
 void main() {
   group('v2 writing and round trip', () {
-    test('build writes format 7 / schema 8 with every section', () {
+    test('build writes format 9 / schema 10 with every section', () {
       final Map<String, Object?> doc = BackupFormat.build(
         projects: <BackupProject>[
           BackupProject(
@@ -207,9 +207,9 @@ void main() {
         projectParts: <BackupProjectPart>[_assoc()],
       );
       expect(doc['formatVersion'], kBackupFormatVersion);
-      expect(doc['formatVersion'], 7);
+      expect(doc['formatVersion'], 9);
       expect(doc['schemaVersion'], kBackupSchemaVersion);
-      expect(doc['schemaVersion'], 8);
+      expect(doc['schemaVersion'], 10);
       final Map<String, Object?> contents =
           doc['contents'] as Map<String, Object?>;
       expect(contents['savedParts'], hasLength(1));
@@ -337,13 +337,13 @@ void main() {
       expectRejection(_signed(doc), BackupRejection.unsupportedSchemaVersion);
     });
 
-    test('format versions outside {1, 2, 3} are refused', () {
+    test('format versions outside the supported range are refused', () {
       final Map<String, Object?> older = _v1Doc()
         ..['formatVersion'] = 0
         ..remove('checksum');
       expectRejection(_signed(older), BackupRejection.unsupportedFormatVersion);
       final Map<String, Object?> newer = _v2Doc()
-        ..['formatVersion'] = 4
+        ..['formatVersion'] = kBackupFormatVersion + 1
         ..remove('checksum');
       expectRejection(_signed(newer), BackupRejection.unsupportedFormatVersion);
     });

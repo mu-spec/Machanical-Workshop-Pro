@@ -357,7 +357,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
           ..where((Machines tbl) => tbl.id.equals(id)))
         .write(
       MachinesCompanion(
-        archivedAt: Value<DateTime?>.absent(),
+        archivedAt: const Value<DateTime?>(null),
         updatedAt: Value<DateTime>(DateTime.now()),
       ),
     );

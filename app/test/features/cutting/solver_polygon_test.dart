@@ -154,6 +154,25 @@ void main() {
       expect(tampered.errors.join('; '), contains('metrics.partsM'));
     });
 
+    test('net area does not depend on hole or outline winding', () {
+      const PieceSpec ccw = PieceSpec(
+        id: 'w1', label: 'w1',
+        polygon: <double>[0, 0, 0.1, 0, 0.1, 0.1, 0, 0.1],
+        holes: <List<double>>[
+          <double>[0.02, 0.02, 0.02, 0.04, 0.04, 0.04, 0.04, 0.02],
+        ],
+      );
+      const PieceSpec cw = PieceSpec(
+        id: 'w2', label: 'w2',
+        polygon: <double>[0, 0, 0, 0.1, 0.1, 0.1, 0.1, 0],
+        holes: <List<double>>[
+          <double>[0.02, 0.02, 0.04, 0.02, 0.04, 0.04, 0.02, 0.04],
+        ],
+      );
+      expect(ccw.netAreaM2, closeTo(0.0096, 1e-12));
+      expect(cw.netAreaM2, closeTo(0.0096, 1e-12));
+    });
+
     test('two pieces never overlap and honour the spacing gap', () {
       final CutJobInput job = _job(pieces: <PieceSpec>[
         _rectPiece('a', 0.2, 0.2),

@@ -12,6 +12,7 @@ import 'package:mwp_workshop/features/identify/domain/ocr_reader.dart';
 import 'package:mwp_workshop/features/machine_doctor/infrastructure/ml_kit_ocr_reader.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('ML Kit adapter outcome mapping', () {
     test('a failing recognizer reports unavailable, not text', () async {
       const MlKitOcrReader reader = MlKitOcrReader();
