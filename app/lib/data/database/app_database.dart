@@ -50,6 +50,16 @@ part 'app_database.g.dart';
     ServiceRecords,
     ServiceParts,
     MaintenanceSchedules,
+    // Phase 08 (registered late — found missing during the Phase 09
+    // review; without these five the generated row/companion classes
+    // for the schema-9 tables could never exist).
+    ModelDocuments,
+    DrawingDocuments,
+    DrawingAnnotations,
+    NestingJobs,
+    NestingPlans,
+    // Phase 09
+    MechanicalAssemblies,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -64,7 +74,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -274,6 +284,15 @@ class AppDatabase extends _$AppDatabase {
             await m.createIndex(idxDrawingAnnotationsDocument);
             await m.createIndex(idxNestingJobsProject);
             await m.createIndex(idxNestingPlansJob);
+          }
+          if (from < 10) {
+            // 9 -> 10 adds the Phase 09 mechanical assemblies table and
+            // its project index. Purely additive: one CREATE TABLE IF
+            // NOT EXISTS and one CREATE INDEX IF NOT EXISTS — no
+            // existing row, column or index is touched, and nothing is
+            // seeded (the first assembly is the user's own action).
+            await m.createTable(mechanicalAssemblies);
+            await m.createIndex(idxMechanicalAssembliesProject);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -995,6 +1014,7 @@ class AppDatabase extends _$AppDatabase {
     List<DrawingAnnotationsCompanion>? drawingAnnotationRows,
     List<NestingJobsCompanion>? nestingJobRows,
     List<NestingPlansCompanion>? nestingPlanRows,
+    List<MechanicalAssembliesCompanion>? mechanicalAssemblyRows,
     // Attachments are intentionally absent: files are never stored inside a
     // backup archive, so a restore must not replace attachment rows either
     // (the table is simply left untouched). Disclosed in the ledger. The
@@ -1213,6 +1233,19 @@ class AppDatabase extends _$AppDatabase {
         }
       }
 
+      // Phase 09: same null-vs-empty rule — null means the backup
+      // predates assemblies and current rows stay untouched; a v9
+      // backup passes real lists (possibly empty) and the table
+      // replaces wholesale, preserving every stored document JSON
+      // byte for byte.
+      if (mechanicalAssemblyRows != null) {
+        await delete(mechanicalAssemblies).go();
+        for (final MechanicalAssembliesCompanion r
+            in mechanicalAssemblyRows) {
+          await into(mechanicalAssemblies).insert(r);
+        }
+      }
+
       // Same keep-the-row, drop-the-link rule as calculations above: a
       // customer or project id that is not in the restored set becomes NULL
       // rather than dangling. Issued quotes keep their frozen JSON snapshots,
@@ -1222,6 +1255,14 @@ class AppDatabase extends _$AppDatabase {
         'UPDATE projects SET customer_id = NULL '
         'WHERE customer_id IS NOT NULL '
         'AND customer_id NOT IN (SELECT id FROM customers)',
+      );
+      // Phase 09: an assembly whose project is missing from the
+      // restored set keeps its document and loses only the link —
+      // historical topology is never discarded for a missing parent.
+      await customStatement(
+        "UPDATE mechanical_assemblies SET project_id = NULL, document_json = json_remove(document_json, '\$.projectId') "
+        'WHERE project_id IS NOT NULL '
+        'AND project_id NOT IN (SELECT id FROM projects)',
       );
       await customStatement(
         'UPDATE quotations SET customer_id = NULL, project_id = NULL '
@@ -1713,6 +1754,15 @@ class AppDatabase extends _$AppDatabase {
     return (select(nestingPlans)
           ..orderBy([
             (NestingPlans t) =>
+                OrderingTerm(expression: t.id, mode: OrderingMode.asc),
+          ]))
+        .get();
+  }
+
+  Future<List<MechanicalAssemblyRow>> readAllMechanicalAssembliesForBackup() {
+    return (select(mechanicalAssemblies)
+          ..orderBy([
+            (MechanicalAssemblies t) =>
                 OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();

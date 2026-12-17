@@ -27,6 +27,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../library3d/presentation/model_library_screen.dart';
+import '../../studio/presentation/studio_hub_screen.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_routes.dart';
@@ -85,6 +86,15 @@ const List<LibraryCategory> kLibraryCategories = <LibraryCategory>[
     availability: 'Browse licensed verified-scale models and your imports.',
     asset: 'assets/images/tools/exploded-assembly.webp',
     route: '/library/models',
+  ),
+  LibraryCategory(
+    id: 'studio',
+    title: 'Design Studio',
+    subtitle: 'Assemblies, motion simulation and BOM',
+    availability: 'Build and simulate mechanical assemblies with honest, '
+        'ideal kinematics.',
+    asset: 'assets/images/tools/exploded-assembly.webp',
+    route: AppRoutes.designStudio,
   ),
   LibraryCategory(
     id: 'saved',
@@ -376,6 +386,8 @@ class _CategoryBody extends StatelessWidget {
     if (category.id == 'saved') return const _SavedReferencesBody();
     // Phase 08: the 3D model library is a real destination.
     if (category.id == 'models') return const ModelLibraryScreen();
+    // Phase 09: the Design Studio workspace is a real destination.
+    if (category.id == 'studio') return const DesignStudioHubScreen();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

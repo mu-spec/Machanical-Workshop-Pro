@@ -1364,3 +1364,28 @@ class NestingPlans extends Table {
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
+
+@TableIndex(name: 'idx_mechanical_assemblies_project', columns: {#projectId})
+/// One saved mechanical assembly (m71, Phase 09): the complete
+/// versioned DTO — geometry, topology, ports-by-derivation,
+/// constraints, drive configuration, entered units and engine version —
+/// stored as one document so reopen restores the EXACT historical
+/// configuration instead of regenerating components with drifted
+/// dimensions. Project link is nullable: an assembly is valuable on
+/// its own and a missing project on restore clears the link rather
+/// than the record.
+@DataClassName('MechanicalAssemblyRow')
+class MechanicalAssemblies extends Table {
+  TextColumn get id => text()();
+  TextColumn get projectId => text().nullable()();
+  TextColumn get name => text().withLength(min: 1, max: 120)();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+
+  /// The assembly document (JSON, format version 1).
+  TextColumn get documentJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}

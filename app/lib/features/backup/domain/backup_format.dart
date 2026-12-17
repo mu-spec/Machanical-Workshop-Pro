@@ -44,6 +44,9 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import '../../studio/domain/assembly_dto.dart';
+import '../../studio/domain/studio_types.dart';
+
 /// The format identifier written into every backup.
 const String kBackupFormat = 'mwp-backup';
 
@@ -58,11 +61,13 @@ const String kBackupFormat = 'mwp-backup';
 /// `quoteLines`, `invoices` and `projectServiceLinks`. v7 (Phase 07)
 /// adds the machine-doctor sections. v8 (Phase 08) adds
 /// `modelDocuments`, `drawingDocuments`, `drawingAnnotations`,
-/// `nestingJobs` and `nestingPlans`. Reading still accepts v1…v7: every
+/// `nestingJobs` and `nestingPlans`. v9 (Phase 09) adds
+/// `mechanicalAssemblies`. Reading still accepts v1…v8: every
 /// file ever released must stay restorable, and refusing one would
 /// delete the user's ability to restore their own history. Each
-/// accepted version pins the exact schema it was written from: v8 files
-/// → [kBackupSchemaVersion] (schema 9), v7 files →
+/// accepted version pins the exact schema it was written from: v9 files
+/// → [kBackupSchemaVersion] (schema 10), v8 files →
+/// [kBackupLegacyV8SchemaVersion] (schema 9), v7 files →
 /// [kBackupLegacyV7SchemaVersion] (schema 8), v6 files →
 /// [kBackupLegacyV6SchemaVersion] (schema 7), v5 files →
 /// [kBackupLegacyV5SchemaVersion] (schema 6), v4 files → schema 5, v3
@@ -76,14 +81,17 @@ const String kBackupFormat = 'mwp-backup';
 /// never enter the archive; their DB rows restore and the UI discloses
 /// when a referenced file is missing. Disclosed in the completion
 /// ledger.
-const int kBackupFormatVersion = 8;
+const int kBackupFormatVersion = 9;
 
 /// The database schema a **version-6** backup was written from (drift
 /// `schemaVersion 7`: the Phase 06 workspace tables). Version-5 files
 /// record schema 6, version-4 files schema 5, version-3 files schema 4,
 /// version-2 files schema 3 and version-1 files schema 2 — see
 /// [kBackupFormatVersion].
-const int kBackupSchemaVersion = 9;
+const int kBackupSchemaVersion = 10;
+
+/// Schema recorded in every v8 file this build still accepts.
+const int kBackupLegacyV8SchemaVersion = 9;
 
 /// Schema recorded in every v7 file this build still accepts.
 const int kBackupLegacyV7SchemaVersion = 8;
@@ -242,8 +250,15 @@ enum BackupRejection {
   /// job) points nowhere in this file.
   invalidPhase08Record,
 
+  /// A Phase 09 mechanical-assembly record is malformed, references an
+  /// unknown project, or its document JSON is not a valid assembly.
+  invalidPhase09Record,
+
   /// A Phase 08 id repeats. Each id is the identity of its row.
   duplicatePhase08Id,
+
+  /// Two mechanical assemblies in the backup share the same id.
+  duplicatePhase09Id,
 }
 
 /// A rejected file, with the enum for the UI to switch on and a developer-facing
@@ -1131,6 +1146,7 @@ class ParsedBackup {
     this.drawingAnnotations,
     this.nestingJobs,
     this.nestingPlans,
+    this.mechanicalAssemblies,
   });
 
   final DateTime createdAt;
@@ -1208,6 +1224,13 @@ class ParsedBackup {
   final List<BackupNestingJob>? nestingJobs;
   final List<BackupNestingPlan>? nestingPlans;
 
+  /// Phase 09 section — null when the file is a v1…v8 backup that
+  /// predates it (null leaves the user's current assemblies untouched;
+  /// an empty list genuinely recorded "none" and replaces with
+  /// nothing). Assembly documents travel whole: historical topology is
+  /// preserved exactly.
+  final List<BackupMechanicalAssembly>? mechanicalAssemblies;
+
   int get liveProjectCount =>
       projects.where((BackupProject p) => p.deletedAt == null).length;
 
@@ -1236,6 +1259,7 @@ class ParsedBackup {
   int get drawingAnnotationCount => drawingAnnotations?.length ?? 0;
   int get nestingJobCount => nestingJobs?.length ?? 0;
   int get nestingPlanCount => nestingPlans?.length ?? 0;
+  int get mechanicalAssemblyCount => mechanicalAssemblies?.length ?? 0;
 }
 
 /// One machine record — Phase 07. Specs are user-entered/confirmed values;
@@ -1785,6 +1809,39 @@ class BackupNestingPlan {
       };
 }
 
+/// One saved mechanical assembly (Phase 09): the full DTO document as
+/// a string so a restore writes the historical configuration byte for
+/// byte — geometry, topology, constraints and drive never regenerated.
+class BackupMechanicalAssembly {
+  const BackupMechanicalAssembly({
+    required this.id,
+    required this.projectId,
+    required this.name,
+    required this.revision,
+    required this.documentJson,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String? projectId;
+  final String name;
+  final int revision;
+  final String documentJson;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'projectId': projectId,
+        'name': name,
+        'revision': revision,
+        'documentJson': documentJson,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        'updatedAt': updatedAt.toUtc().toIso8601String(),
+      };
+}
+
 /// Canonical JSON, hashing and parsing for `.mwp` files.
 abstract final class BackupFormat {
   // ── writing ───────────────────────────────────────────────────────────────
@@ -1832,6 +1889,8 @@ abstract final class BackupFormat {
         const <BackupDrawingAnnotation>[],
     List<BackupNestingJob> nestingJobs = const <BackupNestingJob>[],
     List<BackupNestingPlan> nestingPlans = const <BackupNestingPlan>[],
+    List<BackupMechanicalAssembly> mechanicalAssemblies =
+        const <BackupMechanicalAssembly>[],
     String appVersion = kBackupAppId,
   }) {
     final Map<String, Object?> contents = <String, Object?>{
@@ -1990,6 +2049,14 @@ abstract final class BackupFormat {
                 a.id.compareTo(b.id)))
             .map((BackupNestingPlan pl) => pl.toJson())
             .toList(),
+      // Phase 09 user data. Sorted by id for the same determinism
+      // reason; documents ride as their exact stored JSON strings.
+      'mechanicalAssemblies': (mechanicalAssemblies.toList()
+            ..sort((BackupMechanicalAssembly a,
+                    BackupMechanicalAssembly b) =>
+                a.id.compareTo(b.id)))
+            .map((BackupMechanicalAssembly m) => m.toJson())
+            .toList(),
     };
 
     final Map<String, Object?> unsigned = <String, Object?>{
@@ -2032,6 +2099,7 @@ abstract final class BackupFormat {
         'drawingAnnotationCount': drawingAnnotations.length,
         'nestingJobCount': nestingJobs.length,
         'nestingPlanCount': nestingPlans.length,
+        'mechanicalAssemblyCount': mechanicalAssemblies.length,
       },
       'contents': contents,
     };
@@ -2169,7 +2237,8 @@ abstract final class BackupFormat {
         formatVersion != 4 &&
         formatVersion != 5 &&
         formatVersion != 6 &&
-        formatVersion != 7) {
+        formatVersion != 7 &&
+        formatVersion != 8) {
       throw BackupFormatException(
         BackupRejection.unsupportedFormatVersion,
         'formatVersion $formatVersion',
@@ -2197,7 +2266,9 @@ abstract final class BackupFormat {
                             ? kBackupLegacyV6SchemaVersion
                             : formatVersion == 7
                                 ? kBackupLegacyV7SchemaVersion
-                                : kBackupSchemaVersion;
+                                : formatVersion == 8
+                                    ? kBackupLegacyV8SchemaVersion
+                                    : kBackupSchemaVersion;
     if (schemaVersion != expectedSchema) {
       throw BackupFormatException(
         BackupRejection.unsupportedSchemaVersion,
@@ -2285,6 +2356,8 @@ abstract final class BackupFormat {
         _optionalInt(manifestRaw, 'drawingAnnotationCount');
     final int? nestingJobCount = _optionalInt(manifestRaw, 'nestingJobCount');
     final int? nestingPlanCount = _optionalInt(manifestRaw, 'nestingPlanCount');
+    final int? mechanicalAssemblyCount =
+        _optionalInt(manifestRaw, 'mechanicalAssemblyCount');
     // A count for sections this file version cannot carry is a lie about the
     // file's own shape: a v1 manifest may not claim Phase 02 sections, and a
     // v1/v2 manifest may not claim Phase 03 sections. Refused as a count
@@ -2435,6 +2508,13 @@ abstract final class BackupFormat {
       throw const BackupFormatException(
         BackupRejection.invalidStructure,
         'v1…v7 contents carry the Phase 08 sections',
+      );
+    }
+    if (formatVersion < 9 &&
+        contentsRaw.containsKey('mechanicalAssemblies')) {
+      throw const BackupFormatException(
+        BackupRejection.invalidStructure,
+        'v1…v8 contents carry the Phase 09 sections',
       );
     }
 
@@ -2890,6 +2970,7 @@ abstract final class BackupFormat {
     List<BackupDrawingAnnotation>? drawingAnnotations;
     List<BackupNestingJob>? nestingJobs;
     List<BackupNestingPlan>? nestingPlans;
+    List<BackupMechanicalAssembly>? mechanicalAssemblies;
     if (formatVersion >= 6) {
       final Object? customersRaw = contentsRaw['customers'];
       if (customersRaw is! List) {
@@ -3389,6 +3470,46 @@ abstract final class BackupFormat {
       }
     }
 
+    // Phase 09 section — v9 files only. Same null-vs-empty rule:
+    // absent = keep current, present = replace. The project link must
+    // resolve inside this file, and the stored document must be a
+    // structurally valid assembly — a backup never resurrects a
+    // dangling or malformed record.
+    if (formatVersion >= 9) {
+      final Object? assembliesRaw = contentsRaw['mechanicalAssemblies'];
+      if (assembliesRaw is! List) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'the Phase 09 mechanicalAssemblies section is required in v9',
+        );
+      }
+      mechanicalAssemblies = <BackupMechanicalAssembly>[];
+      final Set<String> assemblyIds = <String>{};
+      for (final Object? entry in assembliesRaw) {
+        if (entry is! Map<String, Object?>) {
+          throw const BackupFormatException(
+            BackupRejection.invalidStructure,
+            'a mechanical assembly entry is not an object',
+          );
+        }
+        final BackupMechanicalAssembly m =
+            _parseMechanicalAssembly(entry);
+        if (!assemblyIds.add(m.id)) {
+          throw BackupFormatException(
+              BackupRejection.duplicatePhase09Id,
+              'mechanical assembly ${m.id}');
+        }
+        if (m.projectId != null && !seenIds.contains(m.projectId)) {
+          throw BackupFormatException(
+            BackupRejection.invalidPhase09Record,
+            'mechanical assembly ${m.id} references unknown project '
+                '${m.projectId}',
+          );
+        }
+        mechanicalAssemblies.add(m);
+      }
+    }
+
     // ── the manifest must describe what is actually there ────────────────────
     if (projects.length != projectCount) {
       throw BackupFormatException(
@@ -3655,6 +3776,21 @@ abstract final class BackupFormat {
         );
       }
     }
+    if (formatVersion >= 9) {
+      if (mechanicalAssemblyCount == null) {
+        throw const BackupFormatException(
+          BackupRejection.invalidStructure,
+          'manifest Phase 09 count is required in v9',
+        );
+      }
+      if (mechanicalAssemblyCount != mechanicalAssemblies!.length) {
+        throw BackupFormatException(
+          BackupRejection.countMismatch,
+          'manifest says $mechanicalAssemblyCount mechanical assemblies, '
+              'found ${mechanicalAssemblies.length}',
+        );
+      }
+    }
 
     return ParsedBackup(
       createdAt: createdAt,
@@ -3686,6 +3822,7 @@ abstract final class BackupFormat {
       drawingAnnotations: drawingAnnotations,
       nestingJobs: nestingJobs,
       nestingPlans: nestingPlans,
+      mechanicalAssemblies: mechanicalAssemblies,
     );
   }
 
@@ -3713,6 +3850,48 @@ abstract final class BackupFormat {
       throw BackupFormatException(BackupRejection.invalidPhase08Record, field);
     }
     return v.toDouble();
+  }
+
+  static BackupMechanicalAssembly _parseMechanicalAssembly(
+      Map<String, Object?> entry) {
+    final String id = _p6Id(entry['id'], 'mechanical assembly');
+    final String name =
+        _p6Text(entry['name'], 'mechanical assembly name', maxLen: 120);
+    final int revision = _p6IntOr(entry['revision'], 1,
+        'mechanical assembly revision',
+        min: 0, max: 1000000);
+    final Object? docRaw = entry['documentJson'];
+    if (docRaw is! String || docRaw.isEmpty || docRaw.length > 4000000) {
+      throw const BackupFormatException(
+          BackupRejection.invalidPhase09Record,
+          'mechanical assembly documentJson');
+    }
+    final String? projectId = _p6IdOrNull(entry['projectId'],
+        'mechanical assembly projectId');
+    try {
+      final Object? decoded = jsonDecode(docRaw);
+      if (decoded is! Map<String, Object?>) throw const FormatException();
+      final MechanicalAssembly doc = MechanicalAssembly.fromJson(decoded);
+      if (doc.id != id || doc.name != name || doc.revision != revision ||
+          doc.projectId != projectId) {
+        throw const FormatException('assembly metadata mismatch');
+      }
+    } on Object {
+      throw const BackupFormatException(
+          BackupRejection.invalidPhase09Record,
+          'invalid mechanical assembly document or inconsistent metadata');
+    }
+    return BackupMechanicalAssembly(
+      id: id,
+      projectId: projectId,
+      name: name,
+      revision: revision,
+      documentJson: docRaw,
+      createdAt:
+          _requireTimestamp(entry['createdAt'], 'mechanicalAssemblies.createdAt'),
+      updatedAt:
+          _requireTimestamp(entry['updatedAt'], 'mechanicalAssemblies.updatedAt'),
+    );
   }
 
   static BackupModelDocument _parseModelDocument(Map<String, Object?> entry) {

@@ -159,6 +159,26 @@ String rejectionTitle(BackupRejection rejection) {
       return 'The backup lists the same project association twice';
     case BackupRejection.invalidSavedPart:
     case BackupRejection.invalidAssociation:
+    case BackupRejection.duplicateCalculationId:
+    case BackupRejection.invalidCalculation:
+    case BackupRejection.duplicatePresetId:
+    case BackupRejection.invalidPreset:
+    case BackupRejection.duplicateFormulaId:
+    case BackupRejection.invalidFormula:
+    case BackupRejection.duplicateMaterialLink:
+    case BackupRejection.invalidMaterialLink:
+    case BackupRejection.duplicateFabricationId:
+    case BackupRejection.invalidFabricationDesign:
+    case BackupRejection.invalidCutRecord:
+    case BackupRejection.duplicateCutId:
+    case BackupRejection.invalidQuoteRecord:
+    case BackupRejection.duplicateQuoteId:
+    case BackupRejection.invalidMachineRecord:
+    case BackupRejection.duplicateMachineId:
+    case BackupRejection.invalidPhase08Record:
+    case BackupRejection.duplicatePhase08Id:
+    case BackupRejection.invalidPhase09Record:
+    case BackupRejection.duplicatePhase09Id:
       return 'A record in the backup is not valid';
   }
 }
@@ -213,6 +233,30 @@ String rejectionBody(BackupRejection rejection) {
     case BackupRejection.invalidAssociation:
       return 'A project association in the backup is not valid. Your data has '
           'not been changed.';
+    case BackupRejection.duplicateCalculationId:
+    case BackupRejection.duplicatePresetId:
+    case BackupRejection.duplicateFormulaId:
+    case BackupRejection.duplicateMaterialLink:
+    case BackupRejection.duplicateFabricationId:
+    case BackupRejection.duplicateCutId:
+    case BackupRejection.duplicateQuoteId:
+    case BackupRejection.duplicateMachineId:
+    case BackupRejection.duplicatePhase08Id:
+    case BackupRejection.duplicatePhase09Id:
+      return 'The backup lists the same record twice, so it cannot be restored '
+          'reliably. Your data has not been changed.';
+    case BackupRejection.invalidCalculation:
+    case BackupRejection.invalidPreset:
+    case BackupRejection.invalidFormula:
+    case BackupRejection.invalidMaterialLink:
+    case BackupRejection.invalidFabricationDesign:
+    case BackupRejection.invalidCutRecord:
+    case BackupRejection.invalidQuoteRecord:
+    case BackupRejection.invalidMachineRecord:
+    case BackupRejection.invalidPhase08Record:
+    case BackupRejection.invalidPhase09Record:
+      return 'A record in the backup is not valid, so it cannot be restored. '
+          'Your data has not been changed.';
   }
 }
 

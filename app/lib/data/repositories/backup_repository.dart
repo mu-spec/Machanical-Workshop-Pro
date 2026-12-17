@@ -80,6 +80,8 @@ class BackupSummary {
     this.nestingJobCount = 0,
     this.nestingPlanCount = 0,
     this.phase08SectionPresent = true,
+    this.mechanicalAssemblyCount = 0,
+    this.phase09SectionPresent = true,
   });
 
   final DateTime createdAt;
@@ -158,6 +160,13 @@ class BackupSummary {
   /// False for a v1…v7 file — restoring it leaves the current imported
   /// models, drawings, annotations and nesting history untouched.
   final bool phase08SectionPresent;
+
+  /// Mechanical assemblies recorded in the file (0 for pre-v9 files).
+  final int mechanicalAssemblyCount;
+
+  /// False for a v1…v8 file — restoring it leaves current saved
+  /// assemblies untouched.
+  final bool phase09SectionPresent;
 }
 
 /// A rejected operation.
@@ -250,6 +259,8 @@ class RestoreOutcome {
     this.restoredNestingJobs = 0,
     this.restoredNestingPlans = 0,
     this.phase08SectionPresent = true,
+    this.restoredMechanicalAssemblies = 0,
+    this.phase09SectionPresent = true,
   });
 
   final int restoredProjects;
@@ -321,6 +332,13 @@ class RestoreOutcome {
   final int restoredNestingJobs;
   final int restoredNestingPlans;
   final bool phase08SectionPresent;
+
+  /// Phase 09 assembly section written from the file. 0 with
+  /// [phase09SectionPresent] false means a v1…v8 file: the user's
+  /// current saved assemblies were preserved untouched — historical
+  /// documents never discarded for an older backup.
+  final int restoredMechanicalAssemblies;
+  final bool phase09SectionPresent;
 }
 
 /// Whether a verified recovery snapshot exists, and what it holds.
@@ -403,6 +421,7 @@ class BackupRepository {
     final List<DrawingAnnotationRow> drawingAnnotations;
     final List<NestingJobRow> nestingJobs;
     final List<NestingPlanRow> nestingPlans;
+    final List<MechanicalAssemblyRow> mechanicalAssemblies;
     try {
       rows = await _db.readAllProjectsForBackup();
       settings = await _db.readSettingsRowForBackup();
@@ -434,6 +453,8 @@ class BackupRepository {
       drawingAnnotations = await _db.readAllDrawingAnnotationsForBackup();
       nestingJobs = await _db.readAllNestingJobsForBackup();
       nestingPlans = await _db.readAllNestingPlansForBackup();
+      mechanicalAssemblies =
+          await _db.readAllMechanicalAssembliesForBackup();
     } on Object catch (e) {
       throw BackupFailure(
         BackupFailureReason.backupReadFailed,
@@ -917,6 +938,18 @@ class BackupRepository {
             createdAt: pl.createdAt,
           ),
       ],
+      mechanicalAssemblies: <BackupMechanicalAssembly>[
+        for (final MechanicalAssemblyRow m in mechanicalAssemblies)
+          BackupMechanicalAssembly(
+            id: m.id,
+            projectId: m.projectId,
+            name: m.name,
+            revision: m.revision,
+            documentJson: m.documentJson,
+            createdAt: m.createdAt,
+            updatedAt: m.updatedAt,
+          ),
+      ],
       createdAt: now,
     );
 
@@ -966,6 +999,8 @@ class BackupRepository {
         nestingJobCount: nestingJobs.length,
         nestingPlanCount: nestingPlans.length,
         phase08SectionPresent: true,
+        mechanicalAssemblyCount: mechanicalAssemblies.length,
+        phase09SectionPresent: true,
       ),
     );
   }
@@ -1065,6 +1100,8 @@ class BackupRepository {
       nestingJobCount: parsed.nestingJobCount,
       nestingPlanCount: parsed.nestingPlanCount,
       phase08SectionPresent: parsed.modelDocuments != null,
+      mechanicalAssemblyCount: parsed.mechanicalAssemblyCount,
+      phase09SectionPresent: parsed.mechanicalAssemblies != null,
     );
   }
 
@@ -1863,6 +1900,23 @@ class BackupRepository {
                   ),
               ];
 
+    final List<MechanicalAssembliesCompanion>? mechanicalAssemblyRows =
+        backup.mechanicalAssemblies == null
+            ? null
+            : <MechanicalAssembliesCompanion>[
+                for (final BackupMechanicalAssembly m
+                    in backup.mechanicalAssemblies!)
+                  MechanicalAssembliesCompanion(
+                    id: Value<String>(m.id),
+                    projectId: Value<String?>(m.projectId),
+                    name: Value<String>(m.name),
+                    revision: Value<int>(m.revision),
+                    documentJson: Value<String>(m.documentJson),
+                    createdAt: Value<DateTime>(m.createdAt),
+                    updatedAt: Value<DateTime>(m.updatedAt),
+                  ),
+              ];
+
     try {
       await _db.replaceAllForRestore(
         projectRows: projectRows,
@@ -1895,6 +1949,7 @@ class BackupRepository {
         drawingAnnotationRows: drawingAnnotationRows,
         nestingJobRows: nestingJobRows,
         nestingPlanRows: nestingPlanRows,
+        mechanicalAssemblyRows: mechanicalAssemblyRows,
       );
     } on Object catch (e) {
       throw BackupFailure(
@@ -1947,6 +2002,9 @@ class BackupRepository {
       restoredNestingJobs: backup.nestingJobs?.length ?? 0,
       restoredNestingPlans: backup.nestingPlans?.length ?? 0,
       phase08SectionPresent: backup.modelDocuments != null,
+      restoredMechanicalAssemblies:
+          backup.mechanicalAssemblies?.length ?? 0,
+      phase09SectionPresent: backup.mechanicalAssemblies != null,
     );
   }
 }

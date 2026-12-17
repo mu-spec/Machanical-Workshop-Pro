@@ -210,6 +210,37 @@ const List<SearchEntry> kStaticSearchEntries = <SearchEntry>[
   ),
   SearchEntry(
     category: SearchCategory.destinations,
+    title: 'Design Studio',
+    subtitle: 'Assemblies, motion simulation and BOM',
+    keywords: <String>[
+      'studio', 'assembly', 'assemblies', 'gear', 'belt', 'linkage',
+      'simulation', 'kinematics', 'bom'
+    ],
+    route: '/library/studio',
+    routeName: 'designStudio',
+  ),
+  SearchEntry(
+    category: SearchCategory.destinations,
+    title: 'Motion readout',
+    subtitle: 'Speeds, ratios and displacement from the engine',
+    keywords: <String>[
+      'motion', 'rpm', 'ratio', 'speed', 'displacement', 'graph'
+    ],
+    route: '/library/studio/motion',
+    routeName: 'motionReadout',
+  ),
+  SearchEntry(
+    category: SearchCategory.destinations,
+    title: 'Assembly export',
+    subtitle: 'Project file, diagram, BOM and motion CSV',
+    keywords: <String>[
+      'export', 'bom', 'diagram', 'csv', 'project file', 'pdf'
+    ],
+    route: '/library/studio/export',
+    routeName: 'assemblyExport',
+  ),
+  SearchEntry(
+    category: SearchCategory.destinations,
     title: 'Settings',
     subtitle: 'Units, data and storage, about',
     keywords: <String>['settings', 'preferences', 'options'],

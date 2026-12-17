@@ -106,6 +106,10 @@ import '../../features/fabrication/presentation/pattern_preview_screen.dart';
 import '../../features/fabrication/presentation/preview3d_screen.dart';
 import '../providers/app_providers.dart';
 import '../../features/settings/domain/unit_system.dart';
+import '../../features/studio/presentation/assembly_export_screen.dart';
+import '../../features/studio/presentation/motion_readout_screen.dart';
+import '../../features/studio/presentation/studio_hub_screen.dart';
+import '../../features/studio/presentation/studio_screen.dart';
 import 'app_routes.dart';
 
 /// Builds a router with its own state.
@@ -614,6 +618,38 @@ GoRouter _buildRouter({
           builder: (BuildContext context, GoRouterState state) =>
               const LibraryScreen(),
           routes: <RouteBase>[
+            // Phase 09 — Design Studio: the advanced workspace sits as a
+            // Library category (Navigation_Flows) with its own routes
+            // declared BEFORE the generic ':id' matcher.
+            GoRoute(
+              path: 'studio',
+              name: 'designStudio',
+              builder: (BuildContext context, GoRouterState state) =>
+                  const DesignStudioHubScreen(),
+              routes: <RouteBase>[
+                GoRoute(
+                  path: 'edit',
+                  name: 'designStudioEdit',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      StudioScreen(
+                    assemblyId:
+                        state.uri.queryParameters['assembly'],
+                  ),
+                ),
+                GoRoute(
+                  path: 'motion',
+                  name: 'motionReadout',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const MotionReadoutScreen(),
+                ),
+                GoRoute(
+                  path: 'export',
+                  name: 'assemblyExport',
+                  builder: (BuildContext context, GoRouterState state) =>
+                      const AssemblyExportScreen(),
+                ),
+              ],
+            ),
             GoRoute(
               path: ':id',
               name: 'libraryCategory',

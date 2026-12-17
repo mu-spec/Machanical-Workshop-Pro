@@ -29,6 +29,13 @@ abstract final class AppRoutes {
   static const String projects = '/projects';
   static const String tools = '/tools';
   static const String library = '/library';
+
+  /// Design Studio (Phase 09): the Library category plus its three
+  /// advanced-workspace routes (editor, motion readout, export).
+  static const String designStudio = '/library/studio';
+  static const String designStudioEdit = '/library/studio/edit';
+  static const String designStudioMotion = '/library/studio/motion';
+  static const String designStudioExport = '/library/studio/export';
   static const String settings = '/settings';
 
   /// Settings destinations. Each is a pushed route on top of the shell, so the
