@@ -41,7 +41,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
         elevation: 0.5,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -158,8 +158,8 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                     if (state.mode == CutMode.cut2d) ...<Widget>[
                       SizedBox(height: AppSpacing.smm),
                       Wrap(
-                        spacing: AppSpacing.lg16,
-                        runSpacing: AppSpacing.xs4,
+                        spacing: AppSpacing.lg,
+                        runSpacing: AppSpacing.xs,
                         children: <Widget>[
                           _toggle(
                             'Rotation allowed',
@@ -216,7 +216,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                     validation.errors.values.any((String e) =>
                         e.contains('required') || e.contains('positive')))
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm6),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: Text(
                       'Fix the highlighted fields to run the optimizer.',
                       style: AppTypography.fieldError,
@@ -226,7 +226,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                   onPressed: validation.ok ? () => _optimize(state, ctl) : null,
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.blue600,
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md12),
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   ),
                   child: const Text('Optimize'),
                 ),
@@ -270,7 +270,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
         side: const BorderSide(color: AppColors.border),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -319,7 +319,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
     final StockRow r = state.stocks[i];
     final bool is1d = state.mode == CutMode.cut1d;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm6),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -406,7 +406,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
     final PieceRow r = state.pieces[i];
     final bool is1d = state.mode == CutMode.cut1d;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm6),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Row(
         children: <Widget>[
           // Stable-id chip: the row identity never changes.
@@ -544,8 +544,8 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
   Widget _csvPanel(CutSetupState state, CutSetupController ctl) {
     final String template = piecesCsvTemplate(state.mode);
     return Container(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md12),
-      padding: const EdgeInsets.all(AppSpacing.md12),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.surface100,
         borderRadius: BorderRadius.circular(8),

@@ -321,14 +321,14 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
 
   Widget _label(String t) => Text(t, style: AppTypography.fieldLabel);
 
-  Widget _decoration(String hint) => InputDecoration(
+  InputDecoration _decoration(String hint) => InputDecoration(
         hintText: hint,
         hintStyle: AppTypography.searchHint,
         filled: true,
         fillColor: AppColors.white,
         isDense: true,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.search),
+          borderRadius: BorderRadius.circular(AppRadius.search),
           borderSide: const BorderSide(color: AppColors.border),
         ),
       );
@@ -337,14 +337,14 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.search),
+        borderRadius: BorderRadius.circular(AppRadius.search),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md, vertical: AppSpacing.smm),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(AppSpacing.search),
+            borderRadius: BorderRadius.circular(AppRadius.search),
           ),
           child: Row(
             children: <Widget>[

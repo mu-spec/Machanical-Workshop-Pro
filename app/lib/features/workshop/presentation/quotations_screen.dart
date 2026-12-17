@@ -176,7 +176,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                     : rows.isEmpty
                         ? Center(
                             child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.emptyState),
+                              padding: const EdgeInsets.all(AppRadius.emptyState),
                               child: Text(
                                 all.isEmpty
                                     ? 'No quotations yet. Start one from an '
@@ -197,10 +197,10 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                               return Material(
                                 color: AppColors.white,
                                 borderRadius:
-                                    BorderRadius.circular(AppSpacing.card),
+                                    BorderRadius.circular(AppRadius.card),
                                 child: InkWell(
                                   borderRadius:
-                                      BorderRadius.circular(AppSpacing.card),
+                                      BorderRadius.circular(AppRadius.card),
                                   onTap: () => context.pushNamed(
                                     'quotePreview',
                                     pathParameters: <String, String>{

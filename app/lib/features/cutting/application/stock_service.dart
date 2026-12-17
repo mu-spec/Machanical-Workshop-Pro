@@ -131,14 +131,14 @@ class StockService {
                   id: id,
                   name: name,
                   kind: kind,
-                  materialId: materialId,
-                  widthM: widthM,
-                  heightM: heightM,
-                  lengthM: lengthM,
-                  quantity: quantity,
+                  materialId: Value(materialId),
+                  widthM: Value(widthM),
+                  heightM: Value(heightM),
+                  lengthM: Value(lengthM),
+                  quantity: Value(quantity),
                   unitCost: Value<double?>(unitCost),
-                  currency: currency ?? '',
-                  isOffcut: isOffcut,
+                  currency: Value(currency ?? ''),
+                  isOffcut: Value(isOffcut),
                   sourceStockItemId: Value<String?>(sourceStockItemId),
                   sourceCutJobId: Value<String?>(sourceCutJobId),
                   projectId: Value<String?>(projectId),
@@ -351,7 +351,7 @@ class StockService {
                   kind: 'reverse',
                   deltaQty: -delta,
                   cutJobId: Value<String?>(original.cutJobId),
-                  note: note.isEmpty ? 'reverse:$opId' : 'reverse:$opId $note',
+                  note: Value(note.isEmpty ? 'reverse:$opId' : 'reverse:$opId $note'),
                   createdAt: DateTime.now()));
         });
 
@@ -381,12 +381,12 @@ class StockService {
                 ? 'Offcut ${o.wM.toStringAsFixed(3)} m'
                 : 'Offcut ${o.wM.toStringAsFixed(3)}×${o.hM.toStringAsFixed(3)} m',
             kind: plan.mode == CutMode.cut1d ? 'bar' : 'sheet',
-            materialId: spec.materialId,
-            widthM: plan.mode == CutMode.cut2d ? o.wM : 0,
-            heightM: plan.mode == CutMode.cut2d ? o.hM : 0,
-            lengthM: plan.mode == CutMode.cut1d ? o.wM : 0,
-            quantity: 1,
-            isOffcut: true,
+            materialId: Value(spec.materialId),
+            widthM: Value(plan.mode == CutMode.cut2d ? o.wM : 0.0),
+            heightM: Value(plan.mode == CutMode.cut2d ? o.hM : 0.0),
+            lengthM: Value(plan.mode == CutMode.cut1d ? o.wM : 0.0),
+            quantity: const Value(1),
+            isOffcut: const Value(true),
             sourceStockItemId: Value<String?>(spec.id),
             sourceCutJobId: Value<String?>(cutJobId),
             projectId: Value<String?>(projectId),
@@ -433,7 +433,7 @@ class StockService {
                 kind: 'receive',
                 deltaQty: qty,
                 cutJobId: Value<String?>(cutJobId),
-                note: note,
+                note: Value(note),
                 createdAt: DateTime.now()));
       });
 
@@ -515,7 +515,7 @@ class StockService {
                 kind: 'adjust',
                 deltaQty: delta,
                 cutJobId: Value<String?>(cutJobId),
-                note: reason.trim(),
+                note: Value(reason.trim()),
                 createdAt: DateTime.now()));
       });
 

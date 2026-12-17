@@ -339,7 +339,7 @@ class _QuoteLineEditorScreenState extends ConsumerState<QuoteLineEditorScreen> {
             fillColor: AppColors.white,
             isDense: true,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.search),
+              borderRadius: BorderRadius.circular(AppRadius.search),
               borderSide: const BorderSide(color: AppColors.border),
             ),
           ),

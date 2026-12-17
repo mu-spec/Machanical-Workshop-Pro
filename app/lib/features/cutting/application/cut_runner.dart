@@ -34,7 +34,7 @@ class CutRunProgress {
 }
 
 class CutRunOutcome {
-  const CutRunOutcome._({this.plan, this.report, this.refusal, this.cancelled});
+  const CutRunOutcome._({this.plan, this.report, this.refusal, this.cancelled = false});
 
   /// Reopen path: re-validate a stored plan against its original input
   /// on the spot — a plan that no longer passes is refused, never shown.

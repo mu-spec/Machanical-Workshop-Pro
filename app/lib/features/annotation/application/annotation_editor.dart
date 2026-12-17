@@ -420,8 +420,8 @@ class AnnotationEditor extends ChangeNotifier {
     }
   }
 
-  static String _clamp01(double v) =>
-      v < 0 ? 0 : (v > 1 ? 1 : v);
+  static double _clamp01(double v) =>
+      v < 0 ? 0.0 : (v > 1 ? 1.0 : v);
 
   static int _idCounter = 0;
   static String _newId() => 'a${DateTime.now().microsecondsSinceEpoch}'

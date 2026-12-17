@@ -75,7 +75,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
         supports: <String>['louder-as-flow-drops', 'fluctuating-or-low',
             'yes'],
         contradicts: <String>['unchanged', 'quieter-as-flow-drops', 'no'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>[
           'Restore suction conditions: open valves fully, clear the '
               'strainer, and check the supply level — from outside the '
@@ -93,7 +93,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'not follow flow changes; continuing to run risks seizing.',
         supports: <String>['unchanged'],
         contradicts: <String>['louder-as-flow-drops'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Note whether the sound is steady and '
             'unrelated to valves; plan a shutdown for qualified bearing '
             'inspection — never probe a running machine.'],
@@ -107,7 +107,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'vane gives a cyclic noise, often with matching vibration.',
         supports: <String>['unchanged'],
         contradicts: <String>['quieter-as-flow-drops'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Plan an isolated inspection of coupling '
             'alignment and impeller condition per the manufacturer\'s '
             'procedure — authorized personnel only.'],
@@ -188,7 +188,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'shaft gland that grows is the classic sign.',
         supports: <String>['shaft-seal-weep', 'increasing', 'yes'],
         contradicts: <String>['housing-gasket-seep', 'crack-or-fitting'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>[
           'Plan a shutdown for seal inspection/replacement; do not run a '
               'weeping seal dry — it fails faster.',
@@ -204,7 +204,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'following the shaft.',
         supports: <String>['housing-gasket-seep', 'steady'],
         contradicts: <String>['shaft-seal-weep'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['Isolate and depressurize, then a qualified '
             'person replaces the gasket to the manufacturer torque — never '
             'tighten a pressurized joint.'],
@@ -218,7 +218,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'irregular, often increasing leak away from the seal.',
         supports: <String>['crack-or-fitting', 'increasing'],
         contradicts: <String>['steady'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['Stop and isolate; have the casing inspected '
             'before any restart — a cracked pressure boundary is not a '
             'field-repair item.'],
@@ -299,7 +299,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'longer run time, often a hotter head.',
         supports: <String>['dirty-or-blocked'],
         contradicts: <String>['clean'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['With the unit stopped, isolated and '
             'depressurized, replace or clean the intake filter per the '
             'manual — no hot work, no opening of pressurized parts.'],
@@ -313,7 +313,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'cut efficiency; safety valves and dryers work harder.',
         supports: <String>['cooling-restricted-or-fouled'],
         contradicts: <String>['clear-and-cool'],
-        hazards: <Hazard>{Hazard.hotSurfaces},
+        hazards: <Hazard>[Hazard.hotSurfaces],
         safeSteps: <String>['Schedule cleaning of cooler fins/cores after '
             'isolation and cool-down; check that guards stay fitted.'],
         stopConditions: <String>['Surface hot enough to burn — let cool '
@@ -326,7 +326,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'output and higher discharge temperature.',
         supports: <String>['yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.storedPressure, Hazard.hotSurfaces},
+        hazards: <Hazard>[Hazard.storedPressure, Hazard.hotSurfaces],
         safeSteps: <String>['Plan a qualified valve-service overhaul; do '
             'not open a pressurized or hot compressor in the field.'],
         stopConditions: <String>['Rising discharge temperature with '
@@ -403,7 +403,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'common reason a healthy unit runs hot.',
         supports: <String>['fouled-or-blocked'],
         contradicts: <String>['clear-and-cool'],
-        hazards: <Hazard>{Hazard.hotSurfaces, Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.hotSurfaces, Hazard.rotatingComponents],
         safeSteps: <String>['After stop and cool-down, clear fins and '
             'intake screens with the guards fitted; keep hands clear of '
             'fan openings.'],
@@ -417,7 +417,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'foamy oil loses that capacity and raises temperature.',
         supports: <String>['level-low', 'dark-or-foamy', 'yes'],
         contradicts: <String>['level-correct-and-clean'],
-        hazards: <Hazard>{Hazard.hotSurfaces},
+        hazards: <Hazard>[Hazard.hotSurfaces],
         safeSteps: <String>['Check level through the sight glass on a '
             'cooled, stopped unit; schedule an oil change per the '
             'manufacturer\'s interval.'],
@@ -431,7 +431,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'temperature up even with clean coolers and fresh oil.',
         supports: <String>['yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.electrical},
+        hazards: <Hazard>[Hazard.electrical],
         safeSteps: <String>['Record demand vs. capacity; the fix is '
             'system-side (storage, leak reduction, scheduling) — reviewed '
             'by qualified personnel, not by overriding the temperature '
@@ -510,7 +510,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
         supports: <String>['worse-at-specific-speed',
             'deposits-or-damage-visible'],
         contradicts: <String>['blades-clean'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Plan an isolated cleaning/balance check per '
             'the manufacturer\'s procedure — never chip deposits off a '
             'blade while it can turn.'],
@@ -524,7 +524,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'with heat or growl before failure.',
         supports: <String>['steady-all-speeds'],
         contradicts: <String>['worse-at-specific-speed'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Plan shutdown for bearing inspection; record '
             'any housing heat — measurement only with the machine '
             'stopped unless a qualified person takes readings per your '
@@ -539,7 +539,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'vibration and often shift when bolts are checked.',
         supports: <String>['yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.suspendedLoad},
+        hazards: <Hazard>[Hazard.suspendedLoad],
         safeSteps: <String>['With the fan isolated, torque-check mounting '
             'bolts to the manufacturer\'s values and inspect the '
             'support — lifting or re-bedding is a job for authorized '
@@ -618,7 +618,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'no mechanical fault present.',
         supports: <String>['inlet-or-damper-restricted'],
         contradicts: <String>['inlet-and-dampers-clear'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Clear the inlet and exercise dampers with the '
             'fan stopped or from outside the guard; keep guards fitted.'],
         stopConditions: <String>['Clearance work near blades requires '
@@ -631,7 +631,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'squeal at start — tension and belt condition both matter.',
         supports: <String>['belt-slip-or-squeal'],
         contradicts: <String>['drive-grips'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['After isolation, check tension and belt '
             'condition to the manufacturer\'s method; replace as a matched '
             'set — never adjust tension while running.'],
@@ -646,7 +646,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'path.',
         supports: <String>['drive-grips', 'yes'],
         contradicts: <String>['belt-slip-or-squeal'],
-        hazards: <Hazard>{Hazard.electrical, Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.electrical, Hazard.rotatingComponents],
         safeSteps: <String>['Verify rotation only as instructed in the '
             'manual and only by qualified electrical personnel — never '
             'by hand near the impeller.'],
@@ -723,7 +723,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'or contamination removes the cooling and film the teeth need.',
         supports: <String>['level-low', 'dark-or-contaminated', 'yes'],
         contradicts: <String>['level-correct-and-clean'],
-        hazards: <Hazard>{Hazard.hotSurfaces},
+        hazards: <Hazard>[Hazard.hotSurfaces],
         safeSteps: <String>['On a cooled, isolated unit, check level at '
             'the sight glass; schedule an oil change to the manufacturer '
             'specification — never top up a hot unit or mix oils.'],
@@ -737,7 +737,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'itself or an alignment problem rather than the gear mesh.',
         supports: <String>['hot-at-bearing-area'],
         contradicts: <String>['uniformly-warm-housing'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Plan an isolated alignment/bearing inspection '
             'per the manufacturer\'s procedure — authorized personnel '
             'only.'],
@@ -752,7 +752,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'adjustment.',
         supports: <String>['uniformly-warm-housing', 'yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.suspendedLoad},
+        hazards: <Hazard>[Hazard.suspendedLoad],
         safeSteps: <String>['Record load vs. nameplate; review duty with '
             'qualified personnel. Never raise a thermal protection setting '
             'to keep an overloaded drive running.'],
@@ -836,7 +836,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
         supports: <String>['shaft-seal-weep', 'seals-old-or-hardened'],
         contradicts: <String>['seals-recently-replaced',
             'housing-gasket-seep'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Plan a shutdown for seal replacement; keep '
             'the floor dry meanwhile — slips are the immediate hazard.'],
         stopConditions: <String>['Heavy spray at the shaft — stop before '
@@ -849,7 +849,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'failure or uneven bolt load, not a shaft seal.',
         supports: <String>['housing-gasket-seep'],
         contradicts: <String>['shaft-seal-weep'],
-        hazards: <Hazard>{Hazard.hotSurfaces},
+        hazards: <Hazard>[Hazard.hotSurfaces],
         safeSteps: <String>['Isolate and cool, then a qualified person '
             're-torques or replaces the gasket — never crack a warm, '
             'oil-filled housing joint on the floor.'],
@@ -863,7 +863,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'the case and pushes oil out of any weak seal.',
         supports: <String>['yes', 'fill-or-drain-plug'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['On a stopped, cooled unit, check level at '
             'the mark and clear the breather per the manual — relief of '
             'case pressure is for authorized personnel.'],
@@ -941,7 +941,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'persistently — usually at the same spot on every pass.',
         supports: <String>['yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['With the belt isolated and locked out, '
             'clean and align the idlers per the conveyor manual; never '
             'straighten a running idler by hand.'],
@@ -955,7 +955,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'side; the belt follows the load.',
         supports: <String>['off-centre-loading'],
         contradicts: <String>['centred-loading'],
-        hazards: <Hazard>{Hazard.suspendedLoad},
+        hazards: <Hazard>[Hazard.suspendedLoad],
         safeSteps: <String>['Correct the loading point from outside the '
             'guarded area; chutes and hoppers may hold material — clear '
             'them per the plant procedure, not by hand under a load.'],
@@ -970,7 +970,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'sequence only.',
         supports: <String>['wanders-randomly'],
         contradicts: <String>['tracks-to-one-side'],
-        hazards: <Hazard>{Hazard.storedPressure, Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.storedPressure, Hazard.rotatingComponents],
         safeSteps: <String>['Adjust take-up only as the manual directs, '
             'on an isolated belt, in small equal steps; spring-loaded or '
             'weighted take-ups store energy — authorized personnel.'],
@@ -1043,7 +1043,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'under load — belt speed drops while the pulley turns.',
         supports: <String>['slip-at-drive', 'yes'],
         contradicts: <String>['belt-runs-fine'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Isolate, then inspect lagging and tension '
             'to the manual; lagging replacement is for authorized '
             'personnel with guards off.'],
@@ -1057,7 +1057,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'arrives with belt slip and tracking trouble together.',
         supports: <String>['material-buildup'],
         contradicts: <String>['belt-runs-fine'],
-        hazards: <Hazard>{Hazard.rotatingComponents},
+        hazards: <Hazard>[Hazard.rotatingComponents],
         safeSteps: <String>['Clean build-up only with the drive isolated '
             'and locked out; never clear a rotating pulley by hand.'],
         stopConditions: <String>['Build-up causing belt lift or jam — '
@@ -1070,7 +1070,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'drive until it slips — the slip is a symptom, not the fault.',
         supports: <String>['yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.suspendedLoad, Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.suspendedLoad, Hazard.storedPressure],
         safeSteps: <String>['Stop the conveyor, isolate, and clear the '
             'jam per the plant procedure — material in chutes can release '
             'suddenly; treat hoppers as loaded.'],
@@ -1148,7 +1148,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'drawing air: sluggish actuators and erratic behaviour follow.',
         supports: <String>['yes'],
         contradicts: <String>['no'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['On a stopped, relieved system, check the '
             'reservoir level at the sight glass and top up with the '
             'specified fluid only — never open a reservoir on a live '
@@ -1164,7 +1164,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'confirms it.',
         supports: <String>['restriction-indicated', 'pressure-low'],
         contradicts: <String>['filter-clean'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['Replace the element only after isolation and '
             'pressure relief per the manual — filter housings are '
             'pressure vessels until proven empty.'],
@@ -1179,7 +1179,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'need instrumented testing.',
         supports: <String>['pressure-low', 'filter-clean'],
         contradicts: <String>['pressure-normal'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['Record gauge readings at load; diagnosis of '
             'pump/relief condition requires qualified technicians with '
             'proper instruments — do not open the pump or adjust the '
@@ -1265,8 +1265,8 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'under load.',
         supports: <String>['weeping-fitting', 'hose-damage', 'yes'],
         contradicts: <String>['rod-seal-weep', 'valve-body-seep'],
-        hazards: <Hazard>{Hazard.hydraulicInjection,
-            Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.hydraulicInjection,
+            Hazard.storedPressure],
         safeSteps: <String> [
           'Stop and relieve pressure before any touch; replace hoses to '
               'the manufacturer\'s spec — never splice or repair a '
@@ -1282,7 +1282,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'a worn rod seal — fluid follows the rod into the environment.',
         supports: <String>['rod-seal-weep'],
         contradicts: <String>['hose-damage'],
-        hazards: <Hazard>{Hazard.storedPressure, Hazard.suspendedLoad},
+        hazards: <Hazard>[Hazard.storedPressure, Hazard.suspendedLoad],
         safeSteps: <String>['Plan a shutdown for seal replacement; support '
             'the load before disturbing any cylinder — suspended loads '
             'must be blocked, not held by hydraulics.'],
@@ -1296,7 +1296,7 @@ const List<KnowledgeRecord> kKnowledgeRecords = <KnowledgeRecord>[
             'or loose cavity plug — a circuit-level repair.',
         supports: <String>['valve-body-seep'],
         contradicts: <String>['hose-damage', 'rod-seal-weep'],
-        hazards: <Hazard>{Hazard.storedPressure},
+        hazards: <Hazard>[Hazard.storedPressure],
         safeSteps: <String>['Isolate and relieve the entire circuit, then '
             'a qualified technician re-seals the valve — no field '
             'tightening under pressure.'],

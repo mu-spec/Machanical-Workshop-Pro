@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../../core/providers/app_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -187,7 +188,7 @@ class _StockMoveScreenState extends ConsumerState<StockMoveScreen> {
                   fillColor: AppColors.white,
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.search),
+                    borderRadius: BorderRadius.circular(AppRadius.search),
                     borderSide: const BorderSide(color: AppColors.border),
                   ),
                 ),
@@ -209,7 +210,7 @@ class _StockMoveScreenState extends ConsumerState<StockMoveScreen> {
                   fillColor: AppColors.white,
                   isDense: true,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.search),
+                    borderRadius: BorderRadius.circular(AppRadius.search),
                     borderSide: const BorderSide(color: AppColors.border),
                   ),
                 ),

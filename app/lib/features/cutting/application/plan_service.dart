@@ -93,12 +93,12 @@ class PlanService {
         id: resolvedJobId,
         name: input.name.trim().isEmpty ? 'Untitled cut job' : input.name.trim(),
         mode: input.mode.name,
-        units: input.units,
-        constraintsJson: jsonEncode(input.constraints.toJson()),
-        piecesJson: jsonEncode(
-            <Object?>[for (final PieceSpec p in input.pieces) p.toJson()]),
-        stockSpecsJson: jsonEncode(
-            <Object?>[for (final StockSpec s in input.stocks) s.toJson()]),
+        units: Value(input.units),
+        constraintsJson: Value(jsonEncode(input.constraints.toJson())),
+        piecesJson: Value(jsonEncode(
+            <Object?>[for (final PieceSpec p in input.pieces) p.toJson()])),
+        stockSpecsJson: Value(jsonEncode(
+            <Object?>[for (final StockSpec s in input.stocks) s.toJson()])),
         projectId: Value<String?>(projectId),
         createdAt: now,
         updatedAt: now,
@@ -127,12 +127,12 @@ class PlanService {
     await _db.insertCutPlan(CutPlansCompanion.insert(
       id: planId,
       cutJobId: resolvedJobId,
-      revision: revision,
-      name: planName ?? 'Revision $revision',
+      revision: Value(revision),
+      name: Value(planName ?? 'Revision $revision'),
       strategy: strategy,
-      payloadJson: payload,
-      status: 'validated',
-      stockTouched: false,
+      payloadJson: Value(payload),
+      status: const Value('validated'),
+      stockTouched: const Value(false),
       createdAt: now,
       updatedAt: now,
     ));
@@ -202,7 +202,7 @@ class PlanService {
           ..where((CutPlans p) =>
               p.cutJobId.equals(row.cutJobId) &
               p.status.equals('accepted') &
-              p.id.equalsNot(planId))
+              p.id.equals(planId).not())
           ..limit(1))
         .getSingleOrNull();
     if (other != null) {

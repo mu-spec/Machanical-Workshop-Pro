@@ -265,7 +265,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                 const SizedBox(height: AppSpacing.md),
                 _label('Customer'),
                 InkWell(
-                  borderRadius: BorderRadius.circular(AppSpacing.search),
+                  borderRadius: BorderRadius.circular(AppRadius.search),
                   onTap: () async {
                     final List<CustomerRow> rows = customers.valueOrNull ?? <CustomerRow>[];
                     final CustomerRow? pick =
@@ -299,7 +299,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.border),
                       borderRadius:
-                          BorderRadius.circular(AppSpacing.search),
+                          BorderRadius.circular(AppRadius.search),
                     ),
                     child: Row(
                       children: <Widget>[
@@ -330,7 +330,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                 const SizedBox(height: AppSpacing.md),
                 _label('Due date'),
                 InkWell(
-                  borderRadius: BorderRadius.circular(AppSpacing.search),
+                  borderRadius: BorderRadius.circular(AppRadius.search),
                   onTap: () async {
                     final DateTime? picked = await showDatePicker(
                       context: context,
@@ -351,7 +351,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                     decoration: BoxDecoration(
                       border: Border.all(color: AppColors.border),
                       borderRadius:
-                          BorderRadius.circular(AppSpacing.search),
+                          BorderRadius.circular(AppRadius.search),
                     ),
                     child: Row(
                       children: <Widget>[
@@ -447,14 +447,14 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
         decoration: _decoration(hint),
       );
 
-  Widget _decoration(String hint) => InputDecoration(
+  InputDecoration _decoration(String hint) => InputDecoration(
         hintText: hint,
         hintStyle: AppTypography.searchHint,
         filled: true,
         fillColor: AppColors.white,
         isDense: true,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.search),
+          borderRadius: BorderRadius.circular(AppRadius.search),
           borderSide: const BorderSide(color: AppColors.border),
         ),
       );

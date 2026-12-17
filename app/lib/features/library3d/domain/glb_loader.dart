@@ -218,38 +218,38 @@ class GlbLoader {
       throw const GlbLoadException('budget-file');
     }
     if (bytes.length < 12) {
-      throw const GlbLoadException('not-glb', 'shorter than header');
+      throw const GlbLoadException('not-glb', detail: 'shorter than header');
     }
     final ByteData view =
         ByteData.sublistView(bytes, 0, bytes.length);
     final int magic = view.getUint32(0, Endian.little);
     if (magic != 0x46546C67) {
       // 'glTF'
-      throw const GlbLoadException('not-glb', 'bad magic');
+      throw const GlbLoadException('not-glb', detail: 'bad magic');
     }
     final int version = view.getUint32(4, Endian.little);
     if (version != 2) {
-      throw GlbLoadException('unsupported', 'glTF version $version');
+      throw GlbLoadException('unsupported', detail: 'glTF version $version');
     }
     final int declaredLength = view.getUint32(8, Endian.little);
     if (declaredLength > bytes.length) {
-      throw const GlbLoadException('not-glb', 'truncated container');
+      throw const GlbLoadException('not-glb', detail: 'truncated container');
     }
 
     // Chunk 0 must be JSON.
     int offset = 12;
     if (offset + 8 > bytes.length) {
-      throw const GlbLoadException('not-glb', 'missing json chunk');
+      throw const GlbLoadException('not-glb', detail: 'missing json chunk');
     }
     final int jsonLength = view.getUint32(offset, Endian.little);
     final int jsonType = view.getUint32(offset + 4, Endian.little);
     if (jsonType != 0x4E4F534A) {
       // 'JSON'
-      throw const GlbLoadException('bad-json', 'first chunk is not JSON');
+      throw const GlbLoadException('bad-json', detail: 'first chunk is not JSON');
     }
     offset += 8;
     if (offset + jsonLength > bytes.length) {
-      throw const GlbLoadException('bad-json', 'truncated json chunk');
+      throw const GlbLoadException('bad-json', detail: 'truncated json chunk');
     }
     final String jsonText = utf8.decode(
       bytes.sublist(offset, offset + jsonLength),
@@ -265,11 +265,11 @@ class GlbLoader {
       }
       json = parsed;
     } on FormatException catch (e) {
-      throw GlbLoadException('bad-json', e.message);
+      throw GlbLoadException('bad-json', detail: e.message);
     }
 
     // Chunk 1: BIN (optional but required when accessors reference it).
-    Uint8List bin = const <int>[];
+    Uint8List bin = Uint8List(0);
     if (offset + 8 <= bytes.length) {
       final int binLength = view.getUint32(offset, Endian.little);
       final int binType = view.getUint32(offset + 4, Endian.little);
@@ -304,19 +304,19 @@ class GlbLoader {
         (json['nodes'] as List<Object?>?) ?? const <Object?>[];
 
     if (nodesJson.length > budgets.maxNodes) {
-      throw GlbLoadException('budget-nodes', '${nodesJson.length}');
+      throw GlbLoadException('budget-nodes', detail: '${nodesJson.length}');
     }
 
     ByteData bufferView(int index) {
       if (index < 0 || index >= bufferViews.length) {
-        throw GlbLoadException('bad-accessor', 'bufferView $index');
+        throw GlbLoadException('bad-accessor', detail: 'bufferView $index');
       }
       final Map<String, Object?> bv =
           bufferViews[index]! as Map<String, Object?>;
       final int start = (bv['byteOffset'] as int?) ?? 0;
       final int len = bv['byteLength'] as int;
       if (start < 0 || len < 0 || start + len > bin.length) {
-        throw const GlbLoadException('bad-accessor', 'bufferView out of range');
+        throw const GlbLoadException('bad-accessor', detail: 'bufferView out of range');
       }
       return ByteData.sublistView(bin, start, start + len);
     }
@@ -332,7 +332,7 @@ class GlbLoader {
 
     Float32List readFloats(int accessorIndex, int expectedComponents) {
       if (accessorIndex < 0 || accessorIndex >= accessors.length) {
-        throw GlbLoadException('bad-accessor', 'index $accessorIndex');
+        throw GlbLoadException('bad-accessor', detail: 'index $accessorIndex');
       }
       final Map<String, Object?> acc =
           accessors[accessorIndex]! as Map<String, Object?>;
@@ -340,7 +340,7 @@ class GlbLoader {
       final String typeName = acc['type'] as String;
       final int count = acc['count'] as int;
       if (type != 5126) {
-        throw GlbLoadException('bad-accessor', 'expected FLOAT, got $type');
+        throw GlbLoadException('bad-accessor', detail: 'expected FLOAT, got $type');
       }
       const int comps = <String, int>{
         'SCALAR': 1,
@@ -349,14 +349,14 @@ class GlbLoader {
         'VEC4': 4,
       }[typeName]!;
       if (comps != expectedComponents) {
-        throw GlbLoadException('bad-accessor', 'expected VEC$expectedComponents');
+        throw GlbLoadException('bad-accessor', detail: 'expected VEC$expectedComponents');
       }
       final int bvIndex = acc['bufferView'] as int;
       final ByteData data = bufferView(bvIndex);
       final int accOffset = (acc['byteOffset'] as int?) ?? 0;
       final int stride = (acc['byteStride'] as int?) ?? comps * 4;
       if (accOffset + (count - 1) * stride + comps * 4 > data.lengthInBytes) {
-        throw const GlbLoadException('bad-accessor', 'reads past bufferView');
+        throw const GlbLoadException('bad-accessor', detail: 'reads past bufferView');
       }
       final Float32List out = Float32List(count * comps);
       for (int i = 0; i < count; i++) {
@@ -367,7 +367,7 @@ class GlbLoader {
       }
       for (final double v in out) {
         if (!v.isFinite) {
-          throw const GlbLoadException('bad-accessor', 'non-finite vertex');
+          throw const GlbLoadException('bad-accessor', detail: 'non-finite vertex');
         }
       }
       return out;
@@ -375,7 +375,7 @@ class GlbLoader {
 
     Uint16List readIndices(int accessorIndex) {
       if (accessorIndex < 0 || accessorIndex >= accessors.length) {
-        throw GlbLoadException('bad-accessor', 'index $accessorIndex');
+        throw GlbLoadException('bad-accessor', detail: 'index $accessorIndex');
       }
       final Map<String, Object?> acc =
           accessors[accessorIndex]! as Map<String, Object?>;
@@ -387,7 +387,7 @@ class GlbLoader {
       if (type == 5123) {
         // UNSIGNED_SHORT
         if (accOffset + count * 2 > data.lengthInBytes) {
-          throw const GlbLoadException('bad-accessor', 'index overflow');
+          throw const GlbLoadException('bad-accessor', detail: 'index overflow');
         }
         final Uint16List out = Uint16List(count);
         for (int i = 0; i < count; i++) {
@@ -398,10 +398,10 @@ class GlbLoader {
       if (type == 5125) {
         // UNSIGNED_INT — widen, refusing >16-bit indices (budget cap).
         if (accOffset + count * 4 > data.lengthInBytes) {
-          throw const GlbLoadException('bad-accessor', 'index overflow');
+          throw const GlbLoadException('bad-accessor', detail: 'index overflow');
         }
         if (count > 0xFFFF) {
-          throw GlbLoadException('budget-triangles', 'index count $count');
+          throw GlbLoadException('budget-triangles', detail: 'index count $count');
         }
         final Uint16List out = Uint16List(count);
         for (int i = 0; i < count; i++) {
@@ -409,7 +409,7 @@ class GlbLoader {
         }
         return out;
       }
-      throw GlbLoadException('bad-accessor', 'index componentType $type');
+      throw GlbLoadException('bad-accessor', detail: 'index componentType $type');
     }
 
     // --- materials ---
@@ -466,7 +466,7 @@ class GlbLoader {
         final int mode = (prim['mode'] as int?) ?? 4;
         if (mode != 4) {
           throw const GlbLoadException('unsupported',
-              'only TRIANGLES primitives are supported');
+              detail: 'only TRIANGLES primitives are supported');
         }
         final Map<String, Object?> attrs =
             prim['attributes']! as Map<String, Object?>;
@@ -491,7 +491,7 @@ class GlbLoader {
         } else {
           if (positions.length ~/ 3 > 0xFFFF) {
             throw GlbLoadException('budget-triangles',
-                'non-indexed vertex count ${positions.length ~/ 3}');
+                detail: 'non-indexed vertex count ${positions.length ~/ 3}');
           }
           indices = Uint16List(positions.length ~/ 3);
           for (int i = 0; i < indices.length; i++) {
@@ -499,12 +499,12 @@ class GlbLoader {
           }
         }
         if (indices.length % 3 != 0) {
-          throw const GlbLoadException('bad-accessor', 'index count % 3 != 0');
+          throw const GlbLoadException('bad-accessor', detail: 'index count % 3 != 0');
         }
         final int vertexCount = positions.length ~/ 3;
         for (final int idx in indices) {
           if (idx >= vertexCount) {
-            throw const GlbLoadException('bad-accessor', 'index out of range');
+            throw const GlbLoadException('bad-accessor', detail: 'index out of range');
           }
         }
         triangles += indices.length ~/ 3;
@@ -520,7 +520,7 @@ class GlbLoader {
       meshes.add(out);
     }
     if (triangles > budgets.maxTriangles) {
-      throw GlbLoadException('budget-triangles', '$triangles');
+      throw GlbLoadException('budget-triangles', detail: '$triangles');
     }
 
     // --- nodes ---
@@ -561,7 +561,7 @@ class GlbLoader {
             (v[8] as num).abs() > 1e-6 ||
             (v[9] as num).abs() > 1e-6) {
           throw const GlbLoadException('unsupported',
-              'matrix node with rotation/shear not supported');
+              detail: 'matrix node with rotation/shear not supported');
         }
         s = Vec3(m0.abs(), m5.abs(), m10.abs());
       }
@@ -584,7 +584,7 @@ class GlbLoader {
     for (final GltfNode n in nodes) {
       for (final int child in n.children) {
         if (child < 0 || child >= nodes.length) {
-          throw const GlbLoadException('bad-accessor', 'child index range');
+          throw const GlbLoadException('bad-accessor', detail: 'child index range');
         }
         nodes[child].parentIndex = n.index;
       }
@@ -616,17 +616,17 @@ class GlbLoader {
         final String interp =
             (sampler['interpolation'] as String?) ?? 'LINEAR';
         if (interp != 'LINEAR' && interp != 'STEP') {
-          throw GlbLoadException('unsupported', 'interpolation $interp');
+          throw GlbLoadException('unsupported', detail: 'interpolation $interp');
         }
         final Float32List times = readFloats(sampler['input'] as int, 1);
         final int comps = path == 'rotation' ? 4 : 3;
         final Float32List values =
             readFloats(sampler['output'] as int, comps);
         if (times.isEmpty || values.length ~/ comps != times.length) {
-          throw const GlbLoadException('bad-accessor', 'animation lengths');
+          throw const GlbLoadException('bad-accessor', detail: 'animation lengths');
         }
         if (nodeIndex < 0 || nodeIndex >= nodes.length) {
-          throw const GlbLoadException('bad-accessor', 'animation node');
+          throw const GlbLoadException('bad-accessor', detail: 'animation node');
         }
         channels.add(GltfAnimationChannel(
           targetNode: nodeIndex,
@@ -659,14 +659,14 @@ class GlbLoader {
         if (img.containsKey('bufferView')) {
           final int bv = img['bufferView'] as int;
           if (bv < 0 || bv >= bufferViews.length) {
-            throw const GlbLoadException('bad-accessor', 'image bufferView');
+            throw const GlbLoadException('bad-accessor', detail: 'image bufferView');
           }
           final Map<String, Object?> def =
               bufferViews[bv]! as Map<String, Object?>;
           final int start = (def['byteOffset'] as int?) ?? 0;
           final int len = def['byteLength'] as int;
           if (start < 0 || len < 0 || start + len > bin.length) {
-            throw const GlbLoadException('bad-accessor', 'image out of range');
+            throw const GlbLoadException('bad-accessor', detail: 'image out of range');
           }
           encoded = Uint8List.sublistView(bin, start, start + len);
         }
@@ -682,7 +682,7 @@ class GlbLoader {
             decoded.height > budgets.maxTextureEdge ||
             decoded.rgba.length != decoded.width * decoded.height * 4) {
           throw GlbLoadException('budget-texture',
-              '${decoded.width}x${decoded.height}');
+              detail: '${decoded.width}x${decoded.height}');
         }
         textures.add(GltfTexture(
           name: (img['name'] as String?) ?? 'image-$i',

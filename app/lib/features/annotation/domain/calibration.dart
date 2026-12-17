@@ -173,7 +173,7 @@ class CalibrationService {
     }
     final double dx = p2[0] - p1[0];
     final double dy = p2[1] - p1[1];
-    final double pxLen = math.hypot(dx, dy);
+    final double pxLen = _hypot(dx, dy);
     if (!(pxLen > 8)) {
       issues.add(const CalibrationIssue(
           'reference-too-short',
@@ -264,7 +264,7 @@ class CalibrationService {
     for (int i = 0; i < 4; i++) {
       final List<double> a = corners[i];
       final List<double> b = corners[(i + 1) % 4];
-      minEdge = math.min(minEdge, math.hypot(b[0] - a[0], b[1] - a[1]));
+      minEdge = math.min(minEdge, _hypot(b[0] - a[0], b[1] - a[1]));
     }
     if (minEdge < 20) {
       issues.add(const CalibrationIssue(
@@ -336,9 +336,9 @@ class CalibrationService {
     // of4 of the physical rectangle's — beyond that a tap order or a
     // wrong dimension is likelier than real perspective.
     final double pageEdgeH =
-        math.hypot(corners[1][0] - corners[0][0], corners[1][1] - corners[0][1]);
+        _hypot(corners[1][0] - corners[0][0], corners[1][1] - corners[0][1]);
     final double pageEdgeV =
-        math.hypot(corners[3][0] - corners[0][0], corners[3][1] - corners[0][1]);
+        _hypot(corners[3][0] - corners[0][0], corners[3][1] - corners[0][1]);
     final double pageAspect = pageEdgeV / math.max(pageEdgeH, 1e-9);
     final double worldAspect = worldHeightM / worldWidthM;
     final double ratio = pageAspect / worldAspect;
@@ -350,7 +350,7 @@ class CalibrationService {
       'Not metrology-grade.',
     ];
     if (ratio < 0.25 || ratio > 4) {
-      issues.add(const CalibrationIssue(
+      issues.add(CalibrationIssue(
           'aspect-mismatch',
           'The marked quad\'s aspect (${pageAspect.toStringAsFixed(2)}) is '
           'far from the known rectangle\'s (${worldAspect.toStringAsFixed(2)}) '
@@ -365,7 +365,7 @@ class CalibrationService {
 
     final double uncertainty =
         _quadUncertainty(corners: corners, world: world, pageDiagonal:
-            math.hypot(pageWidthPt, pageHeightPt));
+            _hypot(pageWidthPt, pageHeightPt));
 
     return CalibrationResult(
       record: CalibrationRecord(
@@ -430,7 +430,7 @@ class CalibrationService {
           if (moved == null) {
             continue;
           }
-          final double delta = math.hypot(
+          final double delta = _hypot(
               moved[0] - basePt[0], moved[1] - basePt[1]);
           final double scaleRef =
               math.max(pageDiagonal * (base[0]).abs(), 1e-9);
@@ -528,3 +528,6 @@ class CalibrationService {
     ];
   }
 }
+
+// Euclidean distance for finite drawing coordinates.
+double _hypot(double x, double y) => math.sqrt(x * x + y * y);

@@ -7,7 +7,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/utils/id.dart';
+import '../../../core/utils/id.dart';
 import '../domain/cut_types.dart';
 import '../domain/csv_io.dart';
 

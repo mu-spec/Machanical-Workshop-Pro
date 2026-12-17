@@ -40,7 +40,7 @@ class CustomerDetailScreen extends ConsumerWidget {
         ),
       );
     }
-    if (customers.hasData && customer == null) {
+    if ((customers.valueOrNull != null) && customer == null) {
       return Scaffold(
         backgroundColor: AppColors.canvas,
         appBar: AppBar(
@@ -148,7 +148,7 @@ class CustomerDetailScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppSpacing.card),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,7 +158,7 @@ class CustomerDetailScreen extends ConsumerWidget {
   }
 
   Widget _contactCard(CustomerRow c) {
-    final List<({String label, String value})> rows = <({String, String})>[
+    final List<({String label, String value})> rows = <({String label, String value})>[
       if (c.businessName != null) (label: 'Business', value: c.businessName!),
       if (c.phone != null) (label: 'Contact', value: c.phone!),
       if (c.email != null) (label: 'Email', value: c.email!),

@@ -383,14 +383,14 @@ class _BundledCard extends StatelessWidget {
         entry.dimensions.isEmpty ? null : entry.dimensions.first;
     return InkWell(
       key: ValueKey<String>('modelcard.${entry.id}'),
-      borderRadius: BorderRadius.circular(AppSpacing.card),
+      borderRadius: BorderRadius.circular(AppRadius.card),
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ModelViewerScreen(entry: entry),
       )),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppSpacing.card),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: AppColors.border),
         ),
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -460,7 +460,7 @@ class _BundledCard extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppSpacing.pill),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Text(text,
             style: AppTypography.statusChip
@@ -478,7 +478,7 @@ class _ImportedCard extends StatelessWidget {
     final bool fileMissing = !File(row.filePath).existsSync();
     return InkWell(
       key: ValueKey<String>('importedcard.${row.id}'),
-      borderRadius: BorderRadius.circular(AppSpacing.card),
+      borderRadius: BorderRadius.circular(AppRadius.card),
       onTap: fileMissing
           ? null
           : () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -487,7 +487,7 @@ class _ImportedCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppSpacing.card),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
               color: fileMissing
                   ? AppColors.statusWarningFg

@@ -68,7 +68,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 fillColor: AppColors.white,
                 isDense: true,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.search),
+                  borderRadius: BorderRadius.circular(AppRadius.search),
                   borderSide: const BorderSide(color: AppColors.border),
                 ),
               ),
@@ -158,7 +158,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 if (rows.isEmpty) {
                   return Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.emptyState),
+                      padding: const EdgeInsets.all(AppRadius.emptyState),
                       child: Text(
                         'No stock items match. Inventory is the Phase 05 '
                         'stock — add items here or accept a cut plan to '
@@ -180,9 +180,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         r.minStock != null && r.minStock! <= r.quantity;
                     return Material(
                       color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppSpacing.card),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(AppSpacing.card),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
                         onTap: () => context.pushNamed('stockItem',
                             pathParameters: <String, String>{'id': r.id}),
                         child: Padding(

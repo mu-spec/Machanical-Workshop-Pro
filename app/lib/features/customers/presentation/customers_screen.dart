@@ -149,7 +149,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                 fillColor: AppColors.white,
                 isDense: true,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.search),
+                  borderRadius: BorderRadius.circular(AppRadius.search),
                   borderSide: const BorderSide(color: AppColors.border),
                 ),
               ),
@@ -168,7 +168,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                       .state = v,
                 ),
                 const Spacer(),
-                if (snapshot.hasData)
+                if ((snapshot.valueOrNull != null))
                   Text(
                     '${snapshot.valueOrNull!.length} shown',
                     style: AppTypography.projectMeta,
@@ -184,13 +184,13 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                       style: AppTypography.emptyBody,
                     ),
                   )
-                : !snapshot.hasData
+                : !(snapshot.valueOrNull != null)
                     ? const Center(child: CircularProgressIndicator())
                     : snapshot.valueOrNull!.isEmpty
                         ? Center(
                             child: Padding(
                               padding:
-                                  const EdgeInsets.all(AppSpacing.emptyState),
+                                  const EdgeInsets.all(AppRadius.emptyState),
                               child: Text(
                                 search.isEmpty
                                     ? 'No customers yet. Add the first one — '
@@ -212,10 +212,10 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                               return Material(
                                 color: AppColors.white,
                                 borderRadius:
-                                    BorderRadius.circular(AppSpacing.card),
+                                    BorderRadius.circular(AppRadius.card),
                                 child: InkWell(
                                   borderRadius:
-                                      BorderRadius.circular(AppSpacing.card),
+                                      BorderRadius.circular(AppRadius.card),
                                   onTap: () => context.pushNamed(
                                     'customerDetail',
                                     pathParameters: <String, String>{

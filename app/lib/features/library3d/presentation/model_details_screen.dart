@@ -229,7 +229,7 @@ class ModelDetailsScreen extends StatelessWidget {
             horizontal: AppSpacing.sm, vertical: 4),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppSpacing.pill),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Text(text,
             style: AppTypography.statusChip?.copyWith(color: color)),
@@ -260,7 +260,7 @@ class ModelDetailsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppSpacing.card),
+          borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: AppColors.border),
         ),
         child: Column(

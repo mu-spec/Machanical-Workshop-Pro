@@ -141,7 +141,7 @@ class AttachmentService {
   Stream<List<AttachmentRow>> watchProject(String projectId) {
     return (_db.select(_db.attachments)
           ..where(($AttachmentsTable t) => t.projectId.equals(projectId))
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             ($AttachmentsTable t) => OrderingTerm(
                 expression: t.createdAt, mode: OrderingMode.desc),
           ]))

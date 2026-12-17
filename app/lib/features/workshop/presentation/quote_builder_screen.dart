@@ -624,7 +624,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.white,
-          borderRadius: BorderRadius.circular(AppSpacing.card),
+          borderRadius: BorderRadius.circular(AppRadius.card),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,14 +638,14 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
 
   Widget _tileRow(String label, String value, VoidCallback onTap) =>
       InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.search),
+        borderRadius: BorderRadius.circular(AppRadius.search),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.md, vertical: AppSpacing.smm),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(AppSpacing.search),
+            borderRadius: BorderRadius.circular(AppRadius.search),
           ),
           child: Row(
             children: <Widget>[
@@ -753,7 +753,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
             fillColor: AppColors.white,
             isDense: true,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSpacing.search),
+              borderRadius: BorderRadius.circular(AppRadius.search),
               borderSide: const BorderSide(color: AppColors.border),
             ),
           ),
