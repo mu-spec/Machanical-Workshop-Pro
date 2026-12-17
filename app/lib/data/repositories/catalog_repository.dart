@@ -93,7 +93,7 @@ class CatalogRepository implements CandidateSource {
       );
     }
 
-    final CatalogBundle bundle = parsed.bundle;
+    final CatalogBundle bundle = (parsed as CatalogParseOk).bundle;
     final Map<PartFamily, int> counts = bundle.countsByFamily;
 
     if (!force && state != null && state.version >= bundle.version) {

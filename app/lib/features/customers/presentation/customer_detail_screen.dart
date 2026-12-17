@@ -20,9 +20,9 @@ class CustomerDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncSnapshot<List<CustomerRow>> customers =
+    final AsyncValue<List<CustomerRow>> customers =
         ref.watch(customerListProvider);
-    final CustomerRow? customer = customers.data?.where(
+    final CustomerRow? customer = customers.valueOrNull?.where(
         (CustomerRow r) => r.id == customerId).firstOrNull;
 
     if (customers.hasError) {

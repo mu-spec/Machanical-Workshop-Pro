@@ -60,7 +60,7 @@ class CalculatorDiagram extends StatelessWidget {
   }
 }
 
-class _DiagramPainter extends CustomPaintPainter {
+class _DiagramPainter extends CustomPainter {
   _DiagramPainter({
     required this.diagramKey,
     required this.input,

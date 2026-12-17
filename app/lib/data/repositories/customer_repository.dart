@@ -99,9 +99,9 @@ class DriftCustomerRepository implements CustomerRepository {
     bool includeArchived = false,
     int limit = 500,
   }) {
-    final SelectStatement<$CustomersTable, CustomerRow> query =
+    final query =
         _db.select(_db.customers)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             ($CustomersTable t) => OrderingTerm(
                 expression: t.name.toLowerCase(), mode: OrderingMode.asc),
           ])

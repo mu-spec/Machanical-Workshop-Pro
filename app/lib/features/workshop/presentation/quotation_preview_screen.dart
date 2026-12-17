@@ -488,8 +488,10 @@ class QuotationPreviewScreen extends ConsumerWidget {
           '${dir.path}/${DocumentExporter.safeFileName(_fileBase(doc), 'pdf')}';
       final File file = File(path);
       await file.writeAsBytes(bytes, flush: true);
-      await Share.shareXFiles(<XFile>[XFile(path)],
-          text: 'Quotation ${_fileBase(doc)}');
+      await SharePlus.instance.share(ShareParams(
+        files: <XFile>[XFile(path)],
+        text: 'Quotation ${_fileBase(doc)}',
+      ));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

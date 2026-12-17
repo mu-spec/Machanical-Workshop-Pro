@@ -78,7 +78,7 @@ dependencies:
   # System share sheet for quotation PDFs (Phase 06, m54): the PDF is
   # written to the app cache first, then handed to the OS — the app never
   # sends anything itself. Owner must `pub get`.
-  share_plus: ^10.0.0
+  share_plus: ^13.3.1
 
   # Phase 07 — Machine Doctor & service manager. Four dependencies, each
   # with a specific job; owner must `flutter pub get` (never run here).
@@ -114,7 +114,7 @@ dependencies:
   pdfx: ^2.11.1
   # Local-timezone math for reminder scheduling and the per-day dedup
   # rule; declared directly because this code imports it.
-  timezone: ^0.9.4
+  timezone: ^0.11.0
 
 dev_dependencies:
   flutter_test:

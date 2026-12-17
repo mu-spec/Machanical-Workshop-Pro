@@ -217,7 +217,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
         ),
       );
     }
-    final AsyncSnapshot<List<CustomerRow>> customers =
+    final AsyncValue<List<CustomerRow>> customers =
         ref.watch(customerListProvider);
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -267,7 +267,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                 InkWell(
                   borderRadius: BorderRadius.circular(AppSpacing.search),
                   onTap: () async {
-                    final List<CustomerRow> rows = customers.data ?? <CustomerRow>[];
+                    final List<CustomerRow> rows = customers.valueOrNull ?? <CustomerRow>[];
                     final CustomerRow? pick =
                         await showDialog<CustomerRow>(
                       context: context,
@@ -307,7 +307,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                             style: AppTypography.fieldLabel),
                         const Spacer(),
                         Text(
-                          (customers.data ?? <CustomerRow>[])
+                          (customers.valueOrNull ?? <CustomerRow>[])
                                   .where((CustomerRow c) =>
                                       c.id == _customerId)
                                   .firstOrNull

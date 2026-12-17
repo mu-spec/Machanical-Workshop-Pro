@@ -463,7 +463,7 @@ class AssemblyPainter extends CustomPainter {
         Rect.fromLTWH(lx - 4, ly - 2, tp.width + 8, tp.height + 4),
         const Radius.circular(6),
       ),
-      Paint()..color = const(0xEEFFFFFF),
+      Paint()..color = const Color(0xEEFFFFFF),
     );
     tp.paint(canvas, Offset(lx, ly));
   }

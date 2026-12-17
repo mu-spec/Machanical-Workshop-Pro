@@ -25,6 +25,7 @@ import '../../core/utils/id.dart';
 import '../../features/workshop/domain/quotation_totals.dart';
 import '../../features/workshop/domain/workshop_profile.dart';
 import '../database/app_database.dart';
+import '../database/tables.dart' show kAppSettingsRowId;
 import 'settings_repository.dart';
 
 /// Thrown when a draft-only operation targets a frozen document, or a
@@ -204,9 +205,9 @@ class DriftQuotationRepository implements QuotationRepository {
     bool draftsOnly = false,
     int limit = 500,
   }) {
-    final SelectStatement<$QuotationsTable, QuotationRow> query =
+    final query =
         _db.select(_db.quotations)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             ($QuotationsTable t) => OrderingTerm(
                 expression: t.updatedAt, mode: OrderingMode.desc),
           ])
@@ -234,7 +235,7 @@ class DriftQuotationRepository implements QuotationRepository {
   Stream<List<QuoteLineRow>> watchLines(String quoteId) {
     return (_db.select(_db.quoteLines)
           ..where(($QuoteLinesTable t) => t.quoteId.equals(quoteId))
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             ($QuoteLinesTable t) =>
                 OrderingTerm(expression: t.sortOrder, mode: OrderingMode.asc),
             ($QuoteLinesTable t) =>
@@ -254,7 +255,7 @@ class DriftQuotationRepository implements QuotationRepository {
   Future<List<QuoteLineRow>> linesOf(String quoteId) {
     return (_db.select(_db.quoteLines)
           ..where(($QuoteLinesTable t) => t.quoteId.equals(quoteId))
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             ($QuoteLinesTable t) =>
                 OrderingTerm(expression: t.sortOrder, mode: OrderingMode.asc),
             ($QuoteLinesTable t) =>
@@ -721,9 +722,9 @@ class DriftQuotationRepository implements QuotationRepository {
     String? projectId,
     int limit = 500,
   }) {
-    final SelectStatement<$InvoicesTable, InvoiceRow> query =
+    final query =
         _db.select(_db.invoices)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             ($InvoicesTable t) =>
                 OrderingTerm(expression: t.issuedDate, mode: OrderingMode.desc),
           ])

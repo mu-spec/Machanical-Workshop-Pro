@@ -17,6 +17,7 @@
 library;
 
 import 'length.dart';
+import 'display_rounding.dart';
 import 'unit_result.dart';
 
 /// One measurement as entered, plus its canonical form.

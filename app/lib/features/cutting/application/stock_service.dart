@@ -47,7 +47,7 @@ class StockService {
     String search = '',
   }) {
     final $StockItemsTable t = _db.stockItems;
-    final SelectStatement<$StockItemsTable, StockItemRow> query =
+    final query =
         _db.select(t)
           ..where(($StockItemsTable s) =>
               projectId == null ? const Constant(true) : s.projectId.equals(projectId))
@@ -86,7 +86,7 @@ class StockService {
     String? stockItemId,
   }) {
     final $StockMovementsTable t = _db.stockMovements;
-    final SelectStatement<$StockMovementsTable, StockMovementRow> query =
+    final query =
         _db.select(t)
           ..orderBy([
             ($StockMovementsTable m) => OrderingTerm(

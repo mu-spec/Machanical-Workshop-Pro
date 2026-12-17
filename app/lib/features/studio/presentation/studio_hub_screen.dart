@@ -87,7 +87,7 @@ class DesignStudioHubScreen extends ConsumerWidget {
   Future<void> _assignProject(
       BuildContext context, WidgetRef ref, MechanicalAssemblyRow row) async {
     final List<ProjectRow> projects =
-        await ref.read(appDatabaseProvider).watchProjectList().first;
+        await ref.read(appDatabaseProvider).watchProjectList(now: DateTime.now()).first;
     if (!context.mounted) return;
     final String? picked = await showModalBottomSheet<String>(
       context: context,

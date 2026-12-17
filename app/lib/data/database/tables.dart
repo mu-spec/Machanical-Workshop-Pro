@@ -607,7 +607,7 @@ class MaterialLinks extends Table {
 /// Phase 05 — reusable stock inventory: sheets, bars and offcuts.
 /// Offcuts are rows with `isOffcut = true`, created only by the stock
 /// service from actual consumed geometry (never from a candidate plan).
-@DriftTable(name: 'stock_items')
+@DataClassName('StockItemRow')
 class StockItems extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 80)();
@@ -627,7 +627,7 @@ class StockItems extends Table {
   TextColumn get sourceStockItemId => text().nullable()();
   TextColumn get sourceCutJobId => text().nullable()();
   TextColumn get projectId => text().nullable()();
-  DateTimeColumn get createdAt => dateTime();
+  DateTimeColumn get createdAt => dateTime()();
 
   // ---- Phase 06: inventory metadata (m55/m56). Balances stay exactly where
   // Phase 05 put them — `quantity` and `reserved` are the only numbers that
@@ -657,7 +657,7 @@ class StockItems extends Table {
 /// Operation log: every stock mutation carries a stable operation id —
 /// the primary key — so a retry can never double-deduct (the insert
 /// fails the unique constraint instead).
-@DriftTable(name: 'stock_movements')
+@DataClassName('StockMovementRow')
 class StockMovements extends Table {
   /// Operation id (stable, generated once by the stock service).
   TextColumn get id => text()();
@@ -669,13 +669,13 @@ class StockMovements extends Table {
   IntColumn get deltaQty => integer()();
   TextColumn get cutJobId => text().nullable()();
   TextColumn get note => text().withDefault(const Constant(''))();
-  DateTimeColumn get createdAt => dateTime();
+  DateTimeColumn get createdAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
 }
 
-@DriftTable(name: 'cut_jobs')
+@DataClassName('CutJobRow')
 class CutJobs extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 80)();
@@ -689,14 +689,14 @@ class CutJobs extends Table {
   /// Optional project handoff (Phase 06 grows this link; null = a job
   /// created outside any project).
   TextColumn get projectId => text().nullable()();
-  DateTimeColumn get createdAt => dateTime();
-  DateTimeColumn get updatedAt => dateTime();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
 }
 
-@DriftTable(name: 'cut_plans')
+@DataClassName('CutPlanRow')
 class CutPlans extends Table {
   TextColumn get id => text()();
   TextColumn get cutJobId => text()();
@@ -708,8 +708,8 @@ class CutPlans extends Table {
   /// validated | accepted | superseded
   TextColumn get status => text().withDefault(const Constant('validated'))();
   BoolColumn get stockTouched => boolean().withDefault(const Constant(false))();
-  DateTimeColumn get createdAt => dateTime();
-  DateTimeColumn get updatedAt => dateTime();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -743,7 +743,7 @@ class FabricationDesigns extends Table {
   IntColumn get quantity => integer()();
 
   /// Canonical metres.
-  RealColumn get thicknessM => double()();
+  RealColumn get thicknessM => real()();
 
   /// JSON of the form: entered values, entered units, canonical dims,
   /// selects, allowances and material snapshot. Backup cap: 64 KB.

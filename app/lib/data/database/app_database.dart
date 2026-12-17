@@ -237,7 +237,7 @@ class AppDatabase extends _$AppDatabase {
             // documented table-recreate path: build the new shape, copy,
             // swap. Column order below matches the drift definition; names
             // and defaults are what the schema check compares.
-            await m.customStatement(
+            await customStatement(
               'CREATE TABLE attachments_new ('
               'id TEXT NOT NULL PRIMARY KEY, '
               'project_id TEXT, '
@@ -251,15 +251,15 @@ class AppDatabase extends _$AppDatabase {
               "note TEXT NOT NULL DEFAULT '', "
               'created_at INTEGER NOT NULL)',
             );
-            await m.customStatement(
+            await customStatement(
               'INSERT INTO attachments_new (id, project_id, subject_kind, '
               'subject_id, file_name, stored_path, mime_type, size_bytes, '
               "kind, note, created_at) SELECT id, project_id, 'project', "
               'NULL, file_name, stored_path, mime_type, size_bytes, kind, '
               'note, created_at FROM attachments',
             );
-            await m.customStatement('DROP TABLE attachments');
-            await m.customStatement(
+            await customStatement('DROP TABLE attachments');
+            await customStatement(
               'ALTER TABLE attachments_new RENAME TO attachments',
             );
             // The recreate dropped the old table's index with it — put the
@@ -1380,9 +1380,8 @@ class AppDatabase extends _$AppDatabase {
     String? calculatorId,
     int limit = 200,
   }) {
-    final SelectStatement<$CalculationHistoryTable, CalculationHistoryRow>
-        query = select(calculationHistory)
-          ..orderBy(<OrderingTerm>[
+    final query = select(calculationHistory)
+          ..orderBy([
             (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
           ])
           ..limit(limit);
@@ -1425,7 +1424,7 @@ class AppDatabase extends _$AppDatabase {
     return (select(calcPresets)
           ..where(($CalcPresetsTable t) =>
               t.calculatorId.equals(calculatorId))
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.name, mode: OrderingMode.asc),
           ]))
         .watch();
@@ -1460,7 +1459,7 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<List<CustomFormulaRow>> watchCustomFormulas() {
     return (select(customFormulas)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.name, mode: OrderingMode.asc),
           ]))
         .watch();
@@ -1503,7 +1502,7 @@ class AppDatabase extends _$AppDatabase {
     return (select(materialLinks)
           ..where(($MaterialLinksTable t) =>
               t.materialId.equals(materialId))
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
           ]))
         .watch();
@@ -1553,7 +1552,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<CalculationHistoryRow>> readAllCalculationsForBackup() {
     return (select(calculationHistory)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();
@@ -1561,7 +1560,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<CalcPresetRow>> readAllPresetsForBackup() {
     return (select(calcPresets)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();
@@ -1569,7 +1568,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<CustomFormulaRow>> readAllCustomFormulasForBackup() {
     return (select(customFormulas)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.id, mode: OrderingMode.asc),
           ]))
         .get();
@@ -1815,7 +1814,7 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<MaterialLinkRow>> readAllMaterialLinksForBackup() {
     return (select(materialLinks)
-          ..orderBy(<OrderingTerm>[
+          ..orderBy([
             (t) => OrderingTerm(expression: t.materialId, mode: OrderingMode.asc),
             (t) => OrderingTerm(expression: t.kind, mode: OrderingMode.asc),
             (t) => OrderingTerm(expression: t.refId, mode: OrderingMode.asc),

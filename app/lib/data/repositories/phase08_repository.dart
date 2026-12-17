@@ -11,6 +11,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/utils/id.dart';
 import '../database/app_database.dart';
+import '../database/tables.dart';
 
 // ── imported 3D models ──────────────────────────────────────────────────────
 
@@ -20,7 +21,7 @@ class ModelDocumentRepository {
   final AppDatabase _db;
 
   Stream<List<ModelDocumentRow>> watchAll() {
-    return (select(_db.modelDocuments)
+    return (_db.select(_db.modelDocuments)
           ..orderBy([
             (ModelDocuments t) =>
                 OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc),
@@ -29,7 +30,7 @@ class ModelDocumentRepository {
   }
 
   Stream<List<ModelDocumentRow>> watchForProject(String projectId) {
-    return (select(_db.modelDocuments)
+    return (_db.select(_db.modelDocuments)
           ..where((ModelDocuments t) => t.projectId.equals(projectId))
           ..orderBy([
             (ModelDocuments t) =>
@@ -39,7 +40,7 @@ class ModelDocumentRepository {
   }
 
   Future<ModelDocumentRow?> byId(String id) =>
-      (select(_db.modelDocuments)..where((ModelDocuments t) => t.id.equals(id)))
+      (_db.select(_db.modelDocuments)..where((ModelDocuments t) => t.id.equals(id)))
           .getSingleOrNull();
 
   Future<String> insertImported({
@@ -147,7 +148,7 @@ class DrawingRepository {
   final AppDatabase _db;
 
   Stream<List<DrawingDocumentRow>> watchAll() {
-    return (select(_db.drawingDocuments)
+    return (_db.select(_db.drawingDocuments)
           ..orderBy([
             (DrawingDocuments t) =>
                 OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc),
@@ -156,7 +157,7 @@ class DrawingRepository {
   }
 
   Stream<List<DrawingDocumentRow>> watchForProject(String projectId) {
-    return (select(_db.drawingDocuments)
+    return (_db.select(_db.drawingDocuments)
           ..where((DrawingDocuments t) => t.projectId.equals(projectId))
           ..orderBy([
             (DrawingDocuments t) =>
@@ -166,7 +167,7 @@ class DrawingRepository {
   }
 
   Future<DrawingDocumentRow?> byId(String id) =>
-      (select(_db.drawingDocuments)
+      (_db.select(_db.drawingDocuments)
             ..where((DrawingDocuments t) => t.id.equals(id)))
           .getSingleOrNull();
 
@@ -245,7 +246,7 @@ class DrawingRepository {
   }
 
   Stream<List<DrawingAnnotationRow>> watchAnnotations(String documentId) {
-    return (select(_db.drawingAnnotations)
+    return (_db.select(_db.drawingAnnotations)
           ..where((DrawingAnnotations t) => t.documentId.equals(documentId))
           ..orderBy([
             (DrawingAnnotations t) =>
@@ -304,7 +305,7 @@ class NestingRepository {
   final AppDatabase _db;
 
   Stream<List<NestingJobRow>> watchAll() {
-    return (select(_db.nestingJobs)
+    return (_db.select(_db.nestingJobs)
           ..orderBy([
             (NestingJobs t) =>
                 OrderingTerm(expression: t.updatedAt, mode: OrderingMode.desc),
@@ -313,7 +314,7 @@ class NestingRepository {
   }
 
   Stream<List<NestingJobRow>> watchForProject(String projectId) {
-    return (select(_db.nestingJobs)
+    return (_db.select(_db.nestingJobs)
           ..where((NestingJobs t) => t.projectId.equals(projectId))
           ..orderBy([
             (NestingJobs t) =>
@@ -323,7 +324,7 @@ class NestingRepository {
   }
 
   Future<NestingJobRow?> jobById(String id) =>
-      (select(_db.nestingJobs)..where((NestingJobs t) => t.id.equals(id)))
+      (_db.select(_db.nestingJobs)..where((NestingJobs t) => t.id.equals(id)))
           .getSingleOrNull();
 
   Future<String> saveJob({
@@ -391,7 +392,7 @@ class NestingRepository {
   }
 
   Stream<List<NestingPlanRow>> watchPlans(String jobId) {
-    return (select(_db.nestingPlans)
+    return (_db.select(_db.nestingPlans)
           ..where((NestingPlans t) => t.jobId.equals(jobId))
           ..orderBy([
             (NestingPlans t) =>
@@ -401,7 +402,7 @@ class NestingRepository {
   }
 
   Future<NestingPlanRow?> planById(String id) =>
-      (select(_db.nestingPlans)..where((NestingPlans t) => t.id.equals(id)))
+      (_db.select(_db.nestingPlans)..where((NestingPlans t) => t.id.equals(id)))
           .getSingleOrNull();
 
   /// Append-only: every run stores a NEW plan row. [planJson] is the

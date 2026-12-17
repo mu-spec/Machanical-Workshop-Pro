@@ -231,7 +231,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
   Future<void> _assignProject() async {
     final StudioController c = ref.read(studioControllerProvider);
     final List<ProjectRow> projects =
-        await ref.read(appDatabaseProvider).watchProjectList().first;
+        await ref.read(appDatabaseProvider).watchProjectList(now: DateTime.now()).first;
     if (!mounted) return;
     final String? picked = await showModalBottomSheet<String>(
       context: context,
@@ -606,7 +606,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
             const SizedBox(width: AppSpacing.sm),
             _toolChip(
               label: snapLabel,
-              icon: Icons.magnet_rounded,
+              icon: Icons.center_focus_strong_rounded,
               active: c.snapOn,
               onTap: c.snapOn
                   ? c.cycleSnapSpacing

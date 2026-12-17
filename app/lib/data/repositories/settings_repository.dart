@@ -14,6 +14,7 @@ import 'package:drift/drift.dart';
 import '../../features/settings/domain/unit_system.dart';
 import '../../features/workshop/domain/workshop_profile.dart';
 import '../database/app_database.dart';
+import '../database/tables.dart' show kAppSettingsRowId;
 
 /// Raised when a preference could not be stored.
 ///
@@ -150,27 +151,27 @@ class DriftSettingsRepository implements SettingsRepository {
         final DateTime now = DateTime.now();
         if (current == null) {
           await _db.into(_db.appSettings).insert(
-                AppSettingsRow(
+                AppSettingsCompanion.insert(
                   id: kAppSettingsRowId,
                   unitSystem: 'metric',
                   createdAt: now,
                   updatedAt: now,
-                  workshopName: profile.name,
-                  workshopLogoPath: profile.logoPath,
-                  workshopAddress: profile.address,
-                  workshopPhone: profile.phone,
-                  workshopEmail: profile.email,
-                  workshopTaxId: profile.taxId,
-                  defaultCurrency: profile.defaultCurrency,
-                  quotationTerms: profile.quotationTerms,
-                  quoteValidityDays: profile.validityDays,
-                  paymentInstructions: profile.paymentInstructions,
-                  docQuotePrefix: profile.quotePrefix,
-                  docInvoicePrefix: profile.invoicePrefix,
-                  docReceiptPrefix: profile.receiptPrefix,
-                  docQuoteSeq: profile.quoteSeq,
-                  docInvoiceSeq: profile.invoiceSeq,
-                  docReceiptSeq: profile.receiptSeq,
+                  workshopName: Value(profile.name),
+                  workshopLogoPath: Value(profile.logoPath),
+                  workshopAddress: Value(profile.address),
+                  workshopPhone: Value(profile.phone),
+                  workshopEmail: Value(profile.email),
+                  workshopTaxId: Value(profile.taxId),
+                  defaultCurrency: Value(profile.defaultCurrency),
+                  quotationTerms: Value(profile.quotationTerms),
+                  quoteValidityDays: Value(profile.validityDays),
+                  paymentInstructions: Value(profile.paymentInstructions),
+                  docQuotePrefix: Value(profile.quotePrefix),
+                  docInvoicePrefix: Value(profile.invoicePrefix),
+                  docReceiptPrefix: Value(profile.receiptPrefix),
+                  docQuoteSeq: Value(profile.quoteSeq),
+                  docInvoiceSeq: Value(profile.invoiceSeq),
+                  docReceiptSeq: Value(profile.receiptSeq),
                 ),
               );
           return;
@@ -214,14 +215,14 @@ class DriftSettingsRepository implements SettingsRepository {
           // A fresh install that never opened Settings still gets a valid
           // first number — with the schema defaults, nothing invented.
           const WorkshopProfile defaults = WorkshopProfile();
-          final AppSettingsRow row = AppSettingsRow(
+          final AppSettingsCompanion row = AppSettingsCompanion.insert(
             id: kAppSettingsRowId,
             unitSystem: 'metric',
             createdAt: now,
             updatedAt: now,
-            docQuoteSeq: kind == DocumentKind.quotation ? 1 : 0,
-            docInvoiceSeq: kind == DocumentKind.invoice ? 1 : 0,
-            docReceiptSeq: kind == DocumentKind.receipt ? 1 : 0,
+            docQuoteSeq: Value(kind == DocumentKind.quotation ? 1 : 0),
+            docInvoiceSeq: Value(kind == DocumentKind.invoice ? 1 : 0),
+            docReceiptSeq: Value(kind == DocumentKind.receipt ? 1 : 0),
           );
           await _db.into(_db.appSettings).insert(row);
           return WorkshopProfile.formatNumber(

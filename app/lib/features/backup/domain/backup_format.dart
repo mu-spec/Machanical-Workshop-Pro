@@ -4518,7 +4518,7 @@ abstract final class BackupFormat {
       stockItemId: stockItemId,
       kind: kind,
       deltaQty: deltaQty,
-      cutJobId: cutJobId,
+      cutJobId: cutJobId as String?,
       note: note,
       createdAt:
           _requireTimestamp(entry['createdAt'], 'stockMovements.createdAt'),

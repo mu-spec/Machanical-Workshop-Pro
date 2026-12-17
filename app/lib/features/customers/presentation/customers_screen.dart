@@ -114,7 +114,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   Widget build(BuildContext context) {
     final String search = ref.watch(customerSearchProvider);
     final bool includeArchived = ref.watch(customerIncludeArchivedProvider);
-    final AsyncSnapshot<List<CustomerRow>> snapshot =
+    final AsyncValue<List<CustomerRow>> snapshot =
         ref.watch(customerListProvider);
 
     return Scaffold(
@@ -170,7 +170,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                 const Spacer(),
                 if (snapshot.hasData)
                   Text(
-                    '${snapshot.data!.length} shown',
+                    '${snapshot.valueOrNull!.length} shown',
                     style: AppTypography.projectMeta,
                   ),
               ],
@@ -186,7 +186,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                   )
                 : !snapshot.hasData
                     ? const Center(child: CircularProgressIndicator())
-                    : snapshot.data!.isEmpty
+                    : snapshot.valueOrNull!.isEmpty
                         ? Center(
                             child: Padding(
                               padding:
@@ -203,11 +203,11 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.all(AppSpacing.gutter),
-                            itemCount: snapshot.data!.length,
+                            itemCount: snapshot.valueOrNull!.length,
                             separatorBuilder: (_, __) =>
                                 const SizedBox(height: AppSpacing.cardGap),
                             itemBuilder: (BuildContext context, int i) {
-                              final CustomerRow c = snapshot.data![i];
+                              final CustomerRow c = snapshot.valueOrNull![i];
                               final bool archived = c.archivedAt != null;
                               return Material(
                                 color: AppColors.white,

@@ -463,8 +463,8 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
         items: <DropdownMenuItem<String?>>[
           const DropdownMenuItem<String?>(
               value: null, child: Text('Generic educational')),
-          for (final (String id, String label) in materialChoices().entries)
-            DropdownMenuItem<String?>(value: id, child: Text(label)),
+          for (final MapEntry<String, String> entry in materialChoices().entries)
+            DropdownMenuItem<String?>(value: entry.key, child: Text(entry.value)),
         ],
         onChanged: (String? v) {
           if (v == null) {

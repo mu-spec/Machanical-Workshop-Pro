@@ -91,14 +91,16 @@ class DriftProjectRepository implements ProjectRepository {
   @override
   Future<Project> create(String name) async {
     final DateTime now = DateTime.now();
-    final ProjectRow row = ProjectRow(
-      id: newUuidV4(),
+    final String id = newUuidV4();
+    await _db.into(_db.projects).insert(ProjectsCompanion.insert(
+      id: id,
       name: name.trim(),
       createdAt: now,
       updatedAt: now,
-      deletedAt: null,
-    );
-    await _db.into(_db.projects).insert(row);
+    ));
+    final ProjectRow row = await (_db.select(_db.projects)
+          ..where((t) => t.id.equals(id)))
+        .getSingle();
     return _toDomain(row);
   }
 

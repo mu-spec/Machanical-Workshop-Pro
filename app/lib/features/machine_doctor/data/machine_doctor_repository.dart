@@ -17,6 +17,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/utils/id.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/database/tables.dart';
 
 /// Thrown when an asset id already exists.
 class DuplicateAssetIdException implements Exception {
@@ -221,7 +222,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
             tbl.location.like(pattern, escapeChar: r'\'),
       );
     }
-    q.orderBy(<OrderingTerm>[OrderingTerm.asc(_db.machines.name)]);
+    q.orderBy([(t) => OrderingTerm.asc(t.name)]);
     return q.watch();
   }
 
@@ -371,9 +372,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     if (machineId != null) {
       q.where((Investigations tbl) => tbl.machineId.equals(machineId));
     }
-    q.orderBy(<OrderingTerm>[
-      OrderingTerm.desc(_db.investigations.updatedAt),
-    ]);
+    q.orderBy([(t) => OrderingTerm.desc(t.updatedAt)]);
     return q.watch();
   }
 
@@ -444,7 +443,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     if (machineId != null) {
       q.where((Inspections tbl) => tbl.machineId.equals(machineId));
     }
-    q.orderBy(<OrderingTerm>[OrderingTerm.desc(_db.inspections.startedAt)]);
+    q.orderBy([(t) => OrderingTerm.desc(t.startedAt)]);
     return q.watch();
   }
 
@@ -461,9 +460,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     final q =
         _db.select(_db.inspectionItems)
           ..where((InspectionItems tbl) => tbl.inspectionId.equals(inspectionId));
-    q.orderBy(<OrderingTerm>[
-      OrderingTerm.asc(_db.inspectionItems.sortOrder),
-    ]);
+    q.orderBy([(t) => OrderingTerm.asc(t.sortOrder)]);
     return q.watch();
   }
 
@@ -559,9 +556,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     if (machineId != null) {
       q.where((ServiceRecords tbl) => tbl.machineId.equals(machineId));
     }
-    q.orderBy(<OrderingTerm>[
-      OrderingTerm.desc(_db.serviceRecords.serviceDate),
-    ]);
+    q.orderBy([(t) => OrderingTerm.desc(t.serviceDate)]);
     return q.watch();
   }
 
@@ -578,7 +573,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     final q =
         _db.select(_db.serviceParts)
           ..where((ServiceParts tbl) => tbl.serviceId.equals(serviceId));
-    q.orderBy(<OrderingTerm>[OrderingTerm.asc(_db.serviceParts.createdAt)]);
+    q.orderBy([(t) => OrderingTerm.asc(t.createdAt)]);
     return q.watch();
   }
 
@@ -665,9 +660,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     if (machineId != null) {
       q.where((MaintenanceSchedules tbl) => tbl.machineId.equals(machineId));
     }
-    q.orderBy(<OrderingTerm>[
-      OrderingTerm.asc(_db.maintenanceSchedules.dueDate),
-    ]);
+    q.orderBy([(t) => OrderingTerm.asc(t.dueDate)]);
     return q.watch();
   }
 

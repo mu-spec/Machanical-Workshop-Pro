@@ -740,7 +740,7 @@ class _SavedReferencesBodyState extends ConsumerState<_SavedReferencesBody> {
                     ),
                   ],
                 ),
-              ),
+              );
             }
             return Column(
               children: <Widget>[

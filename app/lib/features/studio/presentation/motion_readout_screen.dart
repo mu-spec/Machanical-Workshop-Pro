@@ -80,7 +80,7 @@ class _MotionReadoutScreenState extends ConsumerState<MotionReadoutScreen> {
         .toList();
     StudioComponent? output;
     if (_outputId != null) {
-      output = c.assembly.componentById(_outputId);
+      output = c.assembly.componentById(_outputId!);
     }
     output ??= options
         .where((StudioComponent e) => e.kind != StudioComponentKind.gear)
