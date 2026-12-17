@@ -452,9 +452,11 @@ String _reason2d(PieceSpec p, CutJobInput input, Map<String, int> opened) {
   for (final StockSpec s in input.stocks) {
     if (!s.compatibleWith(p)) continue;
     anyCompatible = true;
-    if (s.quantity <= (opened[s.id] ?? 0)) continue;
-    if (_canEverFit(s, p, c)) fitsSomewhere = true;
-    // Would it fit if rotation were permitted?
+    if (s.quantity > (opened[s.id] ?? 0) && _canEverFit(s, p, c)) {
+      fitsSomewhere = true;
+    }
+    // Would the sheet geometry fit if rotation were permitted? This must
+    // also consider opened sheets, not only unopened stock quantities.
     final double uw = s.widthM - 2 * c.trimM;
     final double uh = s.heightM - 2 * c.trimM;
     if (uw > 0 &&

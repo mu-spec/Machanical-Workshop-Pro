@@ -239,15 +239,20 @@ class StockService {
     required String stockItemId,
     required int qty,
     String? cutJobId,
+    String note = '',
   }) =>
         _mutate(opId, (AppDatabase db) async {
           final StockItemRow? item = await _forUpdate(db, stockItemId);
           if (item == null) {
             throw const _StockError(StockOpStatus.notFound, 'Stock not found.');
           }
-          if (qty < 1 || item.quantity < qty) {
-            throw _StockError(
-                StockOpStatus.invalid, 'Only ${item.quantity} units on hand.');
+          if (qty < 1) {
+            throw const _StockError(
+                StockOpStatus.invalid, 'Quantity must be ≥ 1.');
+          }
+          if (item.quantity < qty) {
+            throw _StockError(StockOpStatus.insufficient,
+                'Only ${item.quantity} units on hand.');
           }
           int reserved = item.reserved;
           if (cutJobId != null && reserved >= qty) {
@@ -269,6 +274,7 @@ class StockService {
                   stockItemId: stockItemId,
                   kind: 'consume',
                   deltaQty: -qty,
+                  note: Value<String>(note.trim()),
                   cutJobId: Value<String?>(cutJobId),
                   createdAt: DateTime.now()));
         });
@@ -290,15 +296,19 @@ class StockService {
             throw const _StockError(
                 StockOpStatus.notFound, 'Movement not found.');
           }
-          final StockMovementRow? already =
+          final List<StockMovementRow> reversals =
               await (db.select(_db.stockMovements)
                     ..where((StockMovements m) =>
                         m.kind.equals('reverse') &
-                        m.note.equals('reverse:$opId')))
-                  .getSingleOrNull();
-          if (already != null) {
+                        m.stockItemId.equals(original.stockItemId)))
+                  .get();
+          final String marker = 'reverse:$opId';
+          if (reversals.any((StockMovementRow row) =>
+              row.note == marker || row.note.startsWith('$marker '))) {
+            // A retry with the same newOpId is handled by _mutate before
+            // reaching this point. A different reversal is not a retry.
             throw const _StockError(
-                StockOpStatus.alreadyApplied, 'Already reversed.');
+                StockOpStatus.invalid, 'Movement has already been reversed.');
           }
           final StockItemRow? item =
               await _forUpdate(db, original.stockItemId);
@@ -307,18 +317,30 @@ class StockService {
           }
           final int delta = original.deltaQty;
           if (original.kind == 'reserve') {
+            if (item.reserved < delta) {
+              throw const _StockError(StockOpStatus.insufficient,
+                  'The reservation has already been released or consumed.');
+            }
             await (db.update(_db.stockItems)
                   ..where((StockItems t) => t.id.equals(item.id)))
                 .write(StockItemsCompanion(
                     reserved: Value<int>((item.reserved - delta)
                         .clamp(0, 1 << 30))));
           } else if (original.kind == 'release') {
+            if (item.reserved - delta > item.quantity) {
+              throw const _StockError(StockOpStatus.insufficient,
+                  'Not enough unreserved stock to restore the reservation.');
+            }
             await (db.update(_db.stockItems)
                   ..where((StockItems t) => t.id.equals(item.id)))
                 .write(StockItemsCompanion(
                     reserved: Value<int>((item.reserved - delta)
                         .clamp(0, item.quantity))));
           } else if (original.kind == 'receive') {
+            if (item.quantity - delta < item.reserved) {
+              throw const _StockError(StockOpStatus.insufficient,
+                  'Received stock is no longer available for reversal.');
+            }
             await (db.update(_db.stockItems)
                   ..where((StockItems t) => t.id.equals(item.id)))
                 .write(StockItemsCompanion(
@@ -330,15 +352,18 @@ class StockService {
                 .write(StockItemsCompanion(
                     quantity: Value<int>(item.quantity - delta)));
           } else if (original.kind == 'adjust') {
-            // Undo the counted quantity change; a reservation larger than
-            // the restored quantity is impossible (adjust refused it), but
-            // clamp anyway so a reversal can never leave reserved > quantity.
-            final int restored = (item.quantity - delta).clamp(0, 1 << 30);
+            // Intervening reservations may prevent a complete reversal.
+            // Refuse rather than silently changing their balances.
+            final int restored = item.quantity - delta;
+            if (restored < item.reserved) {
+              throw const _StockError(StockOpStatus.insufficient,
+                  'Adjustment reversal would consume reserved stock.');
+            }
             await (db.update(_db.stockItems)
                   ..where((StockItems t) => t.id.equals(item.id)))
                 .write(StockItemsCompanion(
               quantity: Value<int>(restored),
-              reserved: Value<int>(item.reserved.clamp(0, restored)),
+              reserved: Value<int>(item.reserved),
             ));
           } else {
             throw const _StockError(
@@ -458,16 +483,8 @@ class StockService {
       stockItemId: stockItemId,
       qty: qty,
       cutJobId: cutJobId,
-    ).then((StockOpResult result) async {
-      // consume() has no note parameter; stamp the reason on the movement
-      // it just wrote so the ledger row carries the explanation.
-      if (result.ok) {
-        await (_db.update(_db.stockMovements)
-              ..where((StockMovements m) => m.id.equals(opId)))
-            .write(StockMovementsCompanion(note: Value<String>(reason.trim())));
-      }
-      return result;
-    });
+      note: reason.trim(),
+    );
   }
 
   /// Counted-stock correction (mstock-move "Adjustment"). Sets the absolute
@@ -496,7 +513,7 @@ class StockService {
         }
         if (item.reserved > newQuantity) {
           throw _StockError(
-              StockOpStatus.invalid,
+              StockOpStatus.insufficient,
               'Cannot count $newQuantity — ${item.reserved} unit(s) are '
               'reserved against this item. Release the reservation first.');
         }

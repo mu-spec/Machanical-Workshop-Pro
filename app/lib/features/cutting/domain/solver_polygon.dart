@@ -281,7 +281,9 @@ CutPlanResult? solvePolygon(
             sequenceIndex: placements.length,
             requestIndex: inst.index,
             outlineM: moved,
-            holesM: candHoles.isEmpty ? null : candHoles,
+            holesM: candHoles.isEmpty
+                ? null
+                : PolygonOps.translateHoles(candHoles, t[0], t[1]),
             rotationRad: rot,
           ));
           placed = true;
@@ -335,6 +337,7 @@ CutPlanResult? solvePolygon(
     if (pl.outlineM != null) {
       cutLength += PolygonOps.perimeter(pl.outlineM!);
       for (final List<double> h in pl.holesM ?? const <List<double>>[]) {
+        parts -= PolygonOps.area(h);
         cutLength += PolygonOps.perimeter(h);
       }
     }

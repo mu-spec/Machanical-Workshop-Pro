@@ -82,9 +82,16 @@ void main() {
     });
 
     test('oversized input is refused before parsing', () {
-      final String big = 'label,length,quantity\n' + 'A,1,1\n' * 40000;
+      final String big = 'label,length,quantity\n' + 'A,1,1\n' * 50000;
       final CsvImportResult r =
           parsePiecesCsv(big, mode: CutMode.cut1d);
+      expect(r.ok, isFalse);
+      expect(r.errors.first.message, contains('256 KB'));
+    });
+
+    test('byte limit counts UTF-8 rather than UTF-16 characters', () {
+      final String big = 'label,length,quantity\n' + 'é' * 140000;
+      final CsvImportResult r = parsePiecesCsv(big, mode: CutMode.cut1d);
       expect(r.ok, isFalse);
       expect(r.errors.first.message, contains('256 KB'));
     });

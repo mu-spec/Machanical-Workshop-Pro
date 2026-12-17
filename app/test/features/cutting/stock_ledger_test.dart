@@ -172,6 +172,36 @@ void main() {
       expect(original.kind, 'consume', reason: 'the original row is untouched');
     });
 
+    test('a reversal with a note still prevents a second reversal', () async {
+      await addSheet();
+      await stock.consumeOut(
+          opId: 'c-note', stockItemId: 'sheet-1', qty: 1, reason: 'job');
+      final StockOpResult first = await stock.reverse(
+          opId: 'c-note', newOpId: 'rev-note', note: 'wrong job');
+      expect(first.status, StockOpStatus.ok);
+      final StockOpResult retry = await stock.reverse(
+          opId: 'c-note', newOpId: 'rev-note', note: 'wrong job');
+      expect(retry.status, StockOpStatus.alreadyApplied);
+      final StockOpResult duplicate = await stock.reverse(
+          opId: 'c-note', newOpId: 'rev-other');
+      expect(duplicate.ok, isFalse);
+      expect((await stock.watchStock().first).single.quantity, 5);
+    });
+
+    test('idempotent stock-out retry cannot rewrite its original reason', () async {
+      await addSheet();
+      await stock.consumeOut(opId: 'out-note', stockItemId: 'sheet-1',
+          qty: 1, reason: 'original reason');
+      final StockOpResult retry = await stock.consumeOut(
+          opId: 'out-note', stockItemId: 'sheet-1', qty: 1,
+          reason: 'different reason');
+      expect(retry.status, StockOpStatus.alreadyApplied);
+      final List<StockMovementRow> rows = await stock.watchMovements().first;
+      expect(rows.firstWhere((StockMovementRow m) => m.id == 'out-note').note,
+          'original reason');
+      expect((await stock.watchStock().first).single.quantity, 4);
+    });
+
     test('reversing the same movement twice is refused', () async {
       await addSheet();
       await stock.consumeOut(

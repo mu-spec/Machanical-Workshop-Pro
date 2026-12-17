@@ -9,6 +9,8 @@
 /// will be created.
 library;
 
+import 'dart:convert';
+
 import 'cut_types.dart';
 
 const int kCsvMaxBytes = 256 * 1024;
@@ -81,7 +83,7 @@ CsvImportResult parsePiecesCsv(
   if (text.isEmpty) {
     return const CsvImportResult(rows: <PieceCsvRow>[], errors: <CsvRowError>[]);
   }
-  if (text.length > kCsvMaxBytes) {
+  if (utf8.encode(text).length > kCsvMaxBytes) {
     return CsvImportResult(
       rows: const <PieceCsvRow>[],
       errors: <CsvRowError>[

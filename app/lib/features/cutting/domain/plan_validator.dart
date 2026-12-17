@@ -108,7 +108,12 @@ ValidationReport validatePlan(CutJobInput input, CutPlanResult plan) {
     CutMode.cutPolygon =>
       // TRUE outline area (outer minus holes) — never the bbox.
       plan.placements.fold<double>(0, (double a, PiecePlacement p) =>
-          p.outlineM == null ? p.wM * p.hM : PolygonOps.area(p.outlineM!)),
+          a + (p.outlineM == null
+              ? p.wM * p.hM
+              : PolygonOps.area(p.outlineM!) -
+                  (p.holesM ?? const <List<double>>[]).fold<double>(
+                      0, (double sum, List<double> h) =>
+                          sum + PolygonOps.area(h)))),
     CutMode.cut2d =>
       plan.placements.fold<double>(0, (double a, PiecePlacement p) => a + p.wM * p.hM),
   };
@@ -527,8 +532,8 @@ void _validateGuillotine(
       _Panel? target;
       for (final _Panel p in panels) {
         if (s.orientation == 'v') {
-          if ((s.positionM - p.x).abs() < 1e-9 &&
-              s.yM >= p.y - 1e-9 &&
+          if ((s.xM - s.positionM).abs() < 1e-9 &&
+              (s.yM - p.y).abs() < 1e-9 &&
               s.yM + s.lengthM <= p.y + p.h + 1e-9 &&
               (s.lengthM - p.h).abs() < 1e-6 &&
               s.positionM > p.x + 1e-9 &&
@@ -536,9 +541,9 @@ void _validateGuillotine(
             target = p;
             break;
           }
-        } else {
-          if ((s.positionM - p.y).abs() < 1e-9 &&
-              s.xM >= p.x - 1e-9 &&
+        } else if (s.orientation == 'h') {
+          if ((s.yM - s.positionM).abs() < 1e-9 &&
+              (s.xM - p.x).abs() < 1e-9 &&
               s.xM + s.lengthM <= p.x + p.w + 1e-9 &&
               (s.lengthM - p.w).abs() < 1e-6 &&
               s.positionM > p.y + 1e-9 &&

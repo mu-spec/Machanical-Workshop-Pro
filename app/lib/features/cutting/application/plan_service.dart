@@ -16,6 +16,7 @@ import 'package:drift/drift.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/tables.dart';
 import '../domain/cut_types.dart';
+import '../domain/plan_validator.dart';
 import 'stock_service.dart';
 
 class SavedPlan {
@@ -186,6 +187,11 @@ class PlanService {
           message: 'An incomplete plan cannot be accepted — every piece '
               'must be placed or the plan marked incomplete.');
     }
+    final ValidationReport validation = validatePlan(input, plan);
+    if (!validation.ok) {
+      return StockOpResult(StockOpStatus.invalid,
+          message: 'Plan failed feasibility validation: ${validation.errors.first}');
+    }
     // Another accepted plan for the same job?
     final CutPlanRow? row = await planRowById(planId);
     if (row == null) {
@@ -214,6 +220,34 @@ class PlanService {
     final Map<String, Set<int>> used = usedInstances(plan);
     try {
       await _db.transaction(() async {
+        // Recheck status and competing plans under the same transaction as
+        // stock mutations; the earlier UI-friendly checks can race.
+        final CutPlanRow? current = await planRowById(planId);
+        if (current == null) {
+          throw _AcceptFailure(StockOpResult(StockOpStatus.notFound,
+              message: 'Plan not found.'));
+        }
+        if (current.status == 'accepted') {
+          throw _AcceptFailure(StockOpResult(StockOpStatus.alreadyApplied,
+              message: 'Plan already accepted.'));
+        }
+        final CutPlanRow? competing = await (_db.select(_db.cutPlans)
+              ..where((CutPlans p) => p.cutJobId.equals(current.cutJobId) &
+                  p.status.equals('accepted') & p.id.equals(planId).not())
+              ..limit(1))
+            .getSingleOrNull();
+        if (competing != null) {
+          throw _AcceptFailure(StockOpResult(StockOpStatus.invalid,
+              message: 'Another plan is already accepted for this job.'));
+        }
+        // Do not accept caller-substituted geometry under an existing id.
+        final Object? payload = jsonDecode(current.payloadJson);
+        if (payload is! Map<String, Object?> ||
+            jsonEncode(payload['input']) != jsonEncode(input.toJson()) ||
+            jsonEncode(payload['plan']) != jsonEncode(plan.toJson())) {
+          throw _AcceptFailure(StockOpResult(StockOpStatus.invalid,
+              message: 'Plan differs from the saved input or layout.'));
+        }
         for (final MapEntry<String, Set<int>> e in used.entries) {
           for (final int ordinal in e.value) {
             final String opId = 'accept:$planId:${e.key}:$ordinal';
@@ -223,8 +257,13 @@ class PlanService {
               qty: 1,
               cutJobId: row.cutJobId,
             );
-            if (!r.ok) {
-              throw _AcceptFailure(r);
+            if (r.status != StockOpStatus.ok) {
+              // An old operation id may be from a reversed acceptance;
+              // treating it as a new deduction would fabricate stock use.
+              throw _AcceptFailure(r.status == StockOpStatus.alreadyApplied
+                  ? StockOpResult(StockOpStatus.invalid,
+                      message: r.message ?? 'Stock operation was already applied.')
+                  : r);
             }
           }
         }
@@ -263,6 +302,18 @@ class PlanService {
     final Map<String, Set<int>> used = usedInstances(plan);
     try {
       await _db.transaction(() async {
+        final CutPlanRow? current = await planRowById(planId);
+        if (current == null || current.status != 'accepted') {
+          throw _AcceptFailure(const StockOpResult(StockOpStatus.invalid,
+              message: 'Plan is not currently accepted.'));
+        }
+        final Object? payload = jsonDecode(current.payloadJson);
+        if (payload is! Map<String, Object?> ||
+            jsonEncode(payload['input']) != jsonEncode(input.toJson()) ||
+            jsonEncode(payload['plan']) != jsonEncode(plan.toJson())) {
+          throw _AcceptFailure(const StockOpResult(StockOpStatus.invalid,
+              message: 'Plan differs from the saved input or layout.'));
+        }
         for (final MapEntry<String, Set<int>> e in used.entries) {
           for (final int ordinal in e.value) {
             final String opId = 'accept:$planId:${e.key}:$ordinal';

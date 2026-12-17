@@ -122,6 +122,38 @@ void main() {
       expect(plan.solverVersion, 1);
     });
 
+    test('multiple placed outlines subtract translated holes from material', () {
+      final CutJobInput job = _job(pieces: <PieceSpec>[
+        const PieceSpec(
+          id: 'ring', label: 'ring', widthM: 0.1, heightM: 0.1,
+          quantity: 2,
+          polygon: <double>[0, 0, 0.1, 0, 0.1, 0.1, 0, 0.1],
+          holes: <List<double>>[
+            <double>[0.02, 0.02, 0.04, 0.02, 0.04, 0.04, 0.02, 0.04],
+          ],
+        ),
+      ]);
+      final CutPlanResult plan = solvePolygon(job)!;
+      expect(plan.placements, hasLength(2));
+      expect(plan.metrics.partsM, closeTo(2 * (0.01 - 0.0004), 1e-10));
+      for (final PiecePlacement placement in plan.placements) {
+        final List<double> hole = placement.holesM!.single;
+        expect(PolygonOps.pointInPolygon(hole[0], hole[1], placement.outlineM!),
+            isTrue);
+      }
+      final ValidationReport report = validatePlan(job, plan);
+      expect(report.ok, isTrue, reason: report.errors.join('; '));
+      final Map<String, Object?> altered = plan.toJson();
+      final Map<String, Object?> metrics =
+          Map<String, Object?>.from(altered['metrics']! as Map<String, Object?>)
+            ..['partsM'] = 0.01;
+      altered['metrics'] = metrics;
+      final ValidationReport tampered =
+          validatePlan(job, CutPlanResult.fromJson(altered));
+      expect(tampered.ok, isFalse);
+      expect(tampered.errors.join('; '), contains('metrics.partsM'));
+    });
+
     test('two pieces never overlap and honour the spacing gap', () {
       final CutJobInput job = _job(pieces: <PieceSpec>[
         _rectPiece('a', 0.2, 0.2),

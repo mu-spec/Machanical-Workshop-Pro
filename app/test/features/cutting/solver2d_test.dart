@@ -95,6 +95,26 @@ void main() {
       expect(report.ok, isTrue, reason: report.errors.join('; '));
     });
 
+    test('independent validator rejects a shortened guillotine cut', () {
+      final CutJobInput input = _job(
+        stocks: <StockSpec>[_sheet('s1', 1, 1)],
+        pieces: <PieceSpec>[_part('p1', 0.49, 0.49, quantity: 2)],
+        kerfM: 0.01,
+      );
+      final CutPlanResult plan = solve2d(input, strategy: 'guillotine-bssf')!;
+      final Map<String, Object?> json = plan.toJson();
+      final List<Object?> cuts = List<Object?>.from(json['cutSteps']! as List);
+      final Map<String, Object?> first =
+          Map<String, Object?>.from(cuts.first! as Map<String, Object?>);
+      first['lengthM'] = (first['lengthM']! as num).toDouble() / 2;
+      cuts[0] = first;
+      json['cutSteps'] = cuts;
+      final ValidationReport report =
+          validatePlan(input, CutPlanResult.fromJson(json));
+      expect(report.ok, isFalse);
+      expect(report.errors.join('; '), contains('guillotine-feasible'));
+    });
+
     test('a part bigger than every sheet is reported unplaced', () {
       final CutJobInput input = _job(
         stocks: <StockSpec>[_sheet('s1', 1.0, 1.0)],

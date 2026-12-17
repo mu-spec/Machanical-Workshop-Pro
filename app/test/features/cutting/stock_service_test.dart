@@ -92,7 +92,7 @@ void main() {
       await addBar();
       final StockOpResult c = await stock.consume(
           opId: 'con-1', stockItemId: 'bar-1', qty: 99);
-      expect(c.status, StockOpStatus.invalid);
+      expect(c.status, StockOpStatus.insufficient);
       final StockItemRow row = (await stock.watchStock().first).first;
       expect(row.quantity, 4);
     });
@@ -109,7 +109,7 @@ void main() {
 
       final StockOpResult revAgain =
           await stock.reverse(opId: 'con-1', newOpId: 'rev-2');
-      expect(revAgain.status, StockOpStatus.alreadyApplied);
+      expect(revAgain.status, StockOpStatus.invalid);
       expect((await stock.watchStock().first).single.quantity, 4,
           reason: 'double reverse must not re-add');
     });
@@ -179,11 +179,18 @@ void main() {
               stockOrdinal: 0,
               xM: 3.01,
               yM: 0,
-              wM: 2.985,
+              wM: 2.99,
               hM: 0,
             ),
           ],
-          cutSteps: const <CutStep>[],
+          cutSteps: const <CutStep>[
+            CutStep(orientation: 'cross', positionM: 0, xM: 0, yM: 0,
+                lengthM: 0, stockSpecId: 'bar-1', stockOrdinal: 0),
+            CutStep(orientation: 'cross', positionM: 1.5025, xM: 1.5025,
+                yM: 0, lengthM: 0, stockSpecId: 'bar-1', stockOrdinal: 0),
+            CutStep(orientation: 'cross', positionM: 3.0075, xM: 3.0075,
+                yM: 0, lengthM: 0, stockSpecId: 'bar-1', stockOrdinal: 0),
+          ],
           unplaced: const <UnplacedPiece>[],
           metrics: const PlanMetrics(
             usedStockCount: 1,
@@ -192,7 +199,7 @@ void main() {
             kerfLossM: 0.01,
             trimLossM: 0,
             nonReusableWasteM: 0,
-            reusableOffcutM: 2.985,
+            reusableOffcutM: 2.99,
             untouchedStockM: 18,
             untouchedStockCount: 3,
             unplacedCount: 0,
@@ -225,7 +232,8 @@ void main() {
           await plans.acceptPlan(planId: planId, input: input, plan: plan);
       expect(accepted.ok, isTrue, reason: accepted.message);
 
-      row = (await stock.watchStock().first).single;
+      row = (await stock.watchStock().first)
+          .where((StockItemRow i) => !i.isOffcut).single;
       expect(row.quantity, 3, reason: 'one bar instance consumed');
       expect(row.isOffcut, isFalse);
 
@@ -235,7 +243,7 @@ void main() {
       final List<StockItemRow> offcuts =
           items.where((StockItemRow i) => i.isOffcut).toList();
       expect(offcuts, hasLength(1));
-      expect(offcuts.single.lengthM, closeTo(2.985, 1e-9));
+      expect(offcuts.single.lengthM, closeTo(2.99, 1e-9));
       expect(offcuts.single.sourceCutJobId, isNotNull);
 
       // Accepting again (same plan) reports alreadyApplied — no second
