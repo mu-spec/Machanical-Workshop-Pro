@@ -14,6 +14,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../../data/database/app_database.dart';
+import '../../../data/database/tables.dart';
 import '../domain/cut_types.dart';
 import 'stock_service.dart';
 

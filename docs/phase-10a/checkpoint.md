@@ -18,3 +18,9 @@ Status: **incomplete; not a compilation or release sign-off**. No analyzer, test
 6. After all source repairs, the owner must regenerate Drift and run their full analysis, migrations/backups, tests and builds. Address newly exposed diagnostics before any completion claim. Prior Phase 02–09 disclosures and Phase 09 deferred regression/accessibility/integration work remain in force.
 
 The full pasted analyzer report and resolved lockfile are the authoritative input, but are not checked into this repository. If they are unavailable in a later session, request them again rather than treating this ledger as an exhaustive list of the 1,012 reported errors. Pure style lint cleanup is deferred.
+
+## Database-focused follow-up checkpoint
+
+Source repair adjusts multi-version upgrades so that tables created in their current shape are not altered a second time, creates the project job-number index after adding its column, and recreates legacy attachments only when the old table actually existed. It also makes defaults explicit in constrained column SQL and adds missing table-definition imports in cutting persistence services. These changes require owner-side generated-code, migration and backup verification; they do not establish that all Drift, repository or backup compilation errors are resolved.
+
+The owner chose to push this follow-up without synchronizing `app/pubspec.lock`: the exact owner-resolved lockfile was not available in the workspace or retained context. Exact synchronization remains outstanding and must use the complete owner-supplied file, including transitive packages and hashes. No analysis, tests, builds or code generation were run.

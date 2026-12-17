@@ -176,7 +176,6 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(invoices);
             await m.createTable(attachments);
             await m.createTable(projectServiceLinks);
-            await m.createIndex(idxProjectsJobNumber);
 
             await m.addColumn(projects, projects.jobNumber);
             await m.addColumn(projects, projects.customerId);
@@ -184,30 +183,37 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(projects, projects.priority);
             await m.addColumn(projects, projects.dueDate);
             await m.addColumn(projects, projects.notes);
+            await m.createIndex(idxProjectsJobNumber);
 
-            await m.addColumn(appSettings, appSettings.workshopName);
-            await m.addColumn(appSettings, appSettings.workshopLogoPath);
-            await m.addColumn(appSettings, appSettings.workshopAddress);
-            await m.addColumn(appSettings, appSettings.workshopPhone);
-            await m.addColumn(appSettings, appSettings.workshopEmail);
-            await m.addColumn(appSettings, appSettings.workshopTaxId);
-            await m.addColumn(appSettings, appSettings.defaultCurrency);
-            await m.addColumn(appSettings, appSettings.quotationTerms);
-            await m.addColumn(appSettings, appSettings.quoteValidityDays);
-            await m.addColumn(appSettings, appSettings.paymentInstructions);
-            await m.addColumn(appSettings, appSettings.docQuotePrefix);
-            await m.addColumn(appSettings, appSettings.docInvoicePrefix);
-            await m.addColumn(appSettings, appSettings.docReceiptPrefix);
-            await m.addColumn(appSettings, appSettings.docQuoteSeq);
-            await m.addColumn(appSettings, appSettings.docInvoiceSeq);
-            await m.addColumn(appSettings, appSettings.docReceiptSeq);
+            // Tables created earlier in this same upgrade already have the
+            // current columns. Only alter tables present in the old database.
+            if (from >= 2) {
+              await m.addColumn(appSettings, appSettings.workshopName);
+              await m.addColumn(appSettings, appSettings.workshopLogoPath);
+              await m.addColumn(appSettings, appSettings.workshopAddress);
+              await m.addColumn(appSettings, appSettings.workshopPhone);
+              await m.addColumn(appSettings, appSettings.workshopEmail);
+              await m.addColumn(appSettings, appSettings.workshopTaxId);
+              await m.addColumn(appSettings, appSettings.defaultCurrency);
+              await m.addColumn(appSettings, appSettings.quotationTerms);
+              await m.addColumn(appSettings, appSettings.quoteValidityDays);
+              await m.addColumn(appSettings, appSettings.paymentInstructions);
+              await m.addColumn(appSettings, appSettings.docQuotePrefix);
+              await m.addColumn(appSettings, appSettings.docInvoicePrefix);
+              await m.addColumn(appSettings, appSettings.docReceiptPrefix);
+              await m.addColumn(appSettings, appSettings.docQuoteSeq);
+              await m.addColumn(appSettings, appSettings.docInvoiceSeq);
+              await m.addColumn(appSettings, appSettings.docReceiptSeq);
+            }
 
-            await m.addColumn(stockItems, stockItems.category);
-            await m.addColumn(stockItems, stockItems.supplier);
-            await m.addColumn(stockItems, stockItems.binLocation);
-            await m.addColumn(stockItems, stockItems.minStock);
-            await m.addColumn(stockItems, stockItems.unit);
-            await m.addColumn(stockItems, stockItems.notes);
+            if (from >= 6) {
+              await m.addColumn(stockItems, stockItems.category);
+              await m.addColumn(stockItems, stockItems.supplier);
+              await m.addColumn(stockItems, stockItems.binLocation);
+              await m.addColumn(stockItems, stockItems.minStock);
+              await m.addColumn(stockItems, stockItems.unit);
+              await m.addColumn(stockItems, stockItems.notes);
+            }
           }
           if (from < 8) {
             // 7 -> 8 adds the Phase 07 Machine Doctor & service manager:
@@ -237,33 +243,35 @@ class AppDatabase extends _$AppDatabase {
             // documented table-recreate path: build the new shape, copy,
             // swap. Column order below matches the drift definition; names
             // and defaults are what the schema check compares.
-            await customStatement(
-              'CREATE TABLE attachments_new ('
-              'id TEXT NOT NULL PRIMARY KEY, '
-              'project_id TEXT, '
-              "subject_kind TEXT NOT NULL DEFAULT 'project', "
-              'subject_id TEXT, '
-              'file_name TEXT NOT NULL, '
-              'stored_path TEXT NOT NULL UNIQUE, '
-              "mime_type TEXT NOT NULL DEFAULT '', "
-              'size_bytes INTEGER NOT NULL DEFAULT 0, '
-              "kind TEXT NOT NULL DEFAULT 'other', "
-              "note TEXT NOT NULL DEFAULT '', "
-              'created_at INTEGER NOT NULL)',
-            );
-            await customStatement(
-              'INSERT INTO attachments_new (id, project_id, subject_kind, '
-              'subject_id, file_name, stored_path, mime_type, size_bytes, '
-              "kind, note, created_at) SELECT id, project_id, 'project', "
-              'NULL, file_name, stored_path, mime_type, size_bytes, kind, '
-              'note, created_at FROM attachments',
-            );
-            await customStatement('DROP TABLE attachments');
-            await customStatement(
-              'ALTER TABLE attachments_new RENAME TO attachments',
-            );
-            // The recreate dropped the old table's index with it — put the
-            // project index back so an upgraded schema matches a fresh one.
+            if (from >= 7) {
+              await customStatement(
+                'CREATE TABLE attachments_new ('
+                'id TEXT NOT NULL PRIMARY KEY, '
+                'project_id TEXT, '
+                "subject_kind TEXT NOT NULL DEFAULT 'project', "
+                'subject_id TEXT, '
+                'file_name TEXT NOT NULL, '
+                'stored_path TEXT NOT NULL UNIQUE, '
+                "mime_type TEXT NOT NULL DEFAULT '', "
+                'size_bytes INTEGER NOT NULL DEFAULT 0, '
+                "kind TEXT NOT NULL DEFAULT 'other', "
+                "note TEXT NOT NULL DEFAULT '', "
+                'created_at INTEGER NOT NULL)',
+              );
+              await customStatement(
+                'INSERT INTO attachments_new (id, project_id, subject_kind, '
+                'subject_id, file_name, stored_path, mime_type, size_bytes, '
+                "kind, note, created_at) SELECT id, project_id, 'project', "
+                'NULL, file_name, stored_path, mime_type, size_bytes, kind, '
+                'note, created_at FROM attachments',
+              );
+              await customStatement('DROP TABLE attachments');
+              await customStatement(
+                'ALTER TABLE attachments_new RENAME TO attachments',
+              );
+            }
+            // The old index was dropped with the recreated table; for an
+            // older database, the current-shaped table was just created.
             await m.createIndex(idxAttachmentsProject);
           }
           if (from < 9) {

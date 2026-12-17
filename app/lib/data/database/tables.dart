@@ -48,13 +48,13 @@ class Projects extends Table {
 
   /// draft | active | on-hold | completed | cancelled.
   TextColumn get status => text().withDefault(const Constant('draft')).customConstraint(
-            "NOT NULL CHECK (status IN ('draft','active','on-hold','completed','cancelled'))",
+            "NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','on-hold','completed','cancelled'))",
           )();
 
   /// low | normal | high | urgent — shown on the edit form and as the
   /// workspace chip, where the approved designs carry a priority affordance.
   TextColumn get priority => text().withDefault(const Constant('normal')).customConstraint(
-            "NOT NULL CHECK (priority IN ('low','normal','high','urgent'))",
+            "NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent'))",
           )();
 
   DateTimeColumn get dueDate => dateTime().nullable()();
@@ -637,7 +637,7 @@ class StockItems extends Table {
   /// mirrors `isOffcut` for rows created by the stock service; both are set
   /// together, never independently.
   TextColumn get category => text().withDefault(const Constant('raw')).customConstraint(
-            "NOT NULL CHECK (category IN ('raw','spare','consumable','offcut','other'))",
+            "NOT NULL DEFAULT 'raw' CHECK (category IN ('raw','spare','consumable','offcut','other'))",
           )();
   TextColumn get supplier => text().nullable()();
   /// Bin / shelf location label, free text.
@@ -822,7 +822,7 @@ class Quotations extends Table {
   /// draft | issued | accepted | rejected | superseded
   TextColumn get status =>
       text().withDefault(const Constant('draft')).customConstraint(
-            "NOT NULL CHECK (status IN ('draft','issued','accepted','rejected','superseded'))",
+            "NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','issued','accepted','rejected','superseded'))",
           )();
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get currency => text().withDefault(const Constant(''))();
@@ -918,7 +918,7 @@ class Invoices extends Table {
   TextColumn get customerId => text().nullable()();
   /// recorded | partial | paid
   TextColumn get status => text().withDefault(const Constant('recorded')).customConstraint(
-            "NOT NULL CHECK (status IN ('recorded','partial','paid'))",
+            "NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded','partial','paid'))",
           )();
   IntColumn get amountMinor => integer()();
   TextColumn get currency => text().withDefault(const Constant(''))();
