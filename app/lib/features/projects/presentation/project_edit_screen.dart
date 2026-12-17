@@ -56,7 +56,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
 
   Future<void> _load() async {
     final List<Project> projects =
-        await ref.read(projectListProvider).first;
+        await ref.read(projectListProvider.future);
     final Project? p = projects
         .where((Project p) => p.id == widget.projectId)
         .firstOrNull;
@@ -120,10 +120,10 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
         });
       case ProjectSaved():
         context.pop();
-      case ProjectRejected(:final String message):
+      case ProjectRejected(:final validation):
         setState(() {
           _busy = false;
-          _error = message;
+          _error = validation.message;
         });
       case ProjectWriteFailed():
         setState(() {

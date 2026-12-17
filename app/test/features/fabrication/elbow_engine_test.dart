@@ -173,7 +173,7 @@ void main() {
 
       final GenerationOutcome thick = engine.generate(buildRequest(
         canonical: fixture,
-        t: 0.1, // == D
+        thicknessM: 0.1, // == D
       ));
       expect(thick.design, isNull);
       expect(thick.issues.map((ValidationIssue i) => i.field), contains('t'));

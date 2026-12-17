@@ -55,7 +55,7 @@ class FlutterMaintenanceNotifier implements MaintenanceNotifierPort {
       // platform reports.
     }
     await _plugin.initialize(
-      const InitializationSettings(
+      settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(),
       ),
@@ -85,7 +85,7 @@ class FlutterMaintenanceNotifier implements MaintenanceNotifierPort {
     // Drop everything this port owns, then queue exactly the targets —
     // a schedule that vanished from the rows stops reminding.
     for (final int id in _queuedIds) {
-      await _plugin.cancel(id);
+      await _plugin.cancel(id: id);
     }
     _queuedIds.clear();
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
@@ -110,7 +110,7 @@ class FlutterMaintenanceNotifier implements MaintenanceNotifierPort {
       return;
     }
     final int id = _idFor(scheduleId);
-    await _plugin.cancel(id);
+    await _plugin.cancel(id: id);
     _queuedIds.remove(id);
   }
 

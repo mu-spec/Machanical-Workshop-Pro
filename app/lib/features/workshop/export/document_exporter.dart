@@ -23,7 +23,7 @@ class DocumentExporter {
     String dialogTitle = 'Save file',
   }) async {
     try {
-      final String? saved = await FilePicker.saveFile(
+      final Uri? saved = await FilePicker.saveFile(
         dialogTitle: dialogTitle,
         fileName: suggestedName,
         bytes: bytes,

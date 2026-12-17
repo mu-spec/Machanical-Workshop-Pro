@@ -12,6 +12,8 @@ import 'dart:convert';
 
 import '../../../data/database/app_database.dart';
 import '../domain/quotation_totals.dart';
+import '../domain/money.dart';
+import '../../home/domain/project.dart';
 import '../domain/workshop_profile.dart';
 import 'text_pdf.dart';
 
@@ -125,7 +127,7 @@ class QuotationDocument {
     required List<QuoteLineRow> lines,
     CustomerRow? liveCustomer,
     WorkshopProfile? liveProfile,
-    ProjectRow? liveProject,
+    Project? liveProject,
   }) {
     final bool issued = quote.status != 'draft';
     final String currency = quote.currency;

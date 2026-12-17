@@ -7,6 +7,7 @@ library;
 import 'package:drift/drift.dart';
 
 import 'package:mwp_workshop/data/database/app_database.dart';
+import 'package:mwp_workshop/data/database/tables.dart' show MaintenanceSchedules;
 import 'package:mwp_workshop/features/machine_doctor/domain/maintenance_notifier.dart';
 
 class MaintenanceScheduleService {

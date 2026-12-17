@@ -775,7 +775,7 @@ class PatternDesign {
 ///    supported and **no** outline exists. Refusals never contain
 ///    geometry.
 class GenerationOutcome {
-  const GenerationOutcome({
+  GenerationOutcome({
     this.design,
     this.refusalReason,
     this.issues = const <ValidationIssue>[],

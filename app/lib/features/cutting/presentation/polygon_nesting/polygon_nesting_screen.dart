@@ -37,6 +37,8 @@ import '../../application/cut_runner.dart';
 import '../../application/pattern_bridge.dart';
 import '../../application/stock_service.dart';
 import '../../domain/cut_types.dart';
+import '../../domain/polygon_ops.dart';
+import '../../domain/solver_polygon.dart';
 import '../../domain/csv_io.dart';
 import '../../domain/cut_pdf_writer.dart';
 import '../../domain/plan_dxf.dart';
@@ -452,8 +454,15 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
       _plan = null;
       _refusal = null;
       _grainMarked = picked.approximation.method != 'exact';
-      for (final PieceSpec s in _pieces) {
-        s.grainSensitive = _grainMarked;
+      for (int i = 0; i < _pieces.length; i++) {
+        final PieceSpec s = _pieces[i];
+        _pieces[i] = PieceSpec(
+          id: s.id, label: s.label, lengthM: s.lengthM,
+          widthM: s.widthM, heightM: s.heightM, quantity: s.quantity,
+          allowRotation: s.allowRotation, grainSensitive: _grainMarked,
+          materialId: s.materialId, profileType: s.profileType,
+          polygon: s.polygon, holes: s.holes,
+        );
       }
     });
     _notify('Pattern imported',
@@ -469,7 +478,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
         StockSpec(
           id: s.id,
           label: s.label,
-          kind: 'sheet',
+          kind: StockKind.sheet,
           widthM: s.widthM,
           heightM: s.heightM,
           lengthM: 0,
@@ -617,7 +626,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
       final QuotationRow draft;
       if (drafts.isEmpty) {
         final String currency =
-            ref.read(workshopProfileProvider).data?.defaultCurrency ?? '';
+            ref.read(workshopProfileProvider).valueOrNull?.defaultCurrency ?? '';
         draft = await repo.createDraft(
             currency: currency.isEmpty ? 'USD' : currency,
             title: 'Nesting materials');
@@ -824,7 +833,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
                         title: Text(
                             '${p.label} · ${p.id} ×${p.quantity}'),
                         subtitle: Text(p.hasPolygon
-                            ? 'Polygon · ${p.polygon.length ~/ 2} vertices'
+                            ? 'Polygon · ${p.polygon!.length ~/ 2} vertices'
                                 '${p.holes != null ? ' · ${p.holes!.length} hole(s)' : ''}'
                             : '${(p.widthM * 1000).toStringAsFixed(0)} × '
                                 '${(p.heightM * 1000).toStringAsFixed(0)} mm'),

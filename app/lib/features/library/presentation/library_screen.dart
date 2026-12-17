@@ -37,6 +37,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_record.dart';
+import '../../identify/application/saved_parts.dart' show PartSnapshot;
 
 /// One Library category.
 ///

@@ -98,7 +98,6 @@ void main() {
               name: 'Shaft seal',
               kind: 'component',
               createdAt: DateTime.utc(2026, 1, 1),
-              updatedAt: DateTime.utc(2026, 1, 1),
             ),
           );
       await repo.createServiceRecord(

@@ -39,7 +39,7 @@ StockSpec _bar(String id, double lengthM,
       lengthM: lengthM,
       quantity: quantity,
       unitCost: unitCost,
-      currency: currency,
+      currency: currency ?? '',
     );
 
 PieceSpec _piece(String id, double lengthM, {int quantity = 1}) =>
@@ -173,7 +173,7 @@ void main() {
       )!;
       // 8 pieces of 1.0 + kerf need more than one bar → two opened, two
       // currencies → no cost is quoted.
-      expect(mixed.metrics.openedCount, greaterThan(1));
+      expect(mixed.metrics.usedStockCount, greaterThan(1));
       expect(mixed.metrics.estimatedCost, isNull);
     });
 

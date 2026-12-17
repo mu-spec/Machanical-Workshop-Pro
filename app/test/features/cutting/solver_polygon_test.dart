@@ -32,7 +32,7 @@ void main() {
               const StockSpec(
                 id: 'sheet-1',
                 label: 'Sheet',
-                kind: 'sheet',
+                kind: StockKind.sheet,
                 widthM: 0.5,
                 heightM: 0.5,
                 quantity: 1,
@@ -79,7 +79,7 @@ void main() {
         pieces: <PieceSpec>[_rectPiece('a', 0.1, 0.1)],
         stocks: <StockSpec>[
           const StockSpec(
-              id: 's', label: 's', kind: 'sheet', widthM: 0, heightM: 0),
+              id: 's', label: 's', kind: StockKind.sheet, widthM: 0, heightM: 0),
         ],
       );
       expect(validatePolygonJob(job), isNotEmpty);

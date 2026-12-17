@@ -351,7 +351,7 @@ void main() {
     test('a calculation whose inputsJson is not an object refuses', () {
       final Map<String, Object?> doc = _v3Doc(
         calculations: <BackupCalculation>[
-          const BackupCalculation(
+          BackupCalculation(
             id: 'calc-1',
             calculatorId: 'c01',
             title: 'Bad inputs',
@@ -386,7 +386,7 @@ void main() {
     test('a formula whose variablesJson is not an array refuses', () {
       final Map<String, Object?> doc = _v3Doc(
         formulas: <BackupCustomFormula>[
-          const BackupCustomFormula(
+          BackupCustomFormula(
             id: 'formula-1',
             name: 'Bad vars',
             expression: 'a + b',

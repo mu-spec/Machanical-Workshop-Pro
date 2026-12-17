@@ -6,6 +6,7 @@
 // the production code.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mwp_workshop/features/fabrication/domain/pattern/pattern_dto.dart' show GenerationOutcome;
 import 'package:mwp_workshop/features/fabrication/domain/families/engine_api.dart';
 import 'package:mwp_workshop/features/fabrication/domain/families/square_round_engine.dart';
 

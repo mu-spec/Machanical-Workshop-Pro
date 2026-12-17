@@ -215,7 +215,7 @@ class _SectionCard extends StatelessWidget {
   const _SectionCard({
     required this.title,
     required this.icon,
-    required this.children,
+    this.children = const <Widget>[],
     this.subtitle,
     this.onTap,
   });

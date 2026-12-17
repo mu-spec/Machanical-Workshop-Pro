@@ -177,6 +177,11 @@ class _ProjectFormState extends ConsumerState<_ProjectForm> {
           _validation = validation;
           _touched = true;
         });
+      case ProjectConflict(:final String message):
+        setState(() {
+          _saving = false;
+          _failure = message;
+        });
       case ProjectWriteFailed():
         setState(() {
           _saving = false;

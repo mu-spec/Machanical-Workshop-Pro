@@ -280,7 +280,7 @@ class _CutStockScreenState extends ConsumerState<CutStockScreen> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext ctx) => StatefulBuilder(
-        builder: (void Function(VoidCallback) setD, Widget? _) => AlertDialog(
+        builder: (BuildContext ctx, StateSetter setD) => AlertDialog(
           title: const Text('Add stock'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

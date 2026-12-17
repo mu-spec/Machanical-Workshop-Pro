@@ -33,7 +33,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   bool _busy = false;
 
   List<QuotationRow> _quotes() =>
-      ref.read(quotationListProvider).data ?? <QuotationRow>[];
+      ref.read(quotationListProvider).valueOrNull ?? <QuotationRow>[];
   Future<
       (List<QuotationRow>, List<StockItemRow>, List<InvoiceRow>)>
       _loadAll() async {

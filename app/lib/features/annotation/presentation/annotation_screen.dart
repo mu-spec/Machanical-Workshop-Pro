@@ -151,7 +151,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
     if (doc == null) {
       return;
     }
-    final PdfPage page = doc.pages[_editor.currentPage - 1];
+    final PdfPage page = await doc.getPage(_editor.currentPage);
     // Bounded raster: 2× the pt size, capped at 2048 px on the long edge.
     double w = page.width * 2;
     double h = page.height * 2;

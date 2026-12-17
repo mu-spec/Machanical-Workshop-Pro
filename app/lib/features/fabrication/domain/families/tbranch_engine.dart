@@ -199,7 +199,7 @@ class TBranchEngine implements FabricationEngine {
       approximation: ApproximationInfo(
         method: 'isometric-cylinder-development',
         maxErrorM: chordErr,
-        errorMessage:
+        basis:
             'Saddle edge tessellated to chord ≤ ${(chordErr * 1000).toStringAsFixed(2)} mm '
             'over $n stations',
       ),

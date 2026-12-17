@@ -292,7 +292,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,7 +419,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               tileColor: AppColors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppColors.border),
+                border: Border.all(color: AppColors.border),
               ),
               title: const Text('Due date', style: AppTypography.fieldLabel),
               subtitle: Text(_date(_due)),

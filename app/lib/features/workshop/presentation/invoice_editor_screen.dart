@@ -190,7 +190,7 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
 
   String _customerName(String id) {
     final List<CustomerRow> rows =
-        ref.watch(customerListProvider).data ?? <CustomerRow>[];
+        ref.watch(customerListProvider).valueOrNull ?? <CustomerRow>[];
     for (final CustomerRow c in rows) {
       if (c.id == id) return c.name;
     }

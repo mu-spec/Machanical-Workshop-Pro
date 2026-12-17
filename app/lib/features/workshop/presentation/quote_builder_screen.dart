@@ -18,7 +18,7 @@ import '../../home/domain/project.dart';
 import '../domain/money.dart';
 import '../domain/quotation_totals.dart';
 import '../export/quotation_document.dart';
-import 'quote_line_editor_screen.dart';
+import 'quote_line_editor_screen.dart' hide parsePercentToPpm;
 
 class QuoteBuilderScreen extends ConsumerStatefulWidget {
   const QuoteBuilderScreen({required this.quotationId, super.key});
@@ -103,7 +103,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
 
   Future<void> _pickCustomer(QuotationRow q) async {
     final List<CustomerRow> customers =
-        ref.watch(customerListProvider).data ?? <CustomerRow>[];
+        ref.watch(customerListProvider).valueOrNull ?? <CustomerRow>[];
     final CustomerRow? pick = await showDialog<CustomerRow>(
       context: context,
       builder: (BuildContext ctx) => SimpleDialog(
@@ -131,7 +131,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
 
   Future<void> _pickProject(QuotationRow q) async {
     final List<Project> projects =
-        ref.watch(projectListProvider).data ?? <Project>[];
+        ref.watch(projectListProvider).valueOrNull ?? <Project>[];
     final Project? pick = await showDialog<Project>(
       context: context,
       builder: (BuildContext ctx) => SimpleDialog(
@@ -256,7 +256,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
 
   Future<void> _importStock(QuotationRow q) async {
     final List<StockItemRow> stock =
-        await ref.read(appDatabaseProvider).watchStock().first;
+        await ref.read(stockServiceProvider).watchStock().first;
     if (!mounted) return;
     final Set<String> selected = <String>{};
     final bool? ok = await showDialog<bool>(
@@ -370,15 +370,15 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncSnapshot<List<QuotationRow>> snap =
+    final AsyncValue<List<QuotationRow>> snap =
         ref.watch(quotationListProvider);
-    final QuotationRow? quote = snap.data
+    final QuotationRow? quote = snap.valueOrNull
         ?.where((QuotationRow q) => q.id == widget.quotationId)
         .firstOrNull;
-    final AsyncSnapshot<List<QuoteLineRow>> linesSnap =
+    final AsyncValue<List<QuoteLineRow>> linesSnap =
         ref.watch(quotationLinesProvider(widget.quotationId));
 
-    if (!snap.hasData || quote == null || !linesSnap.hasData) {
+    if ((snap.valueOrNull == null) || quote == null || (linesSnap.valueOrNull == null)) {
       return Scaffold(
         backgroundColor: AppColors.canvas,
         appBar: AppBar(
@@ -405,10 +405,10 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
       );
     }
     _fillMeta(q);
-    final List<QuoteLineRow> lines = linesSnap.data!;
+    final List<QuoteLineRow> lines = linesSnap.valueOrNull!;
     final QuotationTotals totals = computeQuotationTotals(
       lines: lines
-          .map((QuoteLineRow l) => QuoteLineInput(
+          .map((QuoteLineRow l) => QuotationLineInput(
                 id: l.id,
                 currency: l.currency,
                 quantityMicros: l.quantityMicros,
@@ -425,17 +425,17 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
       ),
     );
     final String currency = q.currency;
-    final String mismatchMessage = totals.hasCurrencyMismatch
+    final String? mismatchMessage = totals.hasCurrencyMismatch
         ? 'Lines in other currencies were excluded from these totals: '
             '${totals.currencyMismatches.join(', ')}. Fix the line '
             'currency before issuing.'
         : null;
 
-    final CustomerRow? customer = (ref.watch(customerListProvider).data ??
+    final CustomerRow? customer = (ref.watch(customerListProvider).valueOrNull ??
             <CustomerRow>[])
         .where((CustomerRow c) => c.id == q.customerId)
         .firstOrNull;
-    final Project? project = (ref.watch(projectListProvider).data ??
+    final Project? project = (ref.watch(projectListProvider).valueOrNull ??
             <Project>[])
         .where((Project p) => p.id == q.projectId)
         .firstOrNull;

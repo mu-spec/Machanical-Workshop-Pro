@@ -22,7 +22,7 @@ void main() {
       StockSpec(
         id: 'sheet-1',
         label: 'Sheet A',
-        kind: 'sheet',
+        kind: StockKind.sheet,
         widthM: 0.5,
         heightM: 0.5,
         quantity: 1,

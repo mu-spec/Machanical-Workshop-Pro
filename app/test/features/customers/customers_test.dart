@@ -9,6 +9,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mwp_workshop/data/database/app_database.dart';
+import 'package:mwp_workshop/features/home/domain/project.dart';
 import 'package:mwp_workshop/data/repositories/customer_repository.dart';
 import 'package:mwp_workshop/data/repositories/project_repository.dart';
 import 'package:mwp_workshop/data/repositories/quotation_repository.dart';

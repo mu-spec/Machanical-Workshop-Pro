@@ -256,7 +256,7 @@ class _NameplateScreenState extends ConsumerState<NameplateScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: const BorderSide(color: AppColors.border),
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: Text(
                       _rawText!.isEmpty ? '(no text found)' : _rawText!,

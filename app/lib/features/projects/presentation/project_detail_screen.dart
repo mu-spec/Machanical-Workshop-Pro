@@ -34,6 +34,7 @@ import '../../cutting/application/cut_session.dart';
 import '../../cutting/application/plan_service.dart';
 import '../../identify/application/saved_parts.dart';
 import '../../../data/database/app_database.dart';
+import '../../../data/repositories/fabrication_repository.dart' show SavedFabricationDesign;
 import '../application/project_actions.dart';
 import '../domain/project_name.dart';
 import 'projects_screen.dart' show DeleteProjectDialog;

@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -32,12 +33,12 @@ class QuotationPreviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncSnapshot<List<QuotationRow>> snap =
+    final AsyncValue<List<QuotationRow>> snap =
         ref.watch(quotationListProvider);
-    final QuotationRow? quote = snap.data
+    final QuotationRow? quote = snap.valueOrNull
         ?.where((QuotationRow q) => q.id == quotationId)
         .firstOrNull;
-    final AsyncSnapshot<List<QuoteLineRow>> linesSnap =
+    final AsyncValue<List<QuoteLineRow>> linesSnap =
         ref.watch(quotationLinesProvider(quotationId));
 
     if (snap.hasError) {
@@ -50,7 +51,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
         ),
       );
     }
-    if (!snap.hasData || quote == null || !linesSnap.hasData) {
+    if ((snap.valueOrNull == null) || quote == null || (linesSnap.valueOrNull == null)) {
       return _shell(
         context,
         title: 'Quotation',
@@ -60,9 +61,9 @@ class QuotationPreviewScreen extends ConsumerWidget {
 
     final QuotationDocument doc = QuotationDocument.fromRows(
       quote: quote,
-      lines: linesSnap.data!,
+      lines: linesSnap.valueOrNull!,
       liveCustomer: _findCustomer(ref, quote.customerId),
-      liveProfile: ref.watch(workshopProfileProvider).data,
+      liveProfile: ref.watch(workshopProfileProvider).valueOrNull,
       liveProject: _findProject(ref, quote.projectId),
     );
 
@@ -84,7 +85,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.gutter),
         children: <Widget>[
-          _statusCard(context, ref, quote, linesSnap.data!),
+          _statusCard(context, ref, quote, linesSnap.valueOrNull!),
           const SizedBox(height: AppSpacing.md),
           _documentCard(doc),
           const SizedBox(height: AppSpacing.md),
@@ -120,7 +121,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
   CustomerRow? _findCustomer(WidgetRef ref, String? id) {
     if (id == null || id.isEmpty) return null;
     final List<CustomerRow> rows =
-        ref.watch(customerListProvider).data ?? <CustomerRow>[];
+        ref.watch(customerListProvider).valueOrNull ?? <CustomerRow>[];
     for (final CustomerRow r in rows) {
       if (r.id == id) return r;
     }
@@ -130,7 +131,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
   Project? _findProject(WidgetRef ref, String? id) {
     if (id == null || id.isEmpty) return null;
     final List<Project> rows =
-        ref.watch(projectListProvider).data ?? <Project>[];
+        ref.watch(projectListProvider).valueOrNull ?? <Project>[];
     for (final Project p in rows) {
       if (p.id == id) return p;
     }
@@ -301,7 +302,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
       BuildContext context, WidgetRef ref, QuotationRow q) async {
     final QuotationRow? next =
         await ref.read(quotationRepositoryProvider).revise(q.id);
-    if (context.mounted) {
+    if (context.mounted && next != null) {
       context.pushReplacementNamed('quoteBuilder',
           pathParameters: <String, String>{'id': next.id});
     }

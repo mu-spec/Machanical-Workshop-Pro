@@ -244,7 +244,7 @@ void main() {
         hasLength(1),
       );
       expect(
-        await stock.watchStock(search: 'blade').first.single.id,
+        (await stock.watchStock(search: 'blade').first).single.id,
         'blade-1',
       );
       expect(

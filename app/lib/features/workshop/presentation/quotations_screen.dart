@@ -34,10 +34,10 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
   bool _outdatedOnly = false;
 
   Future<void> _newQuotation() async {
-    final AsyncSnapshot<List<Project>> projects =
+    final AsyncValue<List<Project>> projects =
         ref.watch(projectListProvider);
-    final List<Project> open = (projects.data ?? <Project>[])
-        .where((ProjectRow p) =>
+    final List<Project> open = (projects.valueOrNull ?? <Project>[])
+        .where((Project p) =>
             p.status != 'completed' && p.status != 'cancelled')
         .toList();
     if (!mounted) return;
@@ -104,7 +104,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
   }
 
   String _defaultCurrency() {
-    final WorkshopProfile? p = ref.watch(workshopProfileProvider).data;
+    final WorkshopProfile? p = ref.watch(workshopProfileProvider).valueOrNull;
     return (p?.defaultCurrency.isNotEmpty ?? false)
         ? p!.defaultCurrency
         : 'USD';
@@ -112,9 +112,9 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncSnapshot<List<QuotationRow>> snapshot =
+    final AsyncValue<List<QuotationRow>> snapshot =
         ref.watch(quotationListProvider);
-    final List<QuotationRow> all = snapshot.data ?? <QuotationRow>[];
+    final List<QuotationRow> all = snapshot.valueOrNull ?? <QuotationRow>[];
     final List<QuotationRow> rows = all
         .where((QuotationRow q) =>
             (_status == 'all' || q.status == _status) &&
@@ -171,7 +171,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                 ? Center(
                     child: Text('Quotations could not be loaded.',
                         style: AppTypography.emptyBody))
-                : !snapshot.hasData
+                : (snapshot.valueOrNull == null)
                     ? const Center(child: CircularProgressIndicator())
                     : rows.isEmpty
                         ? Center(
@@ -231,9 +231,9 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                                                   'rev ${q.revision}',
                                                   if (q.sourceOutdated)
                                                     'SOURCE CHANGED',
-                                                  if (q.customerSnapshot != null)
+                                                  if (q.customerSnapshotJson != null)
                                                     _snapshotName(
-                                                        q.customerSnapshot!),
+                                                        q.customerSnapshotJson!),
                                                 ].join(' · '),
                                                 style:
                                                     AppTypography.cardSubtitle,

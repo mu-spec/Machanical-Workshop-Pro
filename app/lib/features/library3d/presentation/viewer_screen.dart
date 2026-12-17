@@ -9,6 +9,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import '../../../data/database/app_database.dart' show ModelDocumentRow;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -407,10 +408,10 @@ class _ModelViewerScreenState extends ConsumerState<ModelViewerScreen>
   }
 
   Widget _statusMessage(String key, IconData icon, String title, String body) {
-    return Center(
+    return Padding(
       key: ValueKey<String>(key),
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
+      child: Center(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(icon, color: AppColors.white.withValues(alpha: 0.72), size: 36),
@@ -436,7 +437,7 @@ class _ModelViewerScreenState extends ConsumerState<ModelViewerScreen>
                 style: TextStyle(color: Color(0xFF7FC4FF))),
           ),
         ],
-      ),
+      )),
     );
   }
 

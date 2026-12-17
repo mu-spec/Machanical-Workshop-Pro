@@ -313,7 +313,7 @@ int? markupToMarginPpm(int markupPpm) {
   if (markupPpm <= -1000000) return null; // revenue would be ≤ 0
   final BigInt numerator = BigInt.from(markupPpm) * BigInt.from(1000000);
   final BigInt denominator = BigInt.from(1000000) + BigInt.from(markupPpm);
-  final BigInt result = Money.divRoundAway(numerator, denominator);
+  final BigInt result = divRoundAway(numerator, denominator);
   return result.toInt();
 }
 
@@ -322,7 +322,7 @@ int? markupToMarginPpm(int markupPpm) {
 int? profitFromMarkup(int costMinor, int markupPpm) {
   if (costMinor <= 0) return null;
   final BigInt product = BigInt.from(costMinor) * BigInt.from(markupPpm);
-  final BigInt result = Money.divRoundAway(product, BigInt.from(1000000));
+  final BigInt result = divRoundAway(product, BigInt.from(1000000));
   if (result.bitLength > 62) {
     throw const MoneyException('Amount out of range.');
   }

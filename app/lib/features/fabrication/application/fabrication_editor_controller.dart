@@ -375,7 +375,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   /// when a required number cannot be parsed (the outcome then carries the
   /// field issues and the previous pattern is marked stale).
   EngineRequest? _request() {
-    final FamilySpec spec = state.spec;
+    final FamilySpec? spec = state.spec;
     if (spec == null) return null;
     final Map<String, double> canonical = <String, double>{};
     final Map<String, double> entered = <String, double>{};
@@ -491,7 +491,7 @@ class FabricationEditorController extends Notifier<FabricationEditorState> {
   }
 
   FabricationEditorState _compute(FabricationEditorState base) {
-    final FamilySpec spec = base.spec;
+    final FamilySpec? spec = base.spec;
     if (spec == null) return base;
     // Parse into a temporary request using base's values.
     final FabricationEditorState previous = state;

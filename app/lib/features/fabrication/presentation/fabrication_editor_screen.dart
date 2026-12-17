@@ -56,7 +56,7 @@ class _FabricationEditorScreenState
       // Reopen: `?design=<id>` restores the stored inputs + stored
       // pattern verbatim (historical geometry, never regenerated).
       final String? designId =
-          GoRouter.of(context).state.queryParameters['design'];
+          GoRouter.of(context).state.uri.queryParameters['design'];
       if (!_queryDesignHandled && designId != null && designId.isNotEmpty) {
         _queryDesignHandled = true;
         _reopen(designId);

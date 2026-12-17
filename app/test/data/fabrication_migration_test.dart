@@ -98,7 +98,7 @@ void _writeVersionFourFixture(String path) {
     );
     raw.execute('PRAGMA user_version = 4');
   } finally {
-    raw.close();
+    raw.dispose();
   }
 }
 

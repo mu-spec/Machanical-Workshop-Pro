@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mwp_workshop/features/cutting/domain/solver_polygon.dart' show kPolygonStrategy;
 import 'package:mwp_workshop/features/cutting/application/cut_runner.dart';
 import 'package:mwp_workshop/features/cutting/domain/cut_types.dart';
 
@@ -15,7 +16,7 @@ CutJobInput _job({int pieces = 4}) => CutJobInput(
         StockSpec(
           id: 's1',
           label: 'Sheet',
-          kind: 'sheet',
+          kind: StockKind.sheet,
           widthM: 0.6,
           heightM: 0.6,
           quantity: 2,

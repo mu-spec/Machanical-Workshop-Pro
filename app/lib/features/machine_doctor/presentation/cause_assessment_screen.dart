@@ -226,7 +226,9 @@ class _RunnerBody extends StatelessWidget {
       );
     }
 
-    final EngineView view = evaluate(record!, answers);
+    final EngineView view = evaluate(record!, <String, Answer>{
+      for (final Answer a in answers) a.questionId: a,
+    });
     final Map<String, Answer> answerMap = <String, Answer>{
       for (final Answer a in answers) a.questionId: a,
     };
@@ -400,7 +402,7 @@ class _RunnerBody extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.border),
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,7 +471,7 @@ class _RunnerBody extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: AppColors.border),
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,7 +650,7 @@ class _CauseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

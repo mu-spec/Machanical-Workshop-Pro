@@ -131,10 +131,10 @@ class _WorkshopProfileScreenState extends ConsumerState<WorkshopProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncSnapshot<WorkshopProfile> snap =
+    final AsyncValue<WorkshopProfile> snap =
         ref.watch(workshopProfileProvider);
-    final WorkshopProfile profile = snap.data ?? const WorkshopProfile();
-    if (_snapshot == null && snap.hasData) {
+    final WorkshopProfile profile = snap.valueOrNull ?? const WorkshopProfile();
+    if (_snapshot == null && (snap.valueOrNull != null)) {
       _snapshot = profile;
       _fill(profile);
     }
@@ -153,7 +153,7 @@ class _WorkshopProfileScreenState extends ConsumerState<WorkshopProfileScreen> {
           ),
         ],
       ),
-      body: !snap.hasData
+      body: (snap.valueOrNull == null)
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.gutter),
@@ -185,7 +185,7 @@ class _WorkshopProfileScreenState extends ConsumerState<WorkshopProfileScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Text(
-                    snap.hasData
+                    (snap.valueOrNull != null)
                         ? 'Next numbers: ${profile.nextNumberFor(DocumentKind.quotation)} · '
                             '${profile.nextNumberFor(DocumentKind.invoice)} · '
                             '${profile.nextNumberFor(DocumentKind.receipt)}. '
