@@ -7,6 +7,8 @@
 /// other.
 library;
 
+import '../../support/workshop_profile_fake.dart';
+
 import 'dart:async';
 import 'dart:ui' show CheckedState;
 
@@ -29,7 +31,7 @@ import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 /// `failWrites` makes every write throw, which is how the failure paths are
 /// exercised — the requirement that completion must not be recorded when the save
 /// failed.
-class _FakeSettingsRepo implements SettingsRepository {
+class _FakeSettingsRepo with WorkshopProfileFake implements SettingsRepository {
   _FakeSettingsRepo({
     UnitSystem initial = UnitSystem.metric,
     bool completed = false,

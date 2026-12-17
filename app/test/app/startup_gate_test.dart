@@ -16,6 +16,8 @@
 /// indefinitely, so bounded pumping is the only honest way to advance.
 library;
 
+import '../support/workshop_profile_fake.dart';
+
 import 'dart:async';
 
 // ignore: deprecated_member_use
@@ -32,7 +34,7 @@ import 'package:mwp_workshop/features/startup/presentation/startup_screen.dart';
 
 /// A repository whose first read is slow, failing, or silent — the three
 /// shapes a cold-start SQLite read can take.
-class _FakeSettingsRepository implements SettingsRepository {
+class _FakeSettingsRepository with WorkshopProfileFake implements SettingsRepository {
   _FakeSettingsRepository({
     this.delay,
     this.completed = false,

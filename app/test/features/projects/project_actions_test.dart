@@ -3,6 +3,8 @@
 /// as the existing Home tests do.
 library;
 
+import '../../support/project_metadata_fake.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mwp_workshop/data/database/app_database.dart'
     show ProjectFilter, ProjectSort;
@@ -12,11 +14,48 @@ import 'package:mwp_workshop/features/projects/application/project_actions.dart'
 import 'package:mwp_workshop/features/projects/domain/project_name.dart';
 
 /// Records every call and can be told to fail.
-class _RecordingRepo implements ProjectRepository {
+class _RecordingRepo with ProjectMetadataFake implements ProjectRepository {
   _RecordingRepo({this.failOn});
 
   /// One of 'create', 'rename', 'delete'.
   final String? failOn;
+
+  final Map<String, Project> _records = <String, Project>{};
+  @override
+  Iterable<Project> get fakeProjects => _records.values;
+  @override
+  void putFakeProject(Project project) => _records[project.id] = project;
+
+  @override
+  Future<void> updateMetadata(String id, {
+    required String name,
+    String? jobNumber,
+    String? customerId,
+    required String status,
+    required String priority,
+    DateTime? dueDate,
+    String notes = '',
+  }) async {
+    calls.add('updateMetadata');
+    if (failOn == 'updateMetadata') throw StateError('database is locked');
+    await super.updateMetadata(id, name: name, jobNumber: jobNumber,
+        customerId: customerId, status: status, priority: priority,
+        dueDate: dueDate, notes: notes);
+  }
+
+  @override
+  Future<Project> duplicate(Project source) async {
+    calls.add('duplicate');
+    if (failOn == 'duplicate') throw StateError('database is locked');
+    return super.duplicate(source);
+  }
+
+  @override
+  Future<void> reopen(String id) async {
+    calls.add('reopen');
+    if (failOn == 'reopen') throw StateError('database is locked');
+    await super.reopen(id);
+  }
 
   final List<String> calls = <String>[];
   final List<String> names = <String>[];
@@ -27,12 +66,14 @@ class _RecordingRepo implements ProjectRepository {
     calls.add('create');
     if (failOn == 'create') throw StateError('database is locked');
     names.add(name);
-    return Project(
+    final Project project = Project(
       id: 'id-${names.length}',
       name: name,
       createdAt: DateTime(2026, 12, 12),
       updatedAt: DateTime(2026, 12, 12),
     );
+    putFakeProject(project);
+    return project;
   }
 
   @override
@@ -41,12 +82,16 @@ class _RecordingRepo implements ProjectRepository {
     if (failOn == 'rename') throw StateError('database is locked');
     renamedId = id;
     names.add(name);
+    final Project? old = _records[id];
+    if (old != null) putFakeProject(old.copyWith(name: name, updatedAt: DateTime.now()));
   }
 
   @override
   Future<void> softDelete(String id) async {
     calls.add('delete');
     if (failOn == 'delete') throw StateError('database is locked');
+    final Project? old = _records[id];
+    if (old != null) putFakeProject(old.copyWith(deletedAt: DateTime.now(), updatedAt: DateTime.now()));
   }
 
   @override

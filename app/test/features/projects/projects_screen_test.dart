@@ -7,6 +7,8 @@
 /// project_query_test.dart.
 library;
 
+import '../../support/project_metadata_fake.dart';
+
 import 'dart:async';
 
 // ignore: deprecated_member_use
@@ -26,7 +28,7 @@ import 'package:mwp_workshop/features/projects/presentation/projects_screen.dart
 import 'package:mwp_workshop/features/projects/presentation/widgets/projects_search_field.dart';
 
 /// An in-memory repository that behaves like the real one.
-class _MemoryRepo implements ProjectRepository {
+class _MemoryRepo with ProjectMetadataFake implements ProjectRepository {
   _MemoryRepo({
     List<Project> seed = const <Project>[],
     this.throwOnRead = false,
@@ -37,6 +39,13 @@ class _MemoryRepo implements ProjectRepository {
   }
 
   final Map<String, Project> _rows = <String, Project>{};
+  @override
+  Iterable<Project> get fakeProjects => _rows.values;
+  @override
+  void putFakeProject(Project project) {
+    _rows[project.id] = project;
+    _changes.add(null);
+  }
   final bool throwOnRead;
   int _seq = 0;
 
@@ -53,7 +62,7 @@ class _MemoryRepo implements ProjectRepository {
     yield* _changes.stream.map((_) => _sortedCopy());
   }
 
-  List<Project> _sortedCopy() => _rows.values.toList();
+  List<Project> _sortedCopy() => _rows.values.where((p) => !p.isArchived).toList();
 
   @override
   Stream<List<Project>> watchRecent({int limit = 5}) =>
@@ -88,6 +97,7 @@ class _MemoryRepo implements ProjectRepository {
     final String term = search.trim().toLowerCase();
 
     final List<Project> out = _rows.values.where((Project p) {
+      if (p.isArchived) return false;
       if (term.isNotEmpty && !p.name.toLowerCase().contains(term)) return false;
       switch (filter) {
         case ProjectFilter.all:
@@ -133,19 +143,15 @@ class _MemoryRepo implements ProjectRepository {
   Future<void> rename(String id, String name) async {
     final Project? old = _rows[id];
     if (old == null) return;
-    _rows[id] = Project(
-      id: id,
-      name: name,
-      createdAt: old.createdAt,
-      updatedAt: DateTime.now(),
-    );
+    _rows[id] = old.copyWith(name: name, updatedAt: DateTime.now());
     _changes.add(null);
   }
 
   @override
   Future<void> softDelete(String id) async {
-    _rows.remove(id);
-    _changes.add(null);
+    final Project? old = _rows[id];
+    if (old == null) return;
+    putFakeProject(old.copyWith(deletedAt: DateTime.now(), updatedAt: DateTime.now()));
   }
 }
 

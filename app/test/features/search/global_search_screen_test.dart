@@ -6,6 +6,10 @@
 /// gateway and database are never opened here.
 library;
 
+import '../../support/project_metadata_fake.dart';
+
+import '../../support/workshop_profile_fake.dart';
+
 import 'dart:async';
 
 // ignore: deprecated_member_use
@@ -31,10 +35,13 @@ import 'package:mwp_workshop/features/settings/presentation/settings_screen.dart
 import 'package:mwp_workshop/features/tools/presentation/calculators/calculator_library_screen.dart';
 import 'package:mwp_workshop/features/tools/presentation/tool_module_screen.dart';
 
-class _MemoryProjectRepo implements ProjectRepository {
-  _MemoryProjectRepo(this._projects);
+class _MemoryProjectRepo with ProjectMetadataFake, ListProjectMetadataFake implements ProjectRepository {
+  _MemoryProjectRepo(List<Project> projects) : _projects = List<Project>.of(projects);
 
   final List<Project> _projects;
+
+  @override
+  List<Project> get fakeProjectList => _projects;
 
   @override
   Stream<List<Project>> watchList({
@@ -42,18 +49,19 @@ class _MemoryProjectRepo implements ProjectRepository {
     ProjectFilter filter = ProjectFilter.all,
     String search = '',
   }) =>
-      Stream<List<Project>>.value(_projects);
+      fakeProjectStream();
 
   @override
   Stream<List<Project>> watchRecent({int limit = 5}) =>
-      Stream<List<Project>>.value(_projects.take(limit).toList());
+      fakeProjectStream().map((rows) => rows.take(limit).toList());
 
   @override
-  Stream<int> watchCount() => Stream<int>.value(_projects.length);
+  Stream<int> watchCount() => fakeProjectStream().map((rows) => rows.length);
 
   @override
   Stream<Project?> watchById(String id) =>
-      Stream<Project?>.value(_projects.where((Project p) => p.id == id).firstOrNull);
+      fakeProjectStream().map((rows) =>
+          rows.where((Project p) => p.id == id).firstOrNull);
 
   @override
   Future<Project> create(String name) => throw UnimplementedError();
@@ -63,7 +71,7 @@ class _MemoryProjectRepo implements ProjectRepository {
   Future<void> softDelete(String id) => throw UnimplementedError();
 }
 
-class _FakeSettingsRepo implements SettingsRepository {
+class _FakeSettingsRepo with WorkshopProfileFake implements SettingsRepository {
   @override
   Stream<AppSettingsSnapshot> watch() => Stream<AppSettingsSnapshot>.value(
         const AppSettingsSnapshot(

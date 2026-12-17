@@ -1,3 +1,5 @@
+import '../../test/support/workshop_profile_fake.dart';
+
 import 'dart:io';
 // A rendering harness, NOT part of the verification suite.
 //
@@ -25,7 +27,7 @@ import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 import 'package:mwp_workshop/features/settings/presentation/settings_screen.dart';
 import 'package:mwp_workshop/features/settings/presentation/units_screen.dart';
 
-class _Repo implements SettingsRepository {
+class _Repo with WorkshopProfileFake implements SettingsRepository {
   _Repo(this._s);
   AppSettingsSnapshot _s;
   @override

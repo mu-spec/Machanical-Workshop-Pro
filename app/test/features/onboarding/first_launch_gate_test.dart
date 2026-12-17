@@ -9,6 +9,8 @@
 /// `app_router.dart`.
 library;
 
+import '../../support/workshop_profile_fake.dart';
+
 import 'dart:async';
 
 // ignore: deprecated_member_use
@@ -28,7 +30,7 @@ import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 /// On a real device the settings row is a SQLite query behind a stream, and the
 /// first route is processed before it answers. A fake that answers synchronously
 /// hides the defect completely, so [delay] is required rather than defaulted.
-class _SlowSettingsRepo implements SettingsRepository {
+class _SlowSettingsRepo with WorkshopProfileFake implements SettingsRepository {
   _SlowSettingsRepo({
     this.delay,
     this.neverAnswers = false,

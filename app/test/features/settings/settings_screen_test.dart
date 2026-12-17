@@ -2,6 +2,8 @@
 /// that is genuinely the same preference as onboarding's.
 library;
 
+import '../../support/workshop_profile_fake.dart';
+
 import 'dart:async';
 import 'dart:ui' show CheckedState;
 
@@ -20,7 +22,7 @@ import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 import 'package:mwp_workshop/features/settings/presentation/settings_screen.dart';
 import 'package:mwp_workshop/features/settings/presentation/units_screen.dart';
 
-class _FakeSettingsRepo implements SettingsRepository {
+class _FakeSettingsRepo with WorkshopProfileFake implements SettingsRepository {
   _FakeSettingsRepo({UnitSystem initial = UnitSystem.metric})
       : _snapshot = AppSettingsSnapshot(
           unitSystem: initial,

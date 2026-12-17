@@ -24,17 +24,22 @@ import 'package:mwp_workshop/features/home/domain/project.dart';
 import 'package:mwp_workshop/features/home/presentation/home_screen.dart';
 import 'package:mwp_workshop/features/shell/presentation/app_shell.dart';
 
+import '../../support/project_metadata_fake.dart';
+
 /// In-memory stand-in so the widget tests never open SQLite.
-class _FakeRepo implements ProjectRepository {
-  _FakeRepo(this._projects);
+class _FakeRepo with ProjectMetadataFake, ListProjectMetadataFake implements ProjectRepository {
+  _FakeRepo(List<Project> projects) : _projects = List<Project>.of(projects);
   final List<Project> _projects;
 
   @override
-  Stream<List<Project>> watchRecent({int limit = 5}) =>
-      Stream<List<Project>>.value(_projects.take(limit).toList());
+  List<Project> get fakeProjectList => _projects;
 
   @override
-  Stream<int> watchCount() => Stream<int>.value(_projects.length);
+  Stream<List<Project>> watchRecent({int limit = 5}) =>
+      fakeProjectStream().map((rows) => rows.take(limit).toList());
+
+  @override
+  Stream<int> watchCount() => fakeProjectStream().map((rows) => rows.length);
 
   @override
   Future<Project> create(String name) async {
@@ -52,8 +57,8 @@ class _FakeRepo implements ProjectRepository {
   // abstract. They are honest stand-ins derived from the same list, because the
   // layout tests exercise Home's arrangement and not the dashboard.
   @override
-  Stream<Project?> watchById(String id) => Stream<Project?>.value(
-        _projects.where((Project p) => p.id == id).firstOrNull,
+  Stream<Project?> watchById(String id) => fakeProjectStream().map(
+        (rows) => rows.where((Project p) => p.id == id).firstOrNull,
       );
 
   @override
@@ -62,7 +67,7 @@ class _FakeRepo implements ProjectRepository {
     ProjectFilter filter = ProjectFilter.all,
     String search = '',
   }) =>
-      Stream<List<Project>>.value(_projects);
+      fakeProjectStream();
 }
 
 Widget _harness({

@@ -9,6 +9,10 @@
 // It uses the real fonts, real icons, real artwork, a real in-memory SQLite
 // database and a fake file gateway, so the captures are the screens as built —
 // not mockups.
+import '../../test/support/project_metadata_fake.dart';
+
+import '../../test/support/workshop_profile_fake.dart';
+
 import 'dart:io';
 
 // ignore: deprecated_member_use
@@ -31,9 +35,12 @@ import 'package:mwp_workshop/features/search/presentation/global_search_screen.d
 import 'package:mwp_workshop/features/settings/domain/unit_system.dart';
 import 'package:mwp_workshop/features/settings/presentation/data_storage_screen.dart';
 
-class _ProjectRepo implements ProjectRepository {
-  _ProjectRepo(this._projects);
+class _ProjectRepo with ProjectMetadataFake, ListProjectMetadataFake implements ProjectRepository {
+  _ProjectRepo(List<Project> projects) : _projects = List<Project>.of(projects);
   final List<Project> _projects;
+
+  @override
+  List<Project> get fakeProjectList => _projects;
 
   @override
   Stream<List<Project>> watchList({
@@ -41,15 +48,15 @@ class _ProjectRepo implements ProjectRepository {
     ProjectFilter filter = ProjectFilter.all,
     String search = '',
   }) =>
-      Stream<List<Project>>.value(_projects);
+      fakeProjectStream();
   @override
   Stream<List<Project>> watchRecent({int limit = 5}) =>
-      Stream<List<Project>>.value(_projects.take(limit).toList());
+      fakeProjectStream().map((rows) => rows.take(limit).toList());
   @override
-  Stream<int> watchCount() => Stream<int>.value(_projects.length);
+  Stream<int> watchCount() => fakeProjectStream().map((rows) => rows.length);
   @override
-  Stream<Project?> watchById(String id) => Stream<Project?>.value(
-        _projects.where((Project p) => p.id == id).firstOrNull,
+  Stream<Project?> watchById(String id) => fakeProjectStream().map(
+        (rows) => rows.where((Project p) => p.id == id).firstOrNull,
       );
   @override
   Future<Project> create(String name) => throw UnimplementedError();
@@ -59,7 +66,7 @@ class _ProjectRepo implements ProjectRepository {
   Future<void> softDelete(String id) => throw UnimplementedError();
 }
 
-class _SettingsRepo implements SettingsRepository {
+class _SettingsRepo with WorkshopProfileFake implements SettingsRepository {
   _SettingsRepo(this._s);
   AppSettingsSnapshot _s;
   @override
