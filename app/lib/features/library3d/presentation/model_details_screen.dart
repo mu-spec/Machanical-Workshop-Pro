@@ -18,6 +18,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../../../features/workshop/export/document_exporter.dart';
 import '../domain/glb_loader.dart';
 import '../export/model_export_service.dart';
+import '../export/glb_exporter.dart' show GlbExportResult;
+import '../export/stl_exporter.dart' show StlExportResult;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -86,7 +88,7 @@ class ModelDetailsScreen extends StatelessWidget {
               for (final ModelDimension d in entry.dimensions)
                 _row(
                   '${d.label} (${d.unit})',
-                  '${_num(d.min)} … ${_num(d.nominal)} … ${_num(d.max)}  '
+                  '${_num(d.value)}  '
                   '— ${d.certainty == 'catalogue-verified'
                       ? 'Verified'
                       : d.certainty == 'standard-size'
@@ -113,7 +115,7 @@ class ModelDetailsScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               for (final ModelComponentInfo c in entry.components)
                 Padding(
-                  padding: const EdgeInsets.only(left: _treeIndent(c.parentId)),
+                  padding: EdgeInsets.only(left: _treeIndent(c.parentId)),
                   child: ListTile(
                     key: ValueKey<String>('component.${c.id}'),
                     dense: true,
@@ -121,9 +123,9 @@ class ModelDetailsScreen extends StatelessWidget {
                     leading: const Icon(Icons.circle, size: 7,
                         color: AppColors.blue600),
                     title: Text(c.label, style: AppTypography.cardTitle),
-                    subtitle: c.explodeDistance > 0
+                    subtitle: (c.explodeDistanceM ?? 0) > 0
                         ? Text(
-                            'Explodes ${(c.explodeDistance * 1000).round()} mm',
+                            'Explodes ${((c.explodeDistanceM ?? 0) * 1000).round()} mm',
                             style: AppTypography.cardSubtitle
                                 ?.copyWith(color: AppColors.ink500))
                         : null,
@@ -199,7 +201,7 @@ class ModelDetailsScreen extends StatelessWidget {
     );
   }
 
-  static int _treeIndent(String? parentId) => parentId == null ? 0 : 28;
+  static double _treeIndent(String? parentId) => parentId == null ? 0 : 28;
 
   static String _reviewLabel(String status) => switch (status) {
         'verified' => 'Verified',
@@ -343,8 +345,7 @@ class _ExportButtonsState extends State<_ExportButtons> {
       return f.readAsBytes();
     }
     final ByteData data = await rootBundle.load(path);
-    return Uint8List.sublistView(data.buffer, data.offsetInBytes,
-        data.offsetInBytes + data.lengthInBytes);
+    return Uint8List.sublistView(data);
   }
 
   Future<void> _run(String kind) async {

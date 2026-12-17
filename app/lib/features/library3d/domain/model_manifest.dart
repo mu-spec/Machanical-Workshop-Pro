@@ -149,7 +149,7 @@ class ModelManifest {
             ((e['components'] as List<Object?>?) ?? const <Object?>[])
                 .map((Object? c) {
           final Map<String, Object?> cm = c! as Map<String, Object?>;
-          final List<Object?> dir = cm['explodeDirection'] as List<Object?>?;
+          final List<Object?>? dir = cm['explodeDirection'] as List<Object?>?;
           return ModelComponentInfo(
             id: cm['id']! as String,
             label: (cm['label'] as String?) ?? cm['id']! as String,

@@ -73,36 +73,35 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
     }
     setState(() => _busy = true);
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final PlatformFile? file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: <String>['pdf', 'png', 'jpg', 'jpeg'],
-        withData: false,
       );
-      final PlatformFile? file =
-          (result != null && result.files.isNotEmpty)
-              ? result.files.first
-              : null;
-      if (file == null || file.path == null) {
+      if (file == null) return;
+      final String? pickedPath = file.path;
+      if (pickedPath == null) {
+        _notify('Import refused', 'A local readable file path is required.');
         return;
       }
-      if (file.size > kMaxImportBytes) {
+      final int? fileSize = await file.length();
+      if (fileSize == null || fileSize > kMaxImportBytes) {
         _notify('Import refused',
-            'Files are bounded to ${kMaxImportBytes ~/ (1024 * 1024)} MB '
-            'for offline rendering.');
+            'File size must be known and no greater than '
+            '${kMaxImportBytes ~/ (1024 * 1024)} MB for offline rendering.');
         return;
       }
       await _closePdf();
       _editor.reset();
       _row = null;
 
-      final String path = file.path!;
+      final String path = pickedPath;
       final String lower = file.name.toLowerCase();
       if (lower.endsWith('.pdf')) {
         final PdfDocument doc = await PdfDocument.openFile(path);
         _pdf = doc;
         _editor.setPageInfo(
           kind: PageSourceKind.pdf,
-          pageCount: doc.pages.length,
+          pageCount: doc.pagesCount,
           widthPt: 595,
           heightPt: 842,
           originalPath: path,
@@ -173,7 +172,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
     }
     _editor.setPageInfo(
       kind: PageSourceKind.pdf,
-      pageCount: doc.pages.length,
+      pageCount: doc.pagesCount,
       widthPt: page.width,
       heightPt: page.height,
       originalPath: _editor.originalPath,
@@ -254,7 +253,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
         DrawingRepository(ref.read(appDatabaseProvider));
     final List<DrawingAnnotationRow> out = <DrawingAnnotationRow>[];
     // watch-free snapshot for the replace step
-    final List<DrawingDocumentRow>? docs =
+    final List<DrawingDocumentRow> docs =
         await DrawingRepository(ref.read(appDatabaseProvider))
             .watchAll()
             .first;
@@ -328,7 +327,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
     if (picked.sourceKind == 'pdf') {
       final PdfDocument doc = await PdfDocument.openFile(picked.originalPath);
       _pdf = doc;
-      if (picked.pageIndex > 0 && picked.pageIndex < doc.pages.length) {
+      if (picked.pageIndex > 0 && picked.pageIndex < doc.pagesCount) {
         // stored pageIndex is0-based; editor is1-based
       }
       await _renderPdfPage();
@@ -919,7 +918,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: <Widget>[
-                _toolChip(EditorTool.select, 'Select', Icons.cursor_arrow),
+                _toolChip(EditorTool.select, 'Select', Icons.near_me_outlined),
                 _toolChip(EditorTool.dimension, 'Dimension',
                     Icons.straighten_rounded),
                 _toolChip(EditorTool.text, 'Text', Icons.text_fields_rounded),

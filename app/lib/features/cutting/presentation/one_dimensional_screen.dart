@@ -402,12 +402,12 @@ class _OneDimensionalScreenState extends ConsumerState<OneDimensionalScreen> {
   Future<void> _exportPdf(CutJobInput input, CutPlanResult plan) async {
     setState(() => _busy = true);
     try {
-      final CutPdfOutput pdf =
+      final Uint8List pdf =
           buildCutPdf(input, plan, validatedBy: 'Plan validator v1');
-      final String? saved = await FilePicker.saveFile(
+      final Uri? saved = await FilePicker.saveFile(
         dialogTitle: 'Save 1D layout PDF',
         fileName: 'cut-plan-1d.pdf',
-        bytes: pdf.bytes,
+        bytes: pdf,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -429,7 +429,7 @@ class _OneDimensionalScreenState extends ConsumerState<OneDimensionalScreen> {
     setState(() => _busy = true);
     try {
       final String csv = planToCsv(input, plan);
-      final String? saved = await FilePicker.saveFile(
+      final Uri? saved = await FilePicker.saveFile(
         dialogTitle: 'Save 1D layout CSV',
         fileName: 'cut-plan-1d.csv',
         bytes: Uint8List.fromList(csv.codeUnits),

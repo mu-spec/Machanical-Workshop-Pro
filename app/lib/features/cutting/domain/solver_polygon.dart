@@ -150,7 +150,7 @@ class _StockUse {
   final StockSpec spec;
   final int ordinal;
   final List<List<double>> outlines = <List<double>>[];
-  final List<List<double>> holesOf = <List<List<double>>>[];
+  final List<List<List<double>>> holesOf = <List<List<double>>>[];
   final List<String> labels = <String>[];
 }
 

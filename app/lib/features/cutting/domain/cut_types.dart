@@ -193,9 +193,12 @@ class PieceSpec {
   bool get hasPolygon =>
       polygon != null && polygon!.length >= 6 && polygon!.length.isEven;
 
+  /// Rectangular bounding area in square metres.
+  double get areaM2 => widthM * heightM;
+
   /// Net part area (m²): outer contour minus holes. For rectangles this
   /// equals [areaM2] — utilisation never uses a bounding box as area.
-  double netAreaM2 {
+  double get netAreaM2 {
     if (!hasPolygon) {
       return widthM * heightM;
     }
@@ -538,7 +541,7 @@ class CutStep {
 
   factory CutStep.fromJson(Map<String, Object?> j) => CutStep(
         orientation: j['orientation']! as String,
-        positionM: (j['positionM'] as num!)!.toDouble(),
+        positionM: (j['positionM'] as num).toDouble(),
         xM: (j['xM'] as num?)?.toDouble() ?? 0,
         yM: (j['yM'] as num?)?.toDouble() ?? 0,
         lengthM: (j['lengthM'] as num?)?.toDouble() ?? 0,

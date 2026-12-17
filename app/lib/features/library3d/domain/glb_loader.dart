@@ -298,8 +298,6 @@ class GlbLoader {
         (json['bufferViews'] as List<Object?>?) ?? const <Object?>[];
     final List<Object?> accessors =
         (json['accessors'] as List<Object?>?) ?? const <Object?>[];
-    final List<Object?> meshes =
-        (json['meshes'] as List<Object?>?) ?? const <Object?>[];
     final List<Object?> nodesJson =
         (json['nodes'] as List<Object?>?) ?? const <Object?>[];
 
@@ -321,7 +319,7 @@ class GlbLoader {
       return ByteData.sublistView(bin, start, start + len);
     }
 
-    const int componentTypeSize = <int, int>{
+    const Map<int, int> componentTypeSize = <int, int>{
       5120: 1, // BYTE
       5121: 1, // UNSIGNED_BYTE
       5122: 2, // SHORT
@@ -342,7 +340,7 @@ class GlbLoader {
       if (type != 5126) {
         throw GlbLoadException('bad-accessor', detail: 'expected FLOAT, got $type');
       }
-      const int comps = <String, int>{
+      final int comps = <String, int>{
         'SCALAR': 1,
         'VEC2': 2,
         'VEC3': 3,

@@ -44,7 +44,7 @@ class IssueBanner extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
               child: Text(
-                i.field == null || i.field.isEmpty
+                i.field == null || i.field!.isEmpty
                     ? i.message
                     : '${i.field}: ${i.message}',
                 style: AppTypography.fieldError,
@@ -99,7 +99,7 @@ class RefusalBanner extends StatelessWidget {
             const SizedBox(height: 6),
             for (final ValidationIssue i in outcome.issues)
               Text(
-                i.field == null || i.field.isEmpty
+                i.field == null || i.field!.isEmpty
                     ? i.message
                     : '${i.field}: ${i.message}',
                 style: AppTypography.projectMeta?.copyWith(

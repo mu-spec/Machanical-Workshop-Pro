@@ -51,34 +51,27 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
     }
     setState(() => _importing = true);
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final PlatformFile? file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: <String>['glb'],
-        withData: false,
       );
-      final PlatformFile? file = (result != null && result.files.isNotEmpty)
-          ? result.files.first
-          : null;
-      if (file == null) {
-        return;
-      }
-      // Bound the file BEFORE reading it into memory.
-      if (file.size > kMaxImportBytes) {
+      if (file == null) return;
+      final int? fileSize = await file.length();
+      if (fileSize == null || fileSize > kMaxImportBytes) {
         _notify('Import refused',
-            'The file is ${file.size} bytes — imports are bounded to '
+            'File size must be known and no greater than '
             '${kMaxImportBytes ~/ (1024 * 1024)} MB for offline rendering.');
         return;
       }
-      final String? path = file.path;
-      if (path == null) {
-        _notify('Import failed', 'The picker returned no readable path.');
-        return;
+      final BytesBuilder builder = BytesBuilder(copy: false);
+      await for (final Uint8List chunk in file.readAsByteStream()) {
+        if (builder.length + chunk.length > kMaxImportBytes) {
+          _notify('Import refused', 'The file exceeds the import size bound.');
+          return;
+        }
+        builder.add(chunk);
       }
-      final Uint8List bytes = await File(path).readAsBytes();
-      if (bytes.length > kMaxImportBytes) {
-        _notify('Import refused', 'The file exceeds the import size bound.');
-        return;
-      }
+      final Uint8List bytes = builder.takeBytes();
 
       // Offline validation: real GLB header + budgeted decode. A file
       // that fails here is refused — the library never stores junk.
@@ -290,7 +283,7 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Expanded(
-              child: manifest.when<List<Widget>>(
+              child: manifest.when<Widget>(
                 loading: () => const Center(
                     child: CircularProgressIndicator()),
                 error: (Object e, StackTrace st) => _error(e),
@@ -328,9 +321,9 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
     );
   }
 
-  Widget _error(Object e) => Center(
+  Widget _error(Object e) => Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
+        child: Center(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const Icon(Icons.error_outline, color: AppColors.statusWarningFg),
@@ -339,13 +332,13 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
                 textAlign: TextAlign.center,
                 style: AppTypography.cardSubtitle),
           ],
-        ),
+        )),
       );
 
-  Widget _empty() => Center(
+  Widget _empty() => Padding(
         key: const ValueKey<String>('library3d.empty'),
         padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
+        child: Center(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const Icon(Icons.view_in_ar_rounded,
@@ -360,7 +353,7 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
               style: AppTypography.emptyBody,
             ),
           ],
-        ),
+        )),
       );
 }
 
@@ -423,7 +416,7 @@ class _BundledCard extends StatelessWidget {
             Text(
               dim == null
                   ? entry.family
-                  : '${entry.family} · ${dim.nominal.toStringAsFixed(0)} '
+                  : '${entry.family} · ${dim.value.toStringAsFixed(0)} '
                       '${dim.unit}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

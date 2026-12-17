@@ -257,7 +257,7 @@ class BBox2 {
       p.x >= minX - slack && p.x <= maxX + slack &&
       p.y >= minY - slack && p.y <= maxY + slack;
 
-  bool isFinite =>
+  bool get isFinite =>
       minX.isFinite && minY.isFinite && maxX.isFinite && maxY.isFinite;
 }
 

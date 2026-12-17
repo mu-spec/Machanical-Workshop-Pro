@@ -13,6 +13,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../application/cut_runner.dart';
+import '../application/cut_setup_controller.dart' show strategiesForMode;
 import '../application/cut_session.dart';
 import '../domain/cut_types.dart';
 

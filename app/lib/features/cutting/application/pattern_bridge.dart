@@ -24,6 +24,7 @@ import 'dart:convert';
 
 import '../../fabrication/domain/geometry/geom_ops.dart';
 import '../../fabrication/domain/geometry/geom_types.dart';
+import '../../fabrication/domain/geometry/vec.dart';
 import '../../fabrication/domain/pattern/pattern_dto.dart';
 import '../domain/cut_types.dart';
 
@@ -127,7 +128,7 @@ PatternBridgeResult bridgePatternToNesting(
   }
 
   // ── tessellation bound ─────────────────────────────────────────────
-  double maxError = design.approximation.maxErrorM;
+  double maxError = design.approximation.maxErrorM ?? kPatternTessellationTargetM;
   if (!(maxError > 0)) {
     maxError = kPatternTessellationTargetM;
   }
@@ -160,7 +161,7 @@ PatternBridgeResult bridgePatternToNesting(
     }
 
     final List<List<double>> holes = <List<double>>[];
-    for (final dynamic h in p.holes) {
+    for (final Contour2 h in p.holes) {
       final ({List<Vec2> points, double errorBound}) hp =
           tessellateContour(h, maxError: maxError);
       final List<double> pts = <double>[];

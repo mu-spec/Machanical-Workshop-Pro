@@ -8,6 +8,8 @@
 /// pan, fit resets — and scale text so labels stay readable.
 library;
 
+import 'dart:ui' show PathMetric;
+
 import 'package:flutter/material.dart';
 
 import '../../domain/cut_types.dart';

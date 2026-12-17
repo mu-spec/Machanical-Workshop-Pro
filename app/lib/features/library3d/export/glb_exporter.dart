@@ -48,7 +48,7 @@ class GlbExporter {
       ],
     };
 
-    final List<Object?> outNodes = json['nodes']! as List<Object?>>;
+    final List<Object?> outNodes = json['nodes']! as List<Object?>;
     final List<Object?> outScenes = json['scenes']! as List<Object?>;
     final Map<String, Object?> scene0 = outScenes[0]! as Map<String, Object?>;
     final List<int?> rootNodes = scene0['nodes']! as List<int?>;
@@ -259,7 +259,7 @@ class GlbExporter {
     }
 
     return GlbExportResult(
-      bytes: Uint8List.sublistView(out.buffer, 0, total),
+      bytes: Uint8List.sublistView(out, 0, total),
       triangleCount: triangles,
     );
   }

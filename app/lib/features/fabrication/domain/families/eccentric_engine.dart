@@ -189,8 +189,8 @@ class EccentricEngine implements FabricationEngine {
       12,
       math.min(
         720,
-        math.ceil(math.pi /
-            math.acos(ratio.clamp(-1.0, 1.0))),
+        (math.pi /
+            math.acos(ratio.clamp(-1.0, 1.0))).ceil(),
       ),
     );
 

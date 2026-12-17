@@ -301,19 +301,19 @@ class _PlatformAttachmentFileAccess implements AttachmentFileAccess {
   @override
   Future<PickedAttachment?> pick() async {
     try {
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final PlatformFile? file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: AttachmentService.allowedExtensions.toList(),
-        withData: true,
       );
-      if (result == null || result.files.isEmpty) return null;
-      final PlatformFile file = result.files.first;
-      final Uint8List? bytes = file.bytes;
-      if (bytes == null) {
-        // withData: true should always deliver bytes; if the provider
-        // refused, that is an unreadable document, not a cancel.
-        throw const AttachmentException(AttachmentFailure.unreadable);
+      if (file == null) return null;
+      final BytesBuilder builder = BytesBuilder(copy: false);
+      await for (final Uint8List chunk in file.readAsByteStream()) {
+        if (builder.length + chunk.length > AttachmentService.maxBytes) {
+          throw const AttachmentException(AttachmentFailure.tooLarge);
+        }
+        builder.add(chunk);
       }
+      final Uint8List bytes = builder.takeBytes();
       return PickedAttachment(bytes: bytes, name: file.name);
     } on AttachmentException {
       rethrow;

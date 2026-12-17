@@ -11,10 +11,12 @@
 library;
 
 import '../../fabrication/domain/geometry/geom_types.dart';
-import '../../fabrication/domain/geometry/vec.dart';
+import '../../fabrication/domain/geometry/vec.dart' show Vec2;
 import '../../fabrication/domain/export/dxf_writer.dart';
 import '../../fabrication/domain/pattern/pattern_dto.dart';
 import '../domain/math3d.dart';
+import '../domain/glb_loader.dart';
+import '../domain/model_manifest.dart';
 import '../domain/scene_graph.dart';
 import 'glb_exporter.dart';
 import 'stl_exporter.dart';

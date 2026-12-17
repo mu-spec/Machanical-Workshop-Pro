@@ -185,7 +185,7 @@ class StlExporter {
     }
 
     return StlExportResult(
-      bytes: Uint8List.sublistView(out.buffer, 0, out.lengthInBytes),
+      bytes: Uint8List.sublistView(out, 0, out.lengthInBytes),
       report: MeshIntegrityReport(
         trianglesIn: trianglesIn,
         trianglesWritten: written,

@@ -484,7 +484,7 @@ class DriftMachineDoctorRepository implements MachineDoctorRepository {
     );
     await _db.transaction(() async {
       await _db.into(_db.inspections).insert(row);
-      var int order = 0;
+      int order = 0;
       for (final String key in itemKeys) {
         await _db.into(_db.inspectionItems).insert(
               InspectionItemRow(

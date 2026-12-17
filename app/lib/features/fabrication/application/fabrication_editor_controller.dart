@@ -11,7 +11,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/utils/id.dart';
+import '../../../core/utils/id.dart';
 import '../../tools/domain/materials/material_library.dart';
 import '../domain/allowances/allowance_rules.dart';
 import '../domain/families/engine_api.dart';

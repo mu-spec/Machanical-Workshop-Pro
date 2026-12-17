@@ -60,7 +60,7 @@ class ThreadQuery {
     required this.pitchM,
     required this.tpi,
     required this.toleranceM,
-    this.subtypes = const <String>[],
+    this.subtypes = const <String>{},
   }) : assert(family == 'fastener' || family == 'fitting');
 
   /// `'fastener'` or `'fitting'` — never both.

@@ -49,7 +49,7 @@ class PolygonOps {
     final int n = pts.length ~/ 2;
     for (int i = 0; i < n; i++) {
       final int j = (i + 1) % n;
-      p += math.hypot(
+      p += _hypot(
           pts[j * 2] - pts[i * 2], pts[j * 2 + 1] - pts[i * 2 + 1]);
     }
     return p;
@@ -86,7 +86,7 @@ class PolygonOps {
     double ax, double ay, double bx, double by,
     double cx, double cy, double dx, double dy,
   ) {
-    double orient(double px, double py, double qx, double qy, double rx,
+    int orient(double px, double py, double qx, double qy, double rx,
         double ry) {
       final double v = (qy - py) * (rx - qx) - (qx - px) * (ry - qy);
       if (v.abs() < 1e-15) return 0;
@@ -216,11 +216,11 @@ class PolygonOps {
     final double dy = by - ay;
     final double len2 = dx * dx + dy * dy;
     if (len2 < _eps) {
-      return math.hypot(px - ax, py - ay);
+      return _hypot(px - ax, py - ay);
     }
     double t = ((px - ax) * dx + (py - ay) * dy) / len2;
     t = t.clamp(0.0, 1.0);
-    return math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    return _hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
 
   /// Collision test with required clearance [gap]: true when the two
@@ -349,3 +349,6 @@ class _Box {
   _Box(this.minX, this.minY, this.maxX, this.maxY);
   final double minX, minY, maxX, maxY;
 }
+
+// Euclidean length in the existing planar metre coordinate system.
+double _hypot(double x, double y) => math.sqrt(x * x + y * y);

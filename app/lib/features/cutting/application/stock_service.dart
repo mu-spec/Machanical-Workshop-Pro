@@ -66,7 +66,7 @@ class StockService {
       // Rows with minStock NULL are excluded by the isNotNull() term — no
       // configured threshold means the row can never be "low".
       query.where(($StockItemsTable s) =>
-          s.minStock.isNotNull() & s.minStock.isSmallerOrEqual(s.quantity));
+          s.minStock.isNotNull() & s.minStock.isBiggerOrEqual(s.quantity.cast<double>()));
     }
     final String trimmed = search.trim();
     if (trimmed.isNotEmpty) {

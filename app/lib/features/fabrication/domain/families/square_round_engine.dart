@@ -67,7 +67,7 @@ class SquareRoundEngine implements FabricationEngine {
         'Thickness must be smaller than both the square side and the outlet diameter.',
       ));
     }
-    if (math.abs(off) > 1e-12 && math.abs(off) + d / 2 > sq / 2 + kGeomLinearEps) {
+    if (off.abs() > 1e-12 && off.abs() + d / 2 > sq / 2 + kGeomLinearEps) {
       issues.add(badField(
         'offset',
         'domain',
@@ -114,7 +114,7 @@ class SquareRoundEngine implements FabricationEngine {
     if (sn <= 0 || rn <= 0 || height <= 0) return 0;
     const double chordErr = 5e-5;
     final double ratio = 1 - chordErr / rn;
-    int m = math.max(16, math.ceil(math.pi / math.acos(ratio.clamp(-1.0, 1.0))));
+    int m = math.max(16, (math.pi / math.acos(ratio.clamp(-1.0, 1.0))).ceil());
     m = m + (8 - m % 8);
     if (m > 720) m = 720;
     final int qh = m ~/ 4;
@@ -130,7 +130,7 @@ class SquareRoundEngine implements FabricationEngine {
           0,
         ),
     ];
-    double d3(Vec3 u, Vec3 v) => (u - v).length();
+    double d3(Vec3 u, Vec3 v) => (u - v).length;
     double heron(double a, double b, double c) {
       final double s = (a + b + c) / 2;
       final double v = s * (s - a) * (s - b) * (s - c);
@@ -171,7 +171,7 @@ class SquareRoundEngine implements FabricationEngine {
     const int n = 36;
     for (int i = 0; i < n; i++) {
       final double a = 2 * math.pi * i / n;
-      final double mm = math.max(math.abs(math.cos(a)), math.abs(math.sin(a)));
+      final double mm = math.max(math.cos(a).abs(), math.sin(a).abs());
       final double r = ((sq - t) / 2) / mm;
       pts.add(Vec3(r * math.cos(a), r * math.sin(a), 0));
     }

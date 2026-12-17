@@ -22,6 +22,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../catalog/domain/catalog_record.dart';
+import '../application/identify_controller.dart' show IdentifyState;
 import 'identify_widgets.dart';
 
 /// One dashboard row: family, honest descriptor, real count, destination.

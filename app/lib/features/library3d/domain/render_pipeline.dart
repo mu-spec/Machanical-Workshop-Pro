@@ -5,6 +5,8 @@
 /// Canvas — no GPU API, no game engine, deterministic and testable.
 library;
 
+import 'dart:typed_data';
+
 import 'dart:math' as math;
 
 import 'glb_loader.dart';

@@ -114,7 +114,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                     Row(
                       children: <Widget>[
                         Expanded(
-                          child: TextField(
+                          child: TextFormField(
                             decoration: InputDecoration(
                               labelText: state.mode == CutMode.cut1d
                                   ? 'End trim (${state.units})'
@@ -129,7 +129,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                         ),
                         SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: TextField(
+                          child: TextFormField(
                             decoration: InputDecoration(
                               labelText: 'Kerf (${state.units})',
                               border: const OutlineInputBorder(),
@@ -142,7 +142,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                         ),
                         SizedBox(width: AppSpacing.sm),
                         Expanded(
-                          child: TextField(
+                          child: TextFormField(
                             decoration: InputDecoration(
                               labelText: 'Min offcut (${state.units})',
                               border: const OutlineInputBorder(),
@@ -249,7 +249,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
     final CutJobInput? input = ctl.buildInput();
     if (input == null) return;
     final String? projectId =
-        GoRouter.of(context).state.queryParameters['project'];
+        GoRouter.of(context).state.uri.queryParameters['project'];
     final CutSessionController session =
         ref.read(cutSessionProvider.notifier);
     session.attachInput(input);
@@ -571,7 +571,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
               border: OutlineInputBorder(),
               hintText: 'label,length,quantity\nRiser,600,4',
             ),
-            onSubmitted: ctl.importCsv,
+            onFieldSubmitted: ctl.importCsv,
           ),
           SizedBox(height: AppSpacing.sm),
           Row(

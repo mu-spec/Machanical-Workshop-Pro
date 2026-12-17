@@ -440,8 +440,9 @@ class CutSetupController extends Notifier<CutSetupState> {
         errs['$key-label'] = 'Stock name is required.';
       }
       final double? qty = double.tryParse(r.quantityText.trim());
-      if (qty == null || qty != qty.roundToDouble() || qty < 1) {
+      if (qty == null || !qty.isFinite || qty != qty.roundToDouble() || qty < 1) {
         errs['$key-qty'] = 'Quantity must be a whole number ≥ 1.';
+        continue;
       }
       if (mode == CutMode.cut1d) {
         final double? len = _dim(r.lengthText);
@@ -459,7 +460,7 @@ class CutSetupController extends Notifier<CutSetupState> {
             materialId: r.materialId,
             quantity: qty.toInt(),
             unitCost: double.tryParse(r.unitCostText.trim()),
-            currency: r.unitCostText.trim().isEmpty ? null : 'PKR',
+            currency: r.unitCostText.trim().isEmpty ? '' : 'PKR',
           ));
         }
       } else {
@@ -481,7 +482,7 @@ class CutSetupController extends Notifier<CutSetupState> {
             materialId: r.materialId,
             quantity: qty.toInt(),
             unitCost: double.tryParse(r.unitCostText.trim()),
-            currency: r.unitCostText.trim().isEmpty ? null : 'PKR',
+            currency: r.unitCostText.trim().isEmpty ? '' : 'PKR',
           ));
         }
       }
@@ -497,8 +498,9 @@ class CutSetupController extends Notifier<CutSetupState> {
       final String key = 'piece-$i';
       if (r.label.trim().isEmpty) errs['$key-label'] = 'Piece name is required.';
       final double? qty = double.tryParse(r.quantityText.trim());
-      if (qty == null || qty != qty.roundToDouble() || qty < 1) {
+      if (qty == null || !qty.isFinite || qty != qty.roundToDouble() || qty < 1) {
         errs['$key-qty'] = 'Quantity must be a whole number ≥ 1.';
+        continue;
       }
       if (mode == CutMode.cut1d) {
         final double? len = _dim(r.lengthText);
@@ -572,7 +574,7 @@ class CutSetupController extends Notifier<CutSetupState> {
           materialId: r.materialId,
           quantity: qty,
           unitCost: double.tryParse(r.unitCostText.trim()),
-          currency: r.unitCostText.trim().isEmpty ? null : 'PKR',
+          currency: r.unitCostText.trim().isEmpty ? '' : 'PKR',
         ));
       } else {
         specs.add(StockSpec(
@@ -584,7 +586,7 @@ class CutSetupController extends Notifier<CutSetupState> {
           materialId: r.materialId,
           quantity: qty,
           unitCost: double.tryParse(r.unitCostText.trim()),
-          currency: r.unitCostText.trim().isEmpty ? null : 'PKR',
+          currency: r.unitCostText.trim().isEmpty ? '' : 'PKR',
         ));
       }
     }

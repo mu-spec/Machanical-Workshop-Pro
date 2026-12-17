@@ -112,8 +112,7 @@ class ModelRepository {
           ModelLoadFailure.unavailableModel, 'asset missing: ${e.runtimeType}');
     }
     final Uint8List bytes =
-        Uint8List.sublistView(data.buffer, data.offsetInBytes,
-            data.offsetInBytes + data.lengthInBytes);
+        Uint8List.sublistView(data);
     final LoadedModel loaded = _decode(entry, bytes, sourcePath: null);
     _putCache(entry.id, loaded);
     return loaded;

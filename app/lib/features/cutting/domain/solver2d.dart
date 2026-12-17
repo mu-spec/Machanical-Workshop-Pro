@@ -23,6 +23,7 @@ library;
 import 'dart:math' as math;
 
 import 'cut_types.dart';
+import 'solver1d.dart' show buildMetrics;
 
 CutPlanResult? solve2d(
   CutJobInput input, {

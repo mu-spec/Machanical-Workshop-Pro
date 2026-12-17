@@ -13,6 +13,8 @@
 /// fluids or certification claims.
 library;
 
+import 'dart:typed_data';
+
 import 'dart:math' as math;
 
 import 'glb_loader.dart';

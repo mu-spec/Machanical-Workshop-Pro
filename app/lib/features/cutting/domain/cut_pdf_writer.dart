@@ -43,7 +43,7 @@ String _esc(String s) {
 }
 
 class _Fm {
-  _Fm(this.body);
+  _Fm();
   final StringBuffer body = StringBuffer();
 
   void raw(String s) => body.write(s);
@@ -90,7 +90,7 @@ Uint8List buildCutPdf(
   final CutConstraints c = input.constraints;
   final PlanMetrics m = plan.metrics;
   final StringBuffer content = StringBuffer();
-  final _Fm fm = _Fm('');
+  final _Fm fm = _Fm();
 
   // ── header ───────────────────────────────────────────────────────────
   fm.text('Cut Plan', _m, _ph - 56, size: 18, bold: true);
@@ -429,5 +429,5 @@ Uint8List buildCutPdf(
   }
   put(xref.toString());
   put('trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n$xrefPos\n%%EOF');
-  return CutPdfOutput(out.toBytes(), 1);
+  return out.toBytes();
 }

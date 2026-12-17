@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../geometry/geom_tolerance.dart';
+import '../geometry/geom_types.dart';
 import '../geometry/vec.dart';
 import '../pattern/pattern_dto.dart';
 import 'engine_api.dart';

@@ -177,7 +177,10 @@ class SceneGraph {
     Mat4 localOf(int i) {
       final GltfNode node = gltf.nodes[i];
       Mat4 local = Mat4.fromTRS(node.translation, node.rotation, node.scale);
-      if (f > 0 && node.explodeDistance > 0) {
+      final Object? rawDistance = node.extras['explodeDist'];
+      final double distance = rawDistance is num && rawDistance.isFinite
+          ? rawDistance.toDouble() : 0.0;
+      if (f > 0 && distance > 0) {
         final Object? rawDir = node.extras['explode'];
         if (rawDir is List && rawDir.length == 3) {
           Vec3 dir = Vec3(
@@ -188,7 +191,7 @@ class SceneGraph {
           final double len = dir.length;
           if (len > 1e-9) {
             dir = dir * (1 / len);
-            local = Mat4.translation(dir * (node.explodeDistance * f))
+            local = Mat4.translation(dir * (distance * f))
                 .multiply(local);
           }
         }

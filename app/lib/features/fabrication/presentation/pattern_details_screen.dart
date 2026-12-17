@@ -64,12 +64,11 @@ class PatternDetailsScreen extends ConsumerWidget {
                   '${design.material.densityKgM3.toStringAsFixed(0)} kg/m³',
                 ),
                 _Row('Input fingerprint', design.inputFingerprint),
-                if (design.approximation != null) ...<Widget>[
-                  _Row('Pattern basis', design.approximation!.method),
-                  _Row(
-                    'Disclosed tolerance',
-                    '${design.approximation!.disclosedToleranceM * 1000} mm',
-                  ),
+                if (!design.approximation.isExact) ...<Widget>[
+                  _Row('Pattern basis', design.approximation.method ?? 'Approximate'),
+                  if (design.approximation.maxErrorM != null)
+                    _Row('Disclosed tolerance',
+                        '${design.approximation.maxErrorM! * 1000} mm'),
                 ] else
                   const _Row('Pattern basis', 'exact (no approximation)'),
                 _Row(
@@ -119,11 +118,11 @@ class PatternDetailsScreen extends ConsumerWidget {
                       color: AppColors.ink500,
                     ),
                   ),
-                for (final ReferenceNote r in design.references)
+                for (final String r in design.references)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      '${r.title} — ${r.location} [${r.reviewStatus}]',
+                      r,
                       style: AppTypography.projectMeta?.copyWith(
                         color: AppColors.ink600,
                       ),

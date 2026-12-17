@@ -7,6 +7,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 
@@ -33,7 +34,7 @@ Future<ExportResult> exportDxf(PatternDesign design) async {
   } on Object catch (e) {
     return ExportResult(ok: false, message: 'Could not build the DXF: $e');
   }
-  final List<int> bytes = utf8.encode(text);
+  final Uint8List bytes = Uint8List.fromList(utf8.encode(text));
   final Uri? saved;
   try {
     saved = await FilePicker.saveFile(
@@ -69,7 +70,7 @@ Future<ExportResult> exportPdf(PatternDesign design) async {
     saved = await FilePicker.saveFile(
       dialogTitle: 'Save PDF (vector, with print ruler)',
       fileName: '${exportBaseName(design)}.pdf',
-      bytes: pdf.bytes,
+      bytes: Uint8List.fromList(pdf.bytes),
       mimeType: 'application/pdf',
     );
   } on Object catch (e) {

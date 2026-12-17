@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../geometry/geom_tolerance.dart';
+import '../geometry/geom_types.dart';
 import '../geometry/vec.dart';
 import '../pattern/pattern_dto.dart';
 import 'engine_api.dart';
@@ -88,10 +89,10 @@ class TBranchEngine implements FabricationEngine {
         ],
       );
     }
-    if (rm < math.abs(d) + rb - kGeomLinearEps) {
+    if (rm < d.abs() + rb - kGeomLinearEps) {
       return GenerationOutcome.refuse(
         'Main diameter ${formatMm(rm)} does not clear the offset branch footprint '
-        '(${formatMm(math.abs(d) + rb)}) — the branch misses the main wall and no '
+        '(${formatMm(d.abs() + rb)}) — the branch misses the main wall and no '
         'intersection curve exists.',
         issues: <ValidationIssue>[
           badField('offset', 'domain',
@@ -106,7 +107,7 @@ class TBranchEngine implements FabricationEngine {
           't', 'range', 'Thickness leaves no material for mid-wall development.'));
       return invalidOutcome(issues);
     }
-    if (rmn < math.abs(d) + rbn - kGeomLinearEps) {
+    if (rmn < d.abs() + rbn - kGeomLinearEps) {
       issues.add(badField(
           't',
           'domain',
@@ -122,7 +123,7 @@ class TBranchEngine implements FabricationEngine {
       12,
       math.min(
         720,
-        math.ceil(math.pi / math.acos(ratio.clamp(-1.0, 1.0))),
+        (math.pi / math.acos(ratio.clamp(-1.0, 1.0))).ceil(),
       ),
     );
     final double cosA = math.cos(alpha);
@@ -219,7 +220,7 @@ class TBranchEngine implements FabricationEngine {
             'before cutting.',
         'Intersection valid: sinα = ${sinA.toStringAsFixed(6)}, main clears '
             '|offset| + branch radius by '
-            '${formatMm(rm - (math.abs(d) + rb))}.',
+            '${formatMm(rm - (d.abs() + rb))}.',
         'Seam allowance does not apply to this family (cut-and-welded '
             'branch); kerf is metadata only and never applied here.',
       ],

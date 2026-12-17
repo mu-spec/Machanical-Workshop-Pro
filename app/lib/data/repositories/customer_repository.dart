@@ -103,7 +103,7 @@ class DriftCustomerRepository implements CustomerRepository {
         _db.select(_db.customers)
           ..orderBy([
             ($CustomersTable t) => OrderingTerm(
-                expression: t.name.toLowerCase(), mode: OrderingMode.asc),
+                expression: t.name.lower(), mode: OrderingMode.asc),
           ])
           ..limit(limit);
     if (!includeArchived) {

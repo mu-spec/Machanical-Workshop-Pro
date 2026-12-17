@@ -479,12 +479,12 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
   Future<void> _exportPdf(CutJobInput input, CutPlanResult plan) async {
     setState(() => _busy = true);
     try {
-      final CutPdfOutput pdf =
+      final Uint8List pdf =
           buildCutPdf(input, plan, validatedBy: 'Plan validator v1');
-      final String? saved = await FilePicker.saveFile(
+      final Uri? saved = await FilePicker.saveFile(
         dialogTitle: 'Save cut plan PDF',
         fileName: 'cut-plan.pdf',
-        bytes: pdf.bytes,
+        bytes: pdf,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -509,7 +509,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
     setState(() => _busy = true);
     try {
       final String csv = planToCsv(input, plan);
-      final String? saved = await FilePicker.saveFile(
+      final Uri? saved = await FilePicker.saveFile(
         dialogTitle: 'Save cut plan CSV',
         fileName: 'cut-plan.csv',
         bytes: Uint8List.fromList(csv.codeUnits),

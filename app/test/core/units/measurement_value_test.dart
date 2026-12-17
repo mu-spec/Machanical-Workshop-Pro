@@ -28,13 +28,13 @@ void main() {
 
     test('NaN entry is refused — never stored', () {
       expect(
-        MeasurementValue.ofLength(valueEntered: double.nan, unit: LengthUnit.mm)
+        MeasurementValue.ofLength(valueEntered: double.nan, unit: LengthUnit.millimetre)
             .errorOrNull,
         UnitErrorCode.notFinite,
       );
       expect(
         MeasurementValue.ofLength(
-                valueEntered: double.infinity, unit: LengthUnit.mm)
+                valueEntered: double.infinity, unit: LengthUnit.millimetre)
             .errorOrNull,
         UnitErrorCode.notFinite,
       );

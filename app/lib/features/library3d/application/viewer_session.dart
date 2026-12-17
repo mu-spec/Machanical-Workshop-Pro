@@ -203,7 +203,7 @@ class ViewerSession extends ChangeNotifier {
   }
 
   void fitModel() {
-    final Aabb b = _model?.scene.boundsAtAssembled;
+    final Aabb? b = _model?.scene.boundsAtAssembled;
     if (b != null && !b.isEmpty) {
       camera.fit(b);
       notifyListeners();
@@ -239,7 +239,7 @@ class ViewerSession extends ChangeNotifier {
   void toggleSection() {
     _sectionOn = !_sectionOn;
     if (_sectionOn) {
-      final Aabb b = _model?.scene.boundsAtAssembled;
+      final Aabb? b = _model?.scene.boundsAtAssembled;
       _sectionOffset = 0;
       _sectionSupported = b != null && !b.isEmpty;
     }
