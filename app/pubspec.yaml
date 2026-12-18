@@ -15,6 +15,10 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Flutter or dependent widgets may reference Cupertino's font even when
+  # app-authored icons are Material; keep icon tree shaking enabled.
+  cupertino_icons: ^1.0.8
+
   # Navigation. go_router's ShellRoute is what keeps the bottom bar alive
   # across tab switches.
   go_router: ^14.6.2
