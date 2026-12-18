@@ -22,3 +22,5 @@ Use the 93-view checklist and latest 72 failure details to prioritize real failu
 ## Gate 4 — separately authorized verification
 
 Owner-run analysis, test suites, historical migrations and backups, full sequential regression, release build, permission and lifecycle exercises, accessibility, performance, device restoration, reproducibility and signing. No diagnostic warning suppression. Track each defect through evidence, owner decision, independent correction and acceptance. This plan does not start Phase 10B and does not approve implementation.
+
+**Priority addendum:** Treat the independently demonstrated crossed-belt length discrepancy (`QA-019`) as a critical engineering decision and the open-belt wrap sign error (`QA-020`) as high priority. Owner authorization remains required before any application/test edits. Separately resolve model approval (`QA-021`), About/notification copy and capabilities (`QA-022/023`), documented square-to-round and error-code limitations (`QA-024/025`), quotation policy (`QA-026`) and distribution signing (`QA-027`).

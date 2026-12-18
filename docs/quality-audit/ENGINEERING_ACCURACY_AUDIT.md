@@ -25,3 +25,13 @@ Reconcile cost, sell price, discount, overhead and tax denominators with product
 ## Safety and provenance
 
 `QA-010`: inspect every knowledge record for unknown escalation, backtracking, conflicting observations and field-service safety. A written test or candidate patch is not expert validation. Audit bearing, thread, seal, belt, fitting and material source/revision coverage, licensing, units, provenance and uncertainty record by record; no comprehensive data-source verification was completed here. For every export, record assumptions, zero-thickness restriction and approximation disclosure before authorizing manufacturing use.
+
+## Additional source-confirmed C04 discrepancies (QA-019/020)
+
+The independent crossed-belt derivation is: `R=D/2`, `r=d/2`, `β=asin((R+r)/C)`, straight spans together `2√(C²−(R+r)²)`; total contact arc `(π+2β)(R+r)`. For D=0.2 m, d=0.1 m, C=0.3 m, length = **1.14793377299 m**. The C04 source/fixture returns **1.06290556471 m**, an approximately **85.03 mm shortfall**. The source presents this as geometric length without warning that this particular expression fails the independent internal-tangent construction. Studio uses a different exact formulation (`app/lib/features/studio/domain/belt_kinematics.dart:75-94`). Confirm belt physical crossing/clearance and independent reference before any approved change. Existing fixture repetition is not independent validation.
+
+For open D=0.1 m, d=0.2 m, C=0.3 m, signed `α=asin((D−d)/(2C))`; driver wrap is `π+2α ≈ 2.80669650 rad`, driven wrap `π−2α ≈ 3.47648881 rad`. The source conditional for a smaller driver assigns the opposite values (`c04_belt_length.dart:142-149`). Capture both diameter orderings in later tests; current runtime behavior has not been observed.
+
+## Dataset inventory, not independent certification
+
+`app/assets/catalogue/catalogue_v1.json` contains 114 records: 34 fastener, 25 bearing, 25 seal, 23 fitting, 7 belt and 15 source metadata records. This is a count of shipped JSON, not independently verified standards or licensing. `app/assets/models/model_manifest.json` contains 11 entries, all marked `pending-technical-review` with an explicit sign-off policy (`QA-021`). These counts do not mean the datasets are technically correct. The 14 registered calculators are enumerated in `app/lib/features/tools/domain/calculators/registry.dart`; beyond the targeted checks above, each calculator's equations, limits, sources and fixtures remain to be independently audited. `c13_fits_tolerances.dart` explicitly takes user-entered deviations and does not supply ISO tables, a capability limitation rather than an invented standard.

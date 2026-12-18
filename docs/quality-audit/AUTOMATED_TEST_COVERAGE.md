@@ -19,3 +19,7 @@ The owner reports 985 passed, 72 failed, 1,057 outcomes and 93.19%; no raw lates
 3. Run sequential full suite; compare named outcomes and investigate all warnings. Regenerate Drift only under a separate approved workflow.
 4. Owner performs the device checklist using an expendable data set, offline, permission denied/granted, process restart, rollback/restore and representative physical fabrication review. Record independent numerical and screenshot evidence.
 5. Repeat full release build, signing and crash/lifecycle tests, then evaluate acceptance against actual evidence. No release approval is issued by this audit.
+
+## Additional C04 testing defect
+
+`app/lib/features/tools/domain/calculators/c04_belt_length.dart:94-105` embeds a crossed-belt fixture based on the same suspect difference-of-diameters expression as the implementation, so a matching result would not independently validate belt geometry. `QA-019/020` require exact internal-tangent length, unequal/equal pulleys, both diameter orderings, near-boundary centres, no-slip assumptions and angle checks against independently derived expected values. No test was executed or modified.

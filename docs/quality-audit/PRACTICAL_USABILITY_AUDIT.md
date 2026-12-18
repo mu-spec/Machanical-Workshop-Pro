@@ -14,3 +14,12 @@ No mechanic, technician or fabricator was observed and no installed-app recordin
 | Interpret Studio | Library → Design Studio | Are educational and non-manufacturing limitations visible before use? | Verify on screen and export. `QA-011`. |
 
 Track actual task time, errors, lost work, clarification requests, non-responsive controls and narrow-screen/large-text problems on recordings. Recommend simplification only after observed evidence; no design change is authorized by this document.
+
+## Source-established practical gaps
+
+- **Pulley/belt job:** C04's incorrect crossed length and smaller-driver wrap (`QA-019/020`) can lead directly to a wrong length/traction decision. This is a mathematical source defect, not merely a confusing label. Recording helps establish presentation, not correctness.
+- **About and support:** Settings exposes an About row but its destination says no version or license list (`QA-022`). A technician cannot use that page to report an app version; actual licensing requirements still need counsel/review.
+- **Reminder discovery:** Home's bell says no notification system, while scheduled maintenance reminders exist (`QA-023`). A recording is needed to learn whether the distinction between inbox and scheduled reminders is understandable.
+- **Square-to-round:** Flat-pattern generation deliberately refuses rather than manufacturing unverified geometry (`QA-024`). This is an honest workshop capability gap, not an invitation to bypass the refusal.
+- **Error codes:** A screen exists but no verified code records ship (`QA-025`); customers must consult the manufacturer's manual. It is not a functional lookup until reviewed data is available.
+- **Profit:** A quote's computed profit uses the total and known costs even when some line costs are missing, with a costed-line count (`QA-026`). Decide together whether the displayed figure is usable and labelled clearly enough; tax and overhead treatment needs an accounting policy, not a guessed repair.

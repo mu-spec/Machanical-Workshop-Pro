@@ -31,3 +31,11 @@ The 93-view index, candidate routes, and per-view observation rows are in `SCREE
 ## Universal acceptance and evidence log
 
 For **each of the 93 design-view rows**, record actual route/access, all present controls and dialogs, invalid inputs, empty/loading/error/success, keyboard/scroll/back, visible reference and discrepancies. Label each comparison as actual app screenshot, source-only, or unverified. Record device/screen timestamp, action and result, and a unique issue ID; do not infer hidden steps. Some views are dialogs or shared states, so record the parent route instead of inventing one. Beyond video: inspect exported files, persisted records, database upgrade behavior, reminder delivery after reboot, offline permissions and engineering measurements separately. Do not claim the checklist is complete until each review-view/control row is individually expanded and approved.
+
+## Added priority recordings
+
+- C04: record crossed 200/100 mm at 300 mm centres and separately open 100/200 mm at 300 mm centres; log displayed lengths and wraps, inputs/units, source/equation disclosure. Do not use these outputs to order or cut material until independent validation (`QA-019/020`).
+- Settings About and Home bell: capture their destination and exact text; compare bell copy against actual maintenance scheduling without assuming an inbox exists (`QA-022/023`).
+- Error-code finder and square-to-round: capture the unavailable/refusal state and confirm no manufactured result is shown (`QA-024/025`).
+- 3D model details: capture each model's origin, dimension certainty and review/disclosure states; technical approval needs external expert evidence (`QA-021`).
+- Quote with one priced/costed line and one priced/uncosted line, and one with tax: capture cost count and margin/profit wording, not actual customer information (`QA-026`).
