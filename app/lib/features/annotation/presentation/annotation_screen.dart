@@ -1135,7 +1135,10 @@ class _AnnotationOverlayPainter extends CustomPainter {
               ? 'Tap the second point'
               : '${editor.pending.length} corner(s) marked',
           style: const TextStyle(
-              color: AppColors.white, fontSize: 12, fontWeight: FontWeight.w600),
+              color: AppColors.white,
+              backgroundColor: AppColors.navy900,
+              fontSize: 12,
+              fontWeight: FontWeight.w600),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

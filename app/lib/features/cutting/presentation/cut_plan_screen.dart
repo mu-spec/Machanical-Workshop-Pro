@@ -155,7 +155,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                           children: <Widget>[
                             Expanded(
                               child: Text('Layout',
-                                  style: AppTypography.cardTitle),
+                                  style: AppTypography.lightCardTitle),
                             ),
                             Text(
                               plan.complete
@@ -213,7 +213,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                           children: <Widget>[
                             Expanded(
                                 child: Text('Pieces',
-                                    style: AppTypography.cardTitle)),
+                                    style: AppTypography.lightCardTitle)),
                             Text('${plan.placements.length} placed',
                                 style: AppTypography.fieldLabel),
                           ],
@@ -334,7 +334,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
               const CircularProgressIndicator(),
               const SizedBox(height: AppSpacing.md),
               Text('Solving off the main thread…',
-                  style: AppTypography.cardTitle),
+                  style: AppTypography.lightCardTitle),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 p == null
@@ -373,7 +373,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
               style: AppTypography.eyebrow
                   .copyWith(color: AppColors.ink500, fontSize: 10)),
           const SizedBox(height: AppSpacing.xs),
-          Text(value, style: AppTypography.cardTitle.copyWith(fontSize: 20)),
+          Text(value, style: AppTypography.lightCardTitle.copyWith(fontSize: 20)),
         ],
       ),
     );
@@ -460,7 +460,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Assumptions', style: AppTypography.cardTitle),
+            Text('Assumptions', style: AppTypography.lightCardTitle),
             const SizedBox(height: AppSpacing.xs),
             for (final String lim in plan.limitations)
               Text('· $lim', style: AppTypography.fieldLabel),

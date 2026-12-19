@@ -221,7 +221,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                                                     (q.title.isEmpty
                                                         ? 'Untitled draft'
                                                         : q.title),
-                                                style: AppTypography.cardTitle,
+                                                style: AppTypography.lightCardTitle,
                                               ),
                                               const SizedBox(
                                                   height: AppSpacing.xxs),
@@ -236,7 +236,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                                                         q.customerSnapshotJson!),
                                                 ].join(' · '),
                                                 style:
-                                                    AppTypography.cardSubtitle,
+                                                    AppTypography.lightCardSubtitle,
                                               ),
                                             ],
                                           ),

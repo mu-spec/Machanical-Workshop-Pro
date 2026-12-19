@@ -53,7 +53,7 @@ class _OneDimensionalScreenState extends ConsumerState<OneDimensionalScreen> {
               const CircularProgressIndicator(),
               const SizedBox(height: AppSpacing.md),
               Text('Solving off the main thread…',
-                  style: AppTypography.cardTitle),
+                  style: AppTypography.lightCardTitle),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 session.progress == null
@@ -175,7 +175,7 @@ class _OneDimensionalScreenState extends ConsumerState<OneDimensionalScreen> {
                           children: <Widget>[
                             Expanded(
                                 child: Text('Bars',
-                                    style: AppTypography.cardTitle)),
+                                    style: AppTypography.lightCardTitle)),
                             Text(
                               plan.complete
                                   ? 'Complete · ${plan.strategy}'
@@ -306,7 +306,7 @@ class _OneDimensionalScreenState extends ConsumerState<OneDimensionalScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('Assumptions', style: AppTypography.cardTitle),
+                        Text('Assumptions', style: AppTypography.lightCardTitle),
                         const SizedBox(height: AppSpacing.xs),
                         for (final String lim in plan.limitations)
                           Text('· $lim', style: AppTypography.fieldLabel),
@@ -342,7 +342,7 @@ class _OneDimensionalScreenState extends ConsumerState<OneDimensionalScreen> {
                 style: AppTypography.eyebrow
                     .copyWith(color: AppColors.ink500, fontSize: 10)),
             const SizedBox(height: AppSpacing.xs),
-            Text(value, style: AppTypography.cardTitle.copyWith(fontSize: 20)),
+            Text(value, style: AppTypography.lightCardTitle.copyWith(fontSize: 20)),
           ],
         ),
       );

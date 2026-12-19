@@ -194,7 +194,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Text(r.name,
-                                        style: AppTypography.cardTitle),
+                                        style: AppTypography.lightCardTitle),
                                     const SizedBox(height: AppSpacing.xxs),
                                     Text(
                                       <String>[
@@ -204,7 +204,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                         if (r.binLocation != null)
                                           'bin ${r.binLocation}',
                                       ].join(' · '),
-                                      style: AppTypography.cardSubtitle,
+                                      style: AppTypography.lightCardSubtitle,
                                     ),
                                   ],
                                 ),

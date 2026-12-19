@@ -544,6 +544,9 @@ class _ModelViewerScreenState extends ConsumerState<ModelViewerScreen>
       );
 
   Widget _chip(IconData icon, String label, {Color? color}) {
+    // Explicitly tinted measurement chips are pale; the default glass chip
+    // is dark. Use a foreground suited to the actual surface.
+    final Color foreground = color == null ? AppColors.white : AppColors.navy900;
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sm, vertical: 6),
@@ -555,10 +558,10 @@ class _ModelViewerScreenState extends ConsumerState<ModelViewerScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 14, color: AppColors.white),
+          Icon(icon, size: 14, color: foreground),
           const SizedBox(width: 6),
           Text(label,
-              style: const TextStyle(color: AppColors.white, fontSize: 12)),
+              style: TextStyle(color: foreground, fontSize: 12)),
         ],
       ),
     );

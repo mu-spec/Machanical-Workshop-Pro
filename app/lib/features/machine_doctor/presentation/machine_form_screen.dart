@@ -143,7 +143,7 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
               'QR and nameplate values are only stored when they appear '
               'here — confirmation is required, nothing is saved '
               'automatically.',
-              style: AppTypography.cardSubtitle,
+              style: AppTypography.lightCardSubtitle,
             ),
           ],
         ),
@@ -400,7 +400,7 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     child: Text(
                       _isEdit ? 'Review & save changes' : 'Review record',
                       style: AppTypography.actionLabel
-                          .copyWith(color: AppColors.white),
+                          .copyWith(color: _saving ? AppColors.ink600 : AppColors.white),
                     ),
                   ),
                 ],

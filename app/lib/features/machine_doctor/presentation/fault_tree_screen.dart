@@ -129,7 +129,7 @@ class _FaultTreeScreenState extends ConsumerState<FaultTreeScreen> {
                     children: <Widget>[
                       Icon(
                         Icons.warning_amber_rounded,
-                        color: Color(0xFFB45309),
+                        color: AppColors.statusWarningFg,
                         size: 20,
                       ),
                       SizedBox(width: AppSpacing.sm),
@@ -137,7 +137,7 @@ class _FaultTreeScreenState extends ConsumerState<FaultTreeScreen> {
                         child: Text(
                           'Isolate hazardous energy before inspection; no '
                           'live unsafe tests.',
-                          style: AppTypography.cardSubtitle,
+                          style: AppTypography.warningBody,
                         ),
                       ),
                     ],
@@ -226,7 +226,9 @@ class _FaultTreeScreenState extends ConsumerState<FaultTreeScreen> {
                   child: Text(
                     'Continue',
                     style:
-                        AppTypography.actionLabel.copyWith(color: AppColors.white),
+                        AppTypography.actionLabel.copyWith(
+                          color: _family != null && _symptom != null && !_starting
+                              ? AppColors.white : AppColors.ink600),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),

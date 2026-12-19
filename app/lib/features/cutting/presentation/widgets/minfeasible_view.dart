@@ -69,7 +69,7 @@ class MinFeasibleScreen extends StatelessWidget {
                         Text(
                           'Requested pieces ($total units) — none of these '
                           'can be placed with the current setup:',
-                          style: AppTypography.cardTitle,
+                          style: AppTypography.lightCardTitle,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                         for (final PieceSpec p in input.pieces)

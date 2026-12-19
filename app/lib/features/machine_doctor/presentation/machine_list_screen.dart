@@ -268,7 +268,7 @@ class _MachineListScreenState extends ConsumerState<MachineListScreen> {
                                               Text(
                                                 m.name,
                                                 style:
-                                                    AppTypography.cardTitle,
+                                                    AppTypography.lightCardTitle,
                                               ),
                                               const SizedBox(
                                                 height: AppSpacing.xxs,

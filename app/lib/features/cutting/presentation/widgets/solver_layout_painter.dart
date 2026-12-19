@@ -406,7 +406,7 @@ class Layout2DPainter extends CustomPainter {
             text: TextSpan(
               text: p.label,
               style: TextStyle(
-                color: selected ? Colors.white : Colors.black87,
+                color: Colors.black87,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),

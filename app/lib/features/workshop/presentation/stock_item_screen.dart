@@ -64,7 +64,7 @@ class StockItemScreen extends ConsumerWidget {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(item.name, style: AppTypography.cardTitle),
+                      child: Text(item.name, style: AppTypography.lightCardTitle),
                     ),
                     if (low)
                       Container(
@@ -123,7 +123,7 @@ class StockItemScreen extends ConsumerWidget {
                 Text(
                   'Append-only, one operation id per entry. Reversals add a '
                   'new entry — history is never rewritten.',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 StreamBuilder<List<StockMovementRow>>(
@@ -138,7 +138,7 @@ class StockItemScreen extends ConsumerWidget {
                     }
                     if (m.data!.isEmpty) {
                       return Text('No movements yet.',
-                          style: AppTypography.cardSubtitle);
+                          style: AppTypography.lightCardSubtitle);
                     }
                     return Column(
                       children: <Widget>[
@@ -160,15 +160,14 @@ class StockItemScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     Text(_date(mv.createdAt),
-                                        style: AppTypography.cardSubtitle),
+                                        style: AppTypography.lightCardSubtitle),
                                   ],
                                 ),
                                 if (mv.note.isNotEmpty)
                                   Text(mv.note,
-                                      style: AppTypography.cardSubtitle),
+                                      style: AppTypography.lightCardSubtitle),
                                 Text('op ${mv.id}',
-                                    style: AppTypography.cardSubtitle
-                                        .copyWith(fontSize: 10)),
+                                    style: AppTypography.lightCardSubtitle),
                               ],
                             ),
                           ),

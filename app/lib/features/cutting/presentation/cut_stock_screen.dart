@@ -106,7 +106,7 @@ class _CutStockScreenState extends ConsumerState<CutStockScreen> {
                       padding: const EdgeInsets.all(AppSpacing.sm),
                       children: <Widget>[
                         Text('Movement log (operation ids)',
-                            style: AppTypography.cardTitle),
+                            style: AppTypography.lightCardTitle),
                         if (mv.isEmpty)
                           Text('No stock movements yet.',
                               style: AppTypography.fieldLabel),
@@ -151,7 +151,7 @@ class _CutStockScreenState extends ConsumerState<CutStockScreen> {
                         : AppColors.blue600),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Text(r.name, style: AppTypography.cardTitle),
+                  child: Text(r.name, style: AppTypography.lightCardTitle),
                 ),
                 Text(
                   r.kind == 'bar'

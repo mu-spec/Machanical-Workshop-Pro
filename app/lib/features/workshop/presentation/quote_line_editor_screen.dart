@@ -315,7 +315,7 @@ class _QuoteLineEditorScreenState extends ConsumerState<QuoteLineEditorScreen> {
                   'Stored as integer minor units — the same engine the '
                   'quotation totals and reports use. Cost is optional and '
                   'feeds the estimate block only.',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                   textAlign: TextAlign.center,
                 ),
               ],

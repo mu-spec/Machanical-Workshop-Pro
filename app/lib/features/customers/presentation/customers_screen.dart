@@ -234,7 +234,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                                             children: <Widget>[
                                               Text(c.name,
                                                   style:
-                                                      AppTypography.cardTitle),
+                                                      AppTypography.lightCardTitle),
                                               if (c.businessName != null ||
                                                   c.phone != null)
                                                 Padding(

@@ -226,7 +226,7 @@ class _MachineScanScreenState extends ConsumerState<MachineScanScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(_message!, style: AppTypography.cardSubtitle),
+                        Text(_message!, style: AppTypography.lightCardSubtitle),
                         if (_message!.startsWith('No machine with asset')) ...<Widget>[
                           const SizedBox(height: AppSpacing.sm),
                           FilledButton.tonal(

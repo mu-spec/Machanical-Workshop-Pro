@@ -165,10 +165,10 @@ class CustomerDetailScreen extends ConsumerWidget {
       if (c.address != null) (label: 'Address', value: c.address!),
     ];
     return _card(<Widget>[
-      Text(c.name, style: AppTypography.cardTitle),
+      Text(c.name, style: AppTypography.lightCardTitle),
       const SizedBox(height: AppSpacing.sm),
       if (rows.isEmpty)
-        Text('No contact details entered.', style: AppTypography.cardSubtitle)
+        Text('No contact details entered.', style: AppTypography.lightCardSubtitle)
       else
         for (final ({String label, String value}) r in rows)
           Padding(
@@ -192,12 +192,12 @@ class CustomerDetailScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         Text('Notes', style: AppTypography.fieldLabel),
         const SizedBox(height: AppSpacing.xs),
-        Text(c.notes, style: AppTypography.cardSubtitle),
+        Text(c.notes, style: AppTypography.lightCardSubtitle),
       ],
       if (c.archivedAt != null) ...<Widget>[
         const SizedBox(height: AppSpacing.sm),
         Text('Archived — still referenced by history above.',
-            style: AppTypography.cardSubtitle),
+            style: AppTypography.lightCardSubtitle),
       ],
     ]);
   }
@@ -224,7 +224,7 @@ class CustomerDetailScreen extends ConsumerWidget {
             )
           else if (mine.isEmpty)
             Text('No live projects name this customer yet.',
-                style: AppTypography.cardSubtitle)
+                style: AppTypography.lightCardSubtitle)
           else
             for (final ProjectRow p in mine)
               ListTile(
@@ -236,7 +236,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                     if (p.jobNumber != null) p.jobNumber!,
                     p.status,
                   ].join(' · '),
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                 ),
                 trailing: const Icon(Icons.chevron_right, size: 18),
                 onTap: () => context.pushNamed(
@@ -266,7 +266,7 @@ class CustomerDetailScreen extends ConsumerWidget {
             )
           else if (quotes.isEmpty)
             Text('No quotations for this customer yet.',
-                style: AppTypography.cardSubtitle)
+                style: AppTypography.lightCardSubtitle)
           else
             for (final QuotationRow q in quotes)
               ListTile(
@@ -278,7 +278,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                 ),
                 subtitle: Text(
                   '${q.status} · rev ${q.revision}',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                 ),
                 trailing: Text(
                   '${q.totalMinor} ${q.currency}',
@@ -312,7 +312,7 @@ class CustomerDetailScreen extends ConsumerWidget {
             )
           else if (records.isEmpty)
             Text('No records reference this customer.',
-                style: AppTypography.cardSubtitle)
+                style: AppTypography.lightCardSubtitle)
           else
             for (final InvoiceRow v in records)
               ListTile(
@@ -320,7 +320,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                 dense: true,
                 title: Text('${v.number} · ${v.kind}',
                     style: AppTypography.fieldValue),
-                subtitle: Text(v.status, style: AppTypography.cardSubtitle),
+                subtitle: Text(v.status, style: AppTypography.lightCardSubtitle),
                 trailing: Text('${v.amountMinor} ${v.currency}',
                     style: AppTypography.fieldValue),
               ),

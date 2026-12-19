@@ -260,7 +260,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                 Text(
                   'Free text on purpose — you own the numbering. Duplicate '
                   'numbers are refused with a clear message.',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _label('Customer'),
@@ -409,7 +409,7 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                   Text(
                     'Archived — history and artifacts kept, out of the '
                     'live list.',
-                    style: AppTypography.cardSubtitle,
+                    style: AppTypography.lightCardSubtitle,
                     textAlign: TextAlign.center,
                   ),
                 ],

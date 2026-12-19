@@ -107,17 +107,18 @@ class PrimaryActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final VoidCallback? handler = enabled ? onPressed : null;
+    final bool active = enabled && onPressed != null;
+    final VoidCallback? handler = active ? onPressed : null;
     return Semantics(
       button: true,
-      enabled: enabled,
+      enabled: active,
       label: label,
       child: InkWell(
         onTap: handler,
         borderRadius: BorderRadius.circular(AppSpacing.optionCardRadius),
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 120),
-          opacity: enabled ? 1 : 0.45,
+          opacity: 1,
           child: Container(
             constraints: const BoxConstraints(
               minHeight: AppSpacing.onboardingActionHeight,
@@ -126,29 +127,31 @@ class PrimaryActionButton extends StatelessWidget {
               horizontal: AppSpacing.md, vertical: AppSpacing.smm,
             ),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: active ? const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[AppColors.actionTop, AppColors.actionBottom],
-              ),
+              ) : null,
+              color: active ? null : AppColors.surface100,
               borderRadius: BorderRadius.circular(AppSpacing.optionCardRadius),
-              boxShadow: <BoxShadow>[
+              boxShadow: active ? <BoxShadow>[
                 BoxShadow(
                   color: AppColors.actionBottom.withValues(alpha: 0.28),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
-              ],
+              ] : null,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                Icon(icon, color: AppColors.white, size: 20),
+                Icon(icon, color: active ? AppColors.white : AppColors.ink600, size: 20),
                 const SizedBox(width: AppSpacing.smm),
                 Flexible(
                   child: Text(label,
                       textAlign: TextAlign.center,
-                      style: AppTypography.actionLabel),
+                      style: AppTypography.actionLabel.copyWith(
+                          color: active ? AppColors.white : AppColors.ink600)),
                 ),
               ],
             ),

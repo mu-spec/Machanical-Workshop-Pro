@@ -269,15 +269,15 @@ class _RunnerBody extends StatelessWidget {
                 for (final Hazard h in view.screening.hazards)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-                    child: Text('• ${h.label}', style: AppTypography.cardSubtitle),
+                    child: Text('• ${h.label}', style: AppTypography.lightCardSubtitle),
                   ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   view.screening.guidance,
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Text(record!.escalation, style: AppTypography.cardSubtitle),
+                Text(record!.escalation, style: AppTypography.lightCardSubtitle),
               ],
             ),
           ),
@@ -287,7 +287,7 @@ class _RunnerBody extends StatelessWidget {
           for (final String s in record!.stopConditions)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-              child: Text('• $s', style: AppTypography.cardSubtitle),
+              child: Text('• $s', style: AppTypography.lightCardSubtitle),
             ),
           const SizedBox(height: AppSpacing.lg),
           _AnswerHistory(
@@ -478,7 +478,7 @@ class _RunnerBody extends StatelessWidget {
               children: <Widget>[
                 Text(
                   'All applicable questions answered',
-                  style: AppTypography.cardTitle,
+                  style: AppTypography.lightCardTitle,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -512,7 +512,7 @@ class _RunnerBody extends StatelessWidget {
         for (final String s in record!.nextSteps)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-            child: Text('• $s', style: AppTypography.cardSubtitle),
+            child: Text('• $s', style: AppTypography.lightCardSubtitle),
           ),
         const SizedBox(height: AppSpacing.md),
         Text('Stop conditions', style: AppTypography.fieldLabel),
@@ -520,7 +520,7 @@ class _RunnerBody extends StatelessWidget {
         for (final String s in record!.stopConditions)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-            child: Text('• $s', style: AppTypography.cardSubtitle),
+            child: Text('• $s', style: AppTypography.lightCardSubtitle),
           ),
         const SizedBox(height: AppSpacing.md),
         Text(
@@ -561,8 +561,10 @@ class _RunnerBody extends StatelessWidget {
           ),
           child: Text(
             'Continue inspection',
-            style: AppTypography.actionLabel
-                .copyWith(color: AppColors.white),
+            style: AppTypography.actionLabel.copyWith(
+              color: nextId == null && !view.screening.escalate
+                  ? AppColors.white : AppColors.ink600,
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -658,7 +660,7 @@ class _CauseCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(view.cause.title, style: AppTypography.cardTitle),
+                child: Text(view.cause.title, style: AppTypography.lightCardTitle),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -679,7 +681,7 @@ class _CauseCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          Text(view.cause.detail, style: AppTypography.cardSubtitle),
+          Text(view.cause.detail, style: AppTypography.lightCardSubtitle),
           if (view.evidence.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -774,7 +776,7 @@ class _AnswerHistory extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${_text(a.questionId)} — ${a.label}',
-                    style: AppTypography.cardSubtitle,
+                    style: AppTypography.lightCardSubtitle,
                   ),
                 ),
                 IconButton(

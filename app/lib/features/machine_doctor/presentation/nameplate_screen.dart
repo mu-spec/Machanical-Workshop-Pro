@@ -246,7 +246,7 @@ class _NameplateScreenState extends ConsumerState<NameplateScreen> {
                 ],
                 if (_status != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
-                  Text(_status!, style: AppTypography.cardSubtitle),
+                  Text(_status!, style: AppTypography.lightCardSubtitle),
                 ],
                 if (_rawText != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.md),
@@ -260,7 +260,7 @@ class _NameplateScreenState extends ConsumerState<NameplateScreen> {
                     ),
                     child: Text(
                       _rawText!.isEmpty ? '(no text found)' : _rawText!,
-                      style: AppTypography.cardSubtitle,
+                      style: AppTypography.lightCardSubtitle,
                     ),
                   ),
                 ],
@@ -304,7 +304,7 @@ class _NameplateScreenState extends ConsumerState<NameplateScreen> {
                   child: Text(
                     'Confirm record',
                     style: AppTypography.actionLabel
-                        .copyWith(color: AppColors.white),
+                        .copyWith(color: _busy ? AppColors.ink600 : AppColors.white),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),

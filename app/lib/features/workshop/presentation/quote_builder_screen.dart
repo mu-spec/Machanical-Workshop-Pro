@@ -537,7 +537,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
               'Imports copy quantities and prices into editable lines. '
               'Quotes never change stock balances, and stock imports start '
               'at price 0 — you set the price.',
-              style: AppTypography.cardSubtitle,
+              style: AppTypography.lightCardSubtitle,
             ),
           ]),
           const SizedBox(height: AppSpacing.md),
@@ -546,7 +546,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
             <Widget>[
               if (lines.isEmpty)
                 Text('No lines yet — add one or import above.',
-                    style: AppTypography.cardSubtitle)
+                    style: AppTypography.lightCardSubtitle)
               else
                 for (int i = 0; i < lines.length; i++)
                   _lineTile(q, lines, i),
@@ -580,7 +580,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
                 'lines · stored markup ${formatPpm(q.markupPpm)}'
                 '${totals.marginPpm != null ? ' · derived margin ${formatPpm(totals.marginPpm!)}' : ''}'
                 ' (estimates, not accounting).',
-                style: AppTypography.cardSubtitle,
+                style: AppTypography.lightCardSubtitle,
               ),
           ]),
           const SizedBox(height: AppSpacing.xl),
@@ -693,7 +693,7 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
                     '${QuotationDocument.kindLabel(l.kind)} · '
                     '${formatQuantityMicros(l.quantityMicros)} ${l.unit} · '
                     '$source',
-                    style: AppTypography.cardSubtitle,
+                    style: AppTypography.lightCardSubtitle,
                   ),
                 ],
               ),
@@ -719,11 +719,11 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
           children: <Widget>[
             Text(label,
                 style: bold
-                    ? AppTypography.cardTitle
+                    ? AppTypography.lightCardTitle
                     : AppTypography.fieldValue),
             Text(value,
                 style:
-                    bold ? AppTypography.cardTitle : AppTypography.detailValue),
+                    bold ? AppTypography.lightCardTitle : AppTypography.detailValue),
           ],
         ),
       );

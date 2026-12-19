@@ -428,7 +428,7 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                               Expanded(
                                 child: Text(
                                   '${p.label} × ${p.quantity}',
-                                  style: AppTypography.cardSubtitle,
+                                  style: AppTypography.lightCardSubtitle,
                                 ),
                               ),
                               IconButton(
@@ -540,7 +540,7 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                         child: Text(
                           'Save entry',
                           style: AppTypography.actionLabel
-                              .copyWith(color: AppColors.white),
+                              .copyWith(color: _saving ? AppColors.ink600 : AppColors.white),
                         ),
                       ),
                     ],
@@ -606,7 +606,7 @@ class _StockPickDialogState extends State<_StockPickDialog> {
                 if (items.isEmpty) {
                   return const Text(
                     'No stock items yet — add inventory first.',
-                    style: AppTypography.cardSubtitle,
+                    style: AppTypography.lightCardSubtitle,
                   );
                 }
                 return DropdownButtonFormField<String>(

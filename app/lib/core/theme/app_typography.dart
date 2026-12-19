@@ -346,6 +346,15 @@ abstract final class AppTypography {
     color: AppColors.danger,
   );
 
+  /// Text and icons on a pale caution surface use the matching semantic ink.
+  static const TextStyle warningBody = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w700,
+    height: 1.44,
+    color: AppColors.statusWarningFg,
+  );
+
   /// StatusChip label (C008).
   static const TextStyle statusChip = TextStyle(
     fontFamily: fontFamily,

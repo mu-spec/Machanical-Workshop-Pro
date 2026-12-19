@@ -186,7 +186,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
                 style: AppTypography.statusChip.copyWith(color: chipFg)),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text('revision ${q.revision}', style: AppTypography.cardSubtitle),
+          Text('revision ${q.revision}', style: AppTypography.lightCardSubtitle),
           const Spacer(),
           if (q.number != null)
             Text(q.number!, style: AppTypography.detailValue),
@@ -320,10 +320,10 @@ class QuotationPreviewScreen extends ConsumerWidget {
 
   Widget _documentCard(QuotationDocument doc) {
     return _card(<Widget>[
-      Text(doc.title, style: AppTypography.cardTitle),
+      Text(doc.title, style: AppTypography.lightCardTitle),
       const SizedBox(height: AppSpacing.xs),
       Text('${doc.numberLine} · ${doc.revisionText} · ${doc.status}',
-          style: AppTypography.cardSubtitle),
+          style: AppTypography.lightCardSubtitle),
       const SizedBox(height: AppSpacing.md),
       const Divider(color: AppColors.border),
       const SizedBox(height: AppSpacing.sm),
@@ -331,12 +331,12 @@ class QuotationPreviewScreen extends ConsumerWidget {
       const SizedBox(height: AppSpacing.xs),
       Text(doc.customerTitle, style: AppTypography.fieldValue),
       for (final String line in doc.customerLines)
-        Text(line, style: AppTypography.cardSubtitle),
+        Text(line, style: AppTypography.lightCardSubtitle),
       const SizedBox(height: AppSpacing.md),
       Text('From', style: AppTypography.fieldLabel),
       const SizedBox(height: AppSpacing.xs),
       for (final String line in doc.workshopLines)
-        Text(line, style: AppTypography.cardSubtitle),
+        Text(line, style: AppTypography.lightCardSubtitle),
       if (doc.projectLine.isNotEmpty) ...<Widget>[
         const SizedBox(height: AppSpacing.md),
         Text('Project', style: AppTypography.fieldLabel),
@@ -358,7 +358,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
                 style: AppTypography.fieldValue,
               ),
               Text('${line.kindLabel} · ${line.description}',
-                  style: AppTypography.cardSubtitle),
+                  style: AppTypography.lightCardSubtitle),
             ],
           ),
         ),
@@ -374,11 +374,11 @@ class QuotationPreviewScreen extends ConsumerWidget {
             children: <Widget>[
               Text(label,
                   style: bold
-                      ? AppTypography.cardTitle
+                      ? AppTypography.lightCardTitle
                       : AppTypography.fieldValue),
               Text(value,
                   style:
-                      bold ? AppTypography.cardTitle : AppTypography.detailValue),
+                      bold ? AppTypography.lightCardTitle : AppTypography.detailValue),
             ],
           ),
         );
@@ -400,7 +400,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
           'markup ${t.markupText}, margin ${t.marginText} — cost figures '
           'are estimated from entered line costs, not verified '
           'accounting.',
-          style: AppTypography.cardSubtitle,
+          style: AppTypography.lightCardSubtitle,
         ),
       ],
     ]);
@@ -413,7 +413,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
       Text(
         'A record copies this quotation\'s number, customer, amount and '
         'status. It never sends anything or takes a payment.',
-        style: AppTypography.cardSubtitle,
+        style: AppTypography.lightCardSubtitle,
       ),
       const SizedBox(height: AppSpacing.sm),
       Wrap(

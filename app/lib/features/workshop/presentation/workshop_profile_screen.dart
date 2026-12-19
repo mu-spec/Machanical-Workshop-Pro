@@ -192,7 +192,7 @@ class _WorkshopProfileScreenState extends ConsumerState<WorkshopProfileScreen> {
                             'A sequence only advances when a document is '
                             'issued or recorded — profile edits never rewind it.'
                         : '',
-                    style: AppTypography.cardSubtitle,
+                    style: AppTypography.lightCardSubtitle,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),

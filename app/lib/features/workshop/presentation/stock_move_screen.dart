@@ -147,7 +147,7 @@ class _StockMoveScreenState extends ConsumerState<StockMoveScreen> {
                 ),
               Text(
                 '${item.name} — ${item.quantity} ${item.unit} available',
-                style: AppTypography.cardTitle,
+                style: AppTypography.lightCardTitle,
               ),
               const SizedBox(height: AppSpacing.md),
               Text('Action', style: AppTypography.fieldLabel),
@@ -230,7 +230,7 @@ class _StockMoveScreenState extends ConsumerState<StockMoveScreen> {
                 'Each movement gets its own operation id and can be '
                 'reversed later — never silently edited. Adjust refuses to '
                 'set quantity below what is reserved.',
-                style: AppTypography.cardSubtitle,
+                style: AppTypography.lightCardSubtitle,
                 textAlign: TextAlign.center,
               ),
             ],

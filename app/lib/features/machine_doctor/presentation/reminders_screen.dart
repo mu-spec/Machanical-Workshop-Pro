@@ -246,7 +246,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                                     'Reminders are saved and stay here, but '
                                     'the system will not show them until '
                                     'notifications are allowed for this app.',
-                                    style: AppTypography.cardSubtitle,
+                                    style: AppTypography.lightCardSubtitle,
                                   ),
                                   const SizedBox(height: AppSpacing.sm),
                                   FilledButton.tonal(
@@ -300,7 +300,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text(row.name, style: AppTypography.cardTitle),
+                child: Text(row.name, style: AppTypography.lightCardTitle),
               ),
               if (row.status == 'pending')
                 Container(
@@ -469,7 +469,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 _notificationsEnabled
                     ? 'Reminders appear at 09:00 local time on the due day.'
                     : 'Currently blocked — the reminder still saves.',
-                style: AppTypography.cardSubtitle,
+                style: AppTypography.lightCardSubtitle,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),

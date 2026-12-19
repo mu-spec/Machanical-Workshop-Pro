@@ -61,22 +61,22 @@ class ServiceHistoryScreen extends ConsumerWidget {
           children: <Widget>[
             Text(
               '${record.serviceType} — ${_date(record.serviceDate)}',
-              style: AppTypography.cardTitle,
+              style: AppTypography.lightCardTitle,
             ),
             const SizedBox(height: AppSpacing.sm),
             if (record.workPerformed.isNotEmpty) ...<Widget>[
               Text('Work performed', style: AppTypography.fieldLabel),
-              Text(record.workPerformed, style: AppTypography.cardSubtitle),
+              Text(record.workPerformed, style: AppTypography.lightCardSubtitle),
               const SizedBox(height: AppSpacing.sm),
             ],
             if (record.reportedIssue.isNotEmpty) ...<Widget>[
               Text('Reported issue', style: AppTypography.fieldLabel),
-              Text(record.reportedIssue, style: AppTypography.cardSubtitle),
+              Text(record.reportedIssue, style: AppTypography.lightCardSubtitle),
               const SizedBox(height: AppSpacing.sm),
             ],
             if (record.findings.isNotEmpty) ...<Widget>[
               Text('Findings', style: AppTypography.fieldLabel),
-              Text(record.findings, style: AppTypography.cardSubtitle),
+              Text(record.findings, style: AppTypography.lightCardSubtitle),
               const SizedBox(height: AppSpacing.sm),
             ],
             if (record.unresolved.isNotEmpty) ...<Widget>[
@@ -86,12 +86,12 @@ class ServiceHistoryScreen extends ConsumerWidget {
                   color: const Color(0xFFB3261E),
                 ),
               ),
-              Text(record.unresolved, style: AppTypography.cardSubtitle),
+              Text(record.unresolved, style: AppTypography.lightCardSubtitle),
               const SizedBox(height: AppSpacing.sm),
             ],
             if (record.technician.isNotEmpty) ...<Widget>[
               Text('Technician', style: AppTypography.fieldLabel),
-              Text(record.technician, style: AppTypography.cardSubtitle),
+              Text(record.technician, style: AppTypography.lightCardSubtitle),
             ],
             if (parts.isNotEmpty) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
@@ -100,7 +100,7 @@ class ServiceHistoryScreen extends ConsumerWidget {
                 Text(
                   '• ${names[p.stockItemId] ?? 'stock item'} × ${p.quantity}'
                   '${p.note.isNotEmpty ? ' (${p.note})' : ''}',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                 ),
             ],
             const SizedBox(height: AppSpacing.xl),
@@ -131,8 +131,8 @@ class ServiceHistoryScreen extends ConsumerWidget {
                             Text(
                               l.isEmpty ? ' ' : l,
                               style: l == 'SERVICE REPORT'
-                                  ? AppTypography.cardTitle
-                                  : AppTypography.cardSubtitle,
+                                  ? AppTypography.lightCardTitle
+                                  : AppTypography.lightCardSubtitle,
                             ),
                         ],
                       ),
@@ -282,7 +282,7 @@ class ServiceHistoryScreen extends ConsumerWidget {
                                         child: Text(
                                           '${_date(r.serviceDate)} · '
                                           '${r.serviceType}',
-                                          style: AppTypography.cardTitle,
+                                          style: AppTypography.lightCardTitle,
                                         ),
                                       ),
                                       if (r.unresolved.isNotEmpty)

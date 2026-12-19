@@ -180,7 +180,7 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(c.strategy, style: AppTypography.cardTitle),
+              Text(c.strategy, style: AppTypography.lightCardTitle),
               const SizedBox(height: AppSpacing.xs),
               Text('No feasible layout', style: AppTypography.statusChip
                   .copyWith(color: AppColors.danger)),
@@ -219,7 +219,7 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Expanded(child: Text(c.strategy, style: AppTypography.cardTitle)),
+                Expanded(child: Text(c.strategy, style: AppTypography.lightCardTitle)),
                 Text(
                   plan.complete ? 'complete' : 'incomplete',
                   style: AppTypography.statusChip.copyWith(

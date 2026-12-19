@@ -272,7 +272,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             Text(
               'QR label (offline). It encodes this item\'s id; scanning it '
               'back is not a feature of this app.',
-              style: AppTypography.cardSubtitle,
+              style: AppTypography.lightCardSubtitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -292,7 +292,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             const SizedBox(height: AppSpacing.md),
             Text('${item.name} · ${item.quantity} ${item.unit} · bin '
                 '${item.binLocation ?? '—'}',
-                style: AppTypography.cardSubtitle,
+                style: AppTypography.lightCardSubtitle,
                 textAlign: TextAlign.center),
           ],
         ),
@@ -359,14 +359,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(composed.currencyNote,
-                        style: AppTypography.cardSubtitle,
+                        style: AppTypography.lightCardSubtitle,
                         textAlign: TextAlign.center),
                     const SizedBox(height: AppSpacing.xl),
                     Text('QR labels', style: AppTypography.sectionTitle),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Pick an item to render its offline QR label.',
-                      style: AppTypography.cardSubtitle,
+                      style: AppTypography.lightCardSubtitle,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     _qrPicker(snap.data!.$2),
@@ -391,7 +391,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             const SizedBox(height: AppSpacing.sm),
             if (block.rows.isEmpty)
               Text('No rows for the current data.',
-                  style: AppTypography.cardSubtitle)
+                  style: AppTypography.lightCardSubtitle)
             else
               for (final ReportRow row in block.rows)
                 Padding(
@@ -403,7 +403,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         child: Text(
                           row.cells.isEmpty ? '' : row.cells.first,
                           style: row.emphasised
-                              ? AppTypography.cardTitle
+                              ? AppTypography.lightCardTitle
                               : AppTypography.fieldValue,
                         ),
                       ),
@@ -411,7 +411,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         Text(
                           row.cells[c],
                           style: row.emphasised
-                              ? AppTypography.cardTitle
+                              ? AppTypography.lightCardTitle
                               : AppTypography.detailValue,
                         ),
                     ],
@@ -423,7 +423,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   Widget _qrPicker(List<StockItemRow> stock) {
     if (stock.isEmpty) {
-      return Text('No stock items yet.', style: AppTypography.cardSubtitle);
+      return Text('No stock items yet.', style: AppTypography.lightCardSubtitle);
     }
     return SizedBox(
       height: 44,

@@ -250,7 +250,7 @@ class _OptimizeCutsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Optimize cuts', style: AppTypography.cardTitle),
+          Text('Optimize cuts', style: AppTypography.lightCardTitle),
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Hand this pattern\'s rectangular blank(s) to the Cutting '

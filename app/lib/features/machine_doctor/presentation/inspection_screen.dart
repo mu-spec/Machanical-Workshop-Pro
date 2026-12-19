@@ -551,8 +551,7 @@ class _ItemCardState extends State<_ItemCard> {
             const SizedBox(height: AppSpacing.xxs),
             Text(
               meta.safetyNote,
-              style: AppTypography.lightCardSubtitle
-                  .copyWith(color: const Color(0xFFB45309)),
+              style: AppTypography.warningBody,
             ),
           ],
           const SizedBox(height: AppSpacing.sm),

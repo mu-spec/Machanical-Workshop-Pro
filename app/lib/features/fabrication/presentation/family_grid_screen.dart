@@ -157,7 +157,7 @@ class _DesignRow extends ConsumerWidget {
               ? AppColors.statusSuccessFg
               : AppColors.statusWarningFg,
         ),
-        title: Text(design.name, style: AppTypography.cardTitleCompact),
+        title: Text(design.name, style: AppTypography.lightCardTitleCompact),
         subtitle: Text(
           '${design.familyId} · rev ${design.revision} · ${design.status} · '
           'qty ${design.quantity}',

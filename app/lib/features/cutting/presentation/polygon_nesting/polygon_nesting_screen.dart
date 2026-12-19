@@ -885,7 +885,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
                             ),
                             if (_tessellationDisclosed != null)
                               Text(_tessellationDisclosed!,
-                                  style: AppTypography.cardSubtitle),
+                                  style: AppTypography.lightCardSubtitle),
                           ],
                         ),
                       ),
@@ -963,7 +963,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
                 _progressTotal > 0
                     ? 'Placing $_progressDone / $_progressTotal pieces'
                     : 'Starting solver…',
-                style: AppTypography.cardSubtitle,
+                style: AppTypography.lightCardSubtitle,
               ),
             ),
             FilledButton(
