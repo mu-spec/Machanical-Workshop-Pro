@@ -25,6 +25,13 @@ class CutSetupScreen extends ConsumerStatefulWidget {
 
 class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
   bool _showCsv = false;
+  final TextEditingController _csvText = TextEditingController();
+
+  @override
+  void dispose() {
+    _csvText.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +48,9 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
         elevation: 0.5,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg,
+            AppSpacing.lg, AppSpacing.lg + MediaQuery.viewPaddingOf(context).bottom),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -60,34 +69,32 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                       onChanged: ctl.setName,
                     ),
                     SizedBox(height: AppSpacing.smm),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: SegmentedButton<String>(
-                            segments: const <ButtonSegment<String>>[
-                              ButtonSegment<String>(
-                                  value: 'cut1d', label: Text('Layout 1D')),
-                              ButtonSegment<String>(
-                                  value: 'cut2d', label: Text('Layout 2D')),
-                            ],
-                            selected: <String>{state.mode.name},
-                            onSelectionChanged: (Set<String> v) =>
-                                ctl.setMode(v.first == 'cut1d'
-                                    ? CutMode.cut1d
-                                    : CutMode.cut2d),
-                          ),
-                        ),
-                        SizedBox(width: AppSpacing.sm),
-                        SegmentedButton<String>(
-                          segments: const <ButtonSegment<String>>[
-                            ButtonSegment<String>(value: 'mm', label: Text('mm')),
-                            ButtonSegment<String>(value: 'in', label: Text('in')),
-                          ],
-                          selected: <String>{state.units},
-                          onSelectionChanged: (Set<String> v) =>
-                              ctl.setUnits(v.first),
-                        ),
+                    // The two controls need independent width on phones and
+                    // with enlarged text; side-by-side squeezes both labels.
+                    SegmentedButton<String>(
+                      direction: MediaQuery.textScalerOf(context).scale(1) > 1.25
+                          ? Axis.vertical : Axis.horizontal,
+                      segments: const <ButtonSegment<String>>[
+                        ButtonSegment<String>(
+                            value: 'cut1d', label: Text('Layout 1D')),
+                        ButtonSegment<String>(
+                            value: 'cut2d', label: Text('Layout 2D')),
                       ],
+                      selected: <String>{state.mode.name},
+                      onSelectionChanged: (Set<String> v) =>
+                          ctl.setMode(v.first == 'cut1d'
+                              ? CutMode.cut1d
+                              : CutMode.cut2d),
+                    ),
+                    SizedBox(height: AppSpacing.sm),
+                    SegmentedButton<String>(
+                      segments: const <ButtonSegment<String>>[
+                        ButtonSegment<String>(value: 'mm', label: Text('mm')),
+                        ButtonSegment<String>(value: 'in', label: Text('in')),
+                      ],
+                      selected: <String>{state.units},
+                      onSelectionChanged: (Set<String> v) =>
+                          ctl.setUnits(v.first),
                     ),
                   ],
                 ),
@@ -111,55 +118,44 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                 _section(
                   'Constraints',
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                              labelText: state.mode == CutMode.cut1d
-                                  ? 'End trim (${state.units})'
-                                  : 'Edge trim (${state.units})',
-                              border: const OutlineInputBorder(),
-                              errorText: validation.errors['trim'],
-                            ),
-                            keyboardType: TextInputType.number,
-                            initialValue: state.trimText,
-                            onChanged: ctl.setTrim,
-                          ),
-                        ),
-                        SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                              labelText: 'Kerf (${state.units})',
-                              border: const OutlineInputBorder(),
-                              errorText: validation.errors['kerf'],
-                            ),
-                            keyboardType: TextInputType.number,
-                            initialValue: state.kerfText,
-                            onChanged: ctl.setKerf,
-                          ),
-                        ),
-                        SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: TextFormField(
-                            decoration: InputDecoration(
-                              labelText: 'Min offcut (${state.units})',
-                              border: const OutlineInputBorder(),
-                              errorText: validation.errors['minOffcut'],
-                            ),
-                            keyboardType: TextInputType.number,
-                            initialValue: state.minOffcutText,
-                            onChanged: ctl.setMinOffcut,
-                          ),
-                        ),
-                      ],
+                    TextFormField(
+                      decoration: InputDecoration(
+                        labelText: state.mode == CutMode.cut1d
+                            ? 'End trim (${state.units})'
+                            : 'Edge trim (${state.units})',
+                        border: const OutlineInputBorder(),
+                        errorText: validation.errors['trim'],
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      initialValue: state.trimText,
+                      onChanged: ctl.setTrim,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      decoration: InputDecoration(
+                        labelText: 'Kerf (${state.units})',
+                        border: const OutlineInputBorder(),
+                        errorText: validation.errors['kerf'],
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      initialValue: state.kerfText,
+                      onChanged: ctl.setKerf,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      decoration: InputDecoration(
+                        labelText: 'Minimum offcut (${state.units})',
+                        border: const OutlineInputBorder(),
+                        errorText: validation.errors['minOffcut'],
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      initialValue: state.minOffcutText,
+                      onChanged: ctl.setMinOffcut,
                     ),
                     if (state.mode == CutMode.cut2d) ...<Widget>[
                       SizedBox(height: AppSpacing.smm),
-                      Wrap(
-                        spacing: AppSpacing.lg,
-                        runSpacing: AppSpacing.xs,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           _toggle(
                             'Rotation allowed',
@@ -189,8 +185,9 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
                 SizedBox(height: AppSpacing.lg),
                 _section(
                   'Pieces & quantities',
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  trailing: Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
                     children: <Widget>[
                       TextButton.icon(
                         onPressed: () => setState(() => _showCsv = !_showCsv),
@@ -274,12 +271,11 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(child: Text(title, style: AppTypography.sectionTitle)),
-                if (trailing != null) trailing,
-              ],
-            ),
+            Text(title, style: AppTypography.sectionTitle),
+            if (trailing != null) ...<Widget>[
+              const SizedBox(height: AppSpacing.xs),
+              trailing,
+            ],
             SizedBox(height: AppSpacing.sm),
             ...children,
             if (error != null) ...<Widget>[
@@ -293,251 +289,130 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
   }
 
   Widget _toggle(String label, bool value, ValueChanged<bool> onChanged) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        SizedBox(
-          width: 180,
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            title: Text(label, style: AppTypography.fieldLabel),
-            value: value,
-            onChanged: onChanged,
-          ),
-        ),
-      ],
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label, style: AppTypography.fieldLabel),
+      value: value,
+      onChanged: onChanged,
     );
   }
 
-  Widget _stockRow(
-    CutSetupState state,
-    CutSetupController ctl,
-    CutSetupValidation validation,
-    int i,
-  ) {
+  Widget _entryField({
+    required Key key,
+    required String label,
+    required String value,
+    required ValueChanged<String> onChanged,
+    String? error,
+    TextInputType? keyboardType,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: TextFormField(
+        key: key,
+        initialValue: value,
+        keyboardType: keyboardType,
+        textInputAction: TextInputAction.next,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          errorText: error,
+        ),
+      ),
+    );
+  }
+
+  Widget _stockRow(CutSetupState state, CutSetupController ctl,
+      CutSetupValidation validation, int i) {
     final StockRow r = state.stocks[i];
     final bool is1d = state.mode == CutMode.cut1d;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              initialValue: r.label,
-              decoration: InputDecoration(
-                labelText: 'Name',
-                border: const OutlineInputBorder(),
-                errorText: validation.errors['stock-$i-label'],
-                isDense: true,
-              ),
-              onChanged: (String v) =>
-                  ctl.updateStock(r.id, (StockRow s) => s.copyWith(label: v)),
-            ),
-          ),
-          SizedBox(width: AppSpacing.sm),
-          Expanded(
-            flex: 2,
-            child: TextFormField(
-              initialValue: is1d ? r.lengthText : r.lengthText,
-              decoration: InputDecoration(
-                labelText: is1d ? 'Length' : 'Width',
-                border: const OutlineInputBorder(),
-                errorText: validation.errors['stock-$i-len'] ??
-                    validation.errors['stock-$i-dim'],
-                isDense: true,
-              ),
-              keyboardType: TextInputType.number,
-              onChanged: (String v) =>
-                  ctl.updateStock(r.id, (StockRow s) => s.copyWith(lengthText: v)),
-            ),
-          ),
-          if (!is1d) ...<Widget>[
-            SizedBox(width: AppSpacing.sm),
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                initialValue: r.widthText,
-                decoration: const InputDecoration(
-                  labelText: 'Height',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (String v) => ctl.updateStock(
-                    r.id, (StockRow s) => s.copyWith(widthText: v)),
-              ),
-            ),
-          ],
-          SizedBox(width: AppSpacing.sm),
-          Expanded(
-            flex: 1,
-            child: TextFormField(
-              initialValue: r.quantityText,
-              decoration: InputDecoration(
-                labelText: 'Qty',
-                border: const OutlineInputBorder(),
-                errorText: validation.errors['stock-$i-qty'],
-                isDense: true,
-              ),
-              keyboardType: TextInputType.number,
-              onChanged: (String v) => ctl.updateStock(
-                  r.id, (StockRow s) => s.copyWith(quantityText: v)),
-            ),
-          ),
-          SizedBox(width: AppSpacing.sm),
-          IconButton(
-            tooltip: 'Remove stock row',
-            onPressed: () => ctl.removeStock(r.id),
-            icon: const Icon(Icons.close, size: 18),
-          ),
-        ],
+    return Container(
+      key: ValueKey<String>('stock-${r.id}'),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Row(children: <Widget>[
+          Expanded(child: Text('Stock ${i + 1}', style: AppTypography.lightCardTitle)),
+          IconButton(tooltip: 'Remove stock row',
+              onPressed: () => ctl.removeStock(r.id),
+              icon: const Icon(Icons.close)),
+        ]),
+        _entryField(key: ValueKey<String>('stock-${r.id}-name'),
+          label: 'Name', value: r.label, error: validation.errors['stock-$i-label'],
+          onChanged: (String v) => ctl.updateStock(r.id, (StockRow s) => s.copyWith(label: v))),
+        _entryField(key: ValueKey<String>('stock-${r.id}-length'),
+          label: '${is1d ? 'Length' : 'Width'} (${state.units})', value: r.lengthText,
+          error: validation.errors['stock-$i-len'] ?? validation.errors['stock-$i-dim'],
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (String v) => ctl.updateStock(r.id, (StockRow s) => s.copyWith(lengthText: v))),
+        if (!is1d)
+          _entryField(key: ValueKey<String>('stock-${r.id}-width'),
+            label: 'Height (${state.units})', value: r.widthText,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (String v) => ctl.updateStock(r.id, (StockRow s) => s.copyWith(widthText: v))),
+        _entryField(key: ValueKey<String>('stock-${r.id}-quantity'),
+          label: 'Quantity', value: r.quantityText, error: validation.errors['stock-$i-qty'],
+          keyboardType: TextInputType.number,
+          onChanged: (String v) => ctl.updateStock(r.id, (StockRow s) => s.copyWith(quantityText: v))),
+      ]),
     );
   }
 
-  Widget _pieceRow(
-    CutSetupState state,
-    CutSetupController ctl,
-    CutSetupValidation validation,
-    int i,
-  ) {
+  Widget _pieceRow(CutSetupState state, CutSetupController ctl,
+      CutSetupValidation validation, int i) {
     final PieceRow r = state.pieces[i];
     final bool is1d = state.mode == CutMode.cut1d;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
-        children: <Widget>[
-          // Stable-id chip: the row identity never changes.
-          Container(
-            width: 26,
-            height: 26,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.statusInfoBg,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              '${i + 1}',
-              style: AppTypography.statusChip
-                  .copyWith(color: AppColors.statusInfoFg),
-            ),
-          ),
-          SizedBox(width: AppSpacing.sm),
-          Expanded(
-            flex: 3,
-            child: TextFormField(
-              initialValue: r.label,
-              decoration: InputDecoration(
-                labelText: 'Name',
-                border: const OutlineInputBorder(),
-                errorText: validation.errors['piece-$i-label'],
-                isDense: true,
-              ),
-              onChanged: (String v) =>
-                  ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(label: v)),
-            ),
-          ),
-          SizedBox(width: AppSpacing.sm),
-          if (is1d)
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                initialValue: r.lengthText,
-                decoration: InputDecoration(
-                  labelText: 'Length',
-                  border: const OutlineInputBorder(),
-                  errorText: validation.errors['piece-$i-len'],
-                  isDense: true,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (String v) => ctl.updatePiece(
-                    r.id, (PieceRow p) => p.copyWith(lengthText: v)),
-              ),
-            )
-          else ...<Widget>[
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                initialValue: r.widthText,
-                decoration: InputDecoration(
-                  labelText: 'W',
-                  border: const OutlineInputBorder(),
-                  errorText: validation.errors['piece-$i-dim'],
-                  isDense: true,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (String v) => ctl.updatePiece(
-                    r.id, (PieceRow p) => p.copyWith(widthText: v)),
-              ),
-            ),
-            SizedBox(width: AppSpacing.sm),
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                initialValue: r.heightText,
-                decoration: const InputDecoration(
-                  labelText: 'H',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                keyboardType: TextInputType.number,
-                onChanged: (String v) => ctl.updatePiece(
-                    r.id, (PieceRow p) => p.copyWith(heightText: v)),
-              ),
-            ),
-          ],
-          SizedBox(width: AppSpacing.sm),
-          Expanded(
-            flex: 1,
-            child: TextFormField(
-              initialValue: r.quantityText,
-              decoration: InputDecoration(
-                labelText: 'Qty',
-                border: const OutlineInputBorder(),
-                errorText: validation.errors['piece-$i-qty'],
-                isDense: true,
-              ),
-              keyboardType: TextInputType.number,
-              onChanged: (String v) => ctl.updatePiece(
-                  r.id, (PieceRow p) => p.copyWith(quantityText: v)),
-            ),
-          ),
-          if (!is1d) ...<Widget>[
-            SizedBox(width: AppSpacing.xs),
-            IconButton(
-              tooltip: r.allowRotation
-                  ? 'Rotation allowed — tap to restrict'
-                  : 'Rotation restricted — tap to allow',
-              onPressed: () => ctl.updatePiece(r.id,
-                  (PieceRow p) => p.copyWith(allowRotation: !p.allowRotation)),
-              icon: Icon(
-                Icons.rotate_90_degrees_cw,
-                size: 18,
-                color: r.allowRotation ? AppColors.blue600 : AppColors.ink400,
-              ),
-            ),
-            IconButton(
-              tooltip: r.grainSensitive
-                  ? 'Grain sensitive — tap to clear'
-                  : 'Grain neutral — tap to mark sensitive',
-              onPressed: () => ctl.updatePiece(r.id,
-                  (PieceRow p) => p.copyWith(grainSensitive: !p.grainSensitive)),
-              icon: Icon(
-                Icons.grain,
-                size: 18,
-                color: r.grainSensitive ? AppColors.statusWarningFg : AppColors.ink400,
-              ),
-            ),
-          ],
-          IconButton(
-            tooltip: 'Remove piece',
-            onPressed: () => ctl.removePiece(r.id),
-            icon: const Icon(Icons.close, size: 18),
-          ),
-        ],
+    return Container(
+      key: ValueKey<String>('piece-${r.id}'),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Row(children: <Widget>[
+          Expanded(child: Text('Piece ${i + 1}', style: AppTypography.lightCardTitle)),
+          IconButton(tooltip: 'Remove piece', onPressed: () => ctl.removePiece(r.id),
+              icon: const Icon(Icons.close)),
+        ]),
+        _entryField(key: ValueKey<String>('piece-${r.id}-name'),
+          label: 'Name', value: r.label, error: validation.errors['piece-$i-label'],
+          onChanged: (String v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(label: v))),
+        if (is1d)
+          _entryField(key: ValueKey<String>('piece-${r.id}-length'),
+            label: 'Length (${state.units})', value: r.lengthText,
+            error: validation.errors['piece-$i-len'],
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (String v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(lengthText: v)))
+        else ...<Widget>[
+          _entryField(key: ValueKey<String>('piece-${r.id}-width'),
+            label: 'Width (${state.units})', value: r.widthText,
+            error: validation.errors['piece-$i-dim'],
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (String v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(widthText: v))),
+          _entryField(key: ValueKey<String>('piece-${r.id}-height'),
+            label: 'Height (${state.units})', value: r.heightText,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (String v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(heightText: v))),
+        ],
+        _entryField(key: ValueKey<String>('piece-${r.id}-quantity'),
+          label: 'Quantity', value: r.quantityText, error: validation.errors['piece-$i-qty'],
+          keyboardType: TextInputType.number,
+          onChanged: (String v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(quantityText: v))),
+        if (!is1d) ...<Widget>[
+          SwitchListTile(contentPadding: EdgeInsets.zero,
+            title: const Text('Allow rotation'), value: r.allowRotation,
+            onChanged: (bool v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(allowRotation: v))),
+          SwitchListTile(contentPadding: EdgeInsets.zero,
+            title: const Text('Grain sensitive'), value: r.grainSensitive,
+            onChanged: (bool v) => ctl.updatePiece(r.id, (PieceRow p) => p.copyWith(grainSensitive: v))),
+        ],
+      ]),
     );
   }
 
@@ -554,7 +429,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text('CSV import — documented template', style: AppTypography.cardTitle),
+          Text('CSV import — documented template', style: AppTypography.lightCardTitle),
           SizedBox(height: AppSpacing.xs),
           Text(
             'Header must be exactly: ${template.trim()} '
@@ -565,6 +440,7 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
           ),
           SizedBox(height: AppSpacing.sm),
           TextFormField(
+            controller: _csvText,
             minLines: 4,
             maxLines: 8,
             decoration: const InputDecoration(
@@ -574,17 +450,18 @@ class _CutSetupScreenState extends ConsumerState<CutSetupScreen> {
             onFieldSubmitted: ctl.importCsv,
           ),
           SizedBox(height: AppSpacing.sm),
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: <Widget>[
               OutlinedButton(
                 onPressed: () {
-                  // Re-parse from the field via the last submitted text —
-                  // the preview panel shows exactly what will be applied.
-                  ctl.importCsv(state.csvPreviewRaw);
+                  // A multiline field does not reliably submit on Enter.
+                  // Preview the text currently visible in the editor.
+                  ctl.importCsv(_csvText.text);
                 },
                 child: const Text('Preview'),
               ),
-              SizedBox(width: AppSpacing.sm),
               FilledButton(
                 onPressed: state.csvErrors.isEmpty &&
                         state.csvPreview.isNotEmpty

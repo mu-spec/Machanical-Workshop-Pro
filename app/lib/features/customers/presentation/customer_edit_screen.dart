@@ -177,7 +177,7 @@ class _CustomerEditScreenState extends ConsumerState<CustomerEditScreen> {
           Text(
             'Stored on this device only. Nothing is uploaded and contacts are '
             'never scraped from your phone.',
-            style: AppTypography.cardSubtitle,
+            style: AppTypography.lightCardSubtitle,
             textAlign: TextAlign.center,
           ),
         ],

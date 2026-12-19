@@ -29,6 +29,7 @@ abstract final class AppTheme {
 
     const TextTheme text = TextTheme(
       titleLarge: AppTypography.sectionTitle,
+      bodyLarge: AppTypography.fieldValue,
       bodyMedium: AppTypography.stubBody,
       bodySmall: AppTypography.projectMeta,
     );
@@ -39,6 +40,12 @@ abstract final class AppTheme {
       fontFamily: AppTypography.fontFamily,
       scaffoldBackgroundColor: AppColors.canvas,
       textTheme: text,
+      inputDecorationTheme: const InputDecorationTheme(
+        labelStyle: AppTypography.fieldLabel,
+        hintStyle: AppTypography.projectMeta,
+        errorStyle: AppTypography.fieldError,
+        errorMaxLines: 4,
+      ),
       // InkRipple, not InkSparkle. InkSparkle is Impeller-only and is a no-op on
       // the software rasteriser the widget tests run on; it also has no visible
       // effect in this design, where every tappable surface is a gradient-filled

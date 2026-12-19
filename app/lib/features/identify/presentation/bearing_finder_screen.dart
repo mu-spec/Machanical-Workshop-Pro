@@ -558,7 +558,8 @@ class _SegmentChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        height: 40,
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           gradient: selected
@@ -574,6 +575,7 @@ class _SegmentChip extends StatelessWidget {
         ),
         child: Text(
           label,
+          textAlign: TextAlign.center,
           style: AppTypography.projectTitle.copyWith(
             color: selected ? AppColors.white : AppColors.ink600,
             fontSize: 15,

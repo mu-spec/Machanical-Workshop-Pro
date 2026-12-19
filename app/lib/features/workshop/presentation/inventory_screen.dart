@@ -75,7 +75,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             ),
           ),
           SizedBox(
-            height: 56,
+            height: 56 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 20.0).toDouble(),
             child: StreamBuilder<List<StockItemRow>>(
               stream: service.watchStock(),
               builder: (BuildContext context,

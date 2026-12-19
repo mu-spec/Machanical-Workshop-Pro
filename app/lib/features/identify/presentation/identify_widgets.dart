@@ -2,8 +2,7 @@
 ///
 /// Visual rules: approved tokens only (white-and-blue, Manrope, gutter 18,
 /// radius 14 for cards / 7 for chips), existing artwork only, and the
-/// Batch-5 typography rule — `cardTitle`/`cardSubtitle` are the *white*
-/// Home-artwork variants, so white cards use `projectTitle`/`projectMeta`.
+/// light-surface text tokens; Home artwork uses separate white styles.
 library;
 
 // ignore: deprecated_member_use
@@ -64,8 +63,6 @@ class IdentifyHeader extends StatelessWidget {
             child: Text(
               title,
               style: AppTypography.pageTitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           if (trailing != null) trailing!,
@@ -122,7 +119,12 @@ class PrimaryActionButton extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           opacity: enabled ? 1 : 0.45,
           child: Container(
-            height: AppSpacing.onboardingActionHeight,
+            constraints: const BoxConstraints(
+              minHeight: AppSpacing.onboardingActionHeight,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md, vertical: AppSpacing.smm,
+            ),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
@@ -143,7 +145,11 @@ class PrimaryActionButton extends StatelessWidget {
               children: <Widget>[
                 Icon(icon, color: AppColors.white, size: 20),
                 const SizedBox(width: AppSpacing.smm),
-                Text(label, style: AppTypography.actionLabel),
+                Flexible(
+                  child: Text(label,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.actionLabel),
+                ),
               ],
             ),
           ),
@@ -187,88 +193,82 @@ class MeasurementRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.smm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              SizedBox(
-                width: 26,
-                child: Text(
-                  symbol,
-                  style: AppTypography.projectTitle
-                      .copyWith(fontWeight: FontWeight.w800),
-                ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool stacked = constraints.maxWidth < 350 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.3;
+          final Widget input = TextFormField(
+            controller: controller,
+            keyboardType: keyboardType,
+            textAlign: TextAlign.right,
+            style: AppTypography.fieldValue,
+            decoration: InputDecoration(
+              hintText: hint ?? '—',
+              hintStyle: AppTypography.projectMeta.copyWith(color: AppColors.ink400),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md, vertical: AppSpacing.smm,
               ),
-              Expanded(
-                child: Text(label, style: AppTypography.projectMeta),
+              filled: true,
+              fillColor: AppColors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
+                borderSide: const BorderSide(color: AppColors.border),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              SizedBox(
-                width: 96,
-                child: TextFormField(
-                  controller: controller,
-                  keyboardType: keyboardType,
-                  textAlign: TextAlign.right,
-                  style: AppTypography.projectTitle,
-                  decoration: InputDecoration(
-                    hintText: hint ?? '—',
-                    hintStyle: AppTypography.projectMeta
-                        .copyWith(color: AppColors.ink400),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.smm,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.white,
-                    border: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.optionChipRadius),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.optionChipRadius),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.optionChipRadius),
-                      borderSide: const BorderSide(color: AppColors.blue600),
-                    ),
-                    errorBorder: OutlineInputBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppSpacing.optionChipRadius),
-                      borderSide: const BorderSide(color: AppColors.danger),
-                    ),
-                    errorMaxLines: 2,
-                  ),
-                ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
+                borderSide: const BorderSide(color: AppColors.border),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              _UnitDropdown(
-                value: unit,
-                units: units,
-                onChanged: onUnitChanged,
-              ),
-            ],
-          ),
-          if (errorText != null && errorText!.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(
-                left: 26 + AppSpacing.sm,
-                top: AppSpacing.xxs,
-              ),
-              child: Text(
-                errorText!,
-                style: AppTypography.projectMeta.copyWith(
-                  color: AppColors.danger,
-                  fontSize: 12,
-                ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
+                borderSide: const BorderSide(color: AppColors.blue600),
               ),
             ),
-        ],
+          );
+          final Widget unitSelector = _UnitDropdown(
+            value: unit, units: units, onChanged: onUnitChanged,
+          );
+          final Widget labelWidget = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 26),
+                child: Text(symbol, style: AppTypography.projectTitle),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(child: Text(label, style: AppTypography.projectMeta)),
+            ],
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (stacked) ...<Widget>[
+                labelWidget,
+                const SizedBox(height: AppSpacing.xs),
+                Row(children: <Widget>[
+                  Expanded(child: input),
+                  const SizedBox(width: AppSpacing.sm),
+                  unitSelector,
+                ]),
+              ] else
+                Row(children: <Widget>[
+                  Expanded(child: labelWidget),
+                  const SizedBox(width: AppSpacing.sm),
+                  SizedBox(width: 96, child: input),
+                  const SizedBox(width: AppSpacing.xs),
+                  unitSelector,
+                ]),
+              if (errorText != null && errorText!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(errorText!, style: AppTypography.fieldError),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

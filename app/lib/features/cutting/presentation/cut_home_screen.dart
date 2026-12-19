@@ -162,7 +162,7 @@ class CutHomeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(title, style: AppTypography.cardTitle),
+                  Text(title, style: AppTypography.lightCardTitle),
                   Text(subtitle, style: AppTypography.fieldLabel),
                 ],
               ),
@@ -193,7 +193,7 @@ class CutHomeScreen extends ConsumerWidget {
                     size: 16,
                     color: AppColors.blue600),
                 const SizedBox(width: AppSpacing.sm),
-                Expanded(child: Text(job.name, style: AppTypography.cardTitle)),
+                Expanded(child: Text(job.name, style: AppTypography.lightCardTitle)),
                 Text(job.mode == 'cut1d' ? '1D' : '2D',
                     style: AppTypography.statusChip
                         .copyWith(color: AppColors.statusInfoFg)),

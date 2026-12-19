@@ -139,7 +139,7 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
       body: Column(
         children: <Widget>[
           SizedBox(
-            height: 56,
+            height: 56 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0.0, 20.0).toDouble(),
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(

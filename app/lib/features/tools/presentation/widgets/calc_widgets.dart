@@ -95,62 +95,66 @@ class CalcInputRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.smm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(label, style: AppTypography.fieldLabel),
-          const SizedBox(height: 4),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TextFormField(
-                  controller: controller,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  textAlign: TextAlign.right,
-                  style: AppTypography.fieldValue,
-                  onChanged: onChanged,
-                  decoration: InputDecoration(
-                    hintText: hint ?? '—',
-                    hintStyle: AppTypography.fieldLabel
-                        .copyWith(color: AppColors.ink400),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.smm,
-                    ),
-                    filled: true,
-                    fillColor: AppColors.white,
-                    errorText: errorText,
-                    errorStyle: AppTypography.fieldError,
-                    border: _border(AppColors.border),
-                    enabledBorder: _border(AppColors.border),
-                    focusedBorder: _border(AppColors.blue600),
-                    errorBorder: _border(AppColors.danger),
-                    focusedErrorBorder: _border(AppColors.danger),
-                  ),
-                ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool stacked = constraints.maxWidth < 280 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.3 ||
+              units.any((String value) => value.length > 5);
+          final Widget input = TextFormField(
+            controller: controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textAlign: TextAlign.right,
+            style: AppTypography.fieldValue,
+            onChanged: onChanged,
+            decoration: InputDecoration(
+              hintText: hint ?? '—',
+              hintStyle: AppTypography.fieldLabel.copyWith(color: AppColors.ink400),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md, vertical: AppSpacing.smm,
               ),
-              if (units.length > 1) ...<Widget>[
-                const SizedBox(width: AppSpacing.sm),
-                SizedBox(
-                  width: 92,
-                  child: _UnitSelector(
-                    unit: unit,
-                    units: units,
-                    onChanged: onUnitChanged,
-                  ),
-                ),
-              ] else if (units.length == 1) ...<Widget>[
-                const SizedBox(width: AppSpacing.sm),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: Text(unit, style: AppTypography.unitChip),
-                ),
-              ],
+              filled: true,
+              fillColor: AppColors.white,
+              errorText: errorText,
+              errorStyle: AppTypography.fieldError,
+              border: _border(AppColors.border),
+              enabledBorder: _border(AppColors.border),
+              focusedBorder: _border(AppColors.blue600),
+              errorBorder: _border(AppColors.danger),
+              focusedErrorBorder: _border(AppColors.danger),
+            ),
+          );
+          final Widget? unitControl = units.length > 1
+              ? _UnitSelector(unit: unit, units: units, onChanged: onUnitChanged)
+              : units.length == 1
+                  ? Text(unit, style: AppTypography.unitChip)
+                  : null;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(label, style: AppTypography.fieldLabel),
+              const SizedBox(height: 4),
+              if (stacked && unitControl != null) ...<Widget>[
+                input,
+                const SizedBox(height: AppSpacing.sm),
+                Align(alignment: Alignment.centerLeft,
+                  child: units.length > 1
+                      ? SizedBox(width: double.infinity, child: unitControl)
+                      : unitControl),
+              ] else
+                Row(children: <Widget>[
+                  Expanded(child: input),
+                  if (unitControl != null) ...<Widget>[
+                    const SizedBox(width: AppSpacing.sm),
+                    if (units.length > 1)
+                      SizedBox(width: 92, child: unitControl)
+                    else
+                      unitControl,
+                  ],
+                ]),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -341,7 +345,9 @@ class CalcPrimaryButton extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           opacity: enabled ? 1 : 0.45,
           child: Container(
-            height: AppSpacing.onboardingActionHeight,
+            constraints: const BoxConstraints(minHeight: AppSpacing.onboardingActionHeight),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md, vertical: AppSpacing.smm),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
@@ -362,7 +368,9 @@ class CalcPrimaryButton extends StatelessWidget {
               children: <Widget>[
                 Icon(icon, color: AppColors.white, size: 20),
                 const SizedBox(width: AppSpacing.smm),
-                Text(label, style: AppTypography.actionLabel),
+                Flexible(child: Text(label,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.actionLabel)),
               ],
             ),
           ),

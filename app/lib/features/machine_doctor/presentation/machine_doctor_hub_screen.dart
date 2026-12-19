@@ -106,7 +106,7 @@ class MachineDoctorHubScreen extends StatelessWidget {
                   Text(
                     'Decision support only — no diagnostic verdict, no '
                     'confidence percentage, no health score.',
-                    style: AppTypography.cardSubtitle
+                    style: AppTypography.lightCardSubtitle
                         .copyWith(color: AppColors.ink500),
                     textAlign: TextAlign.center,
                   ),
@@ -167,11 +167,11 @@ class _HubRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(title, style: AppTypography.cardTitle),
+                    Text(title, style: AppTypography.lightCardTitle),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
                       subtitle,
-                      style: AppTypography.cardSubtitle
+                      style: AppTypography.lightCardSubtitle
                           .copyWith(color: AppColors.ink500),
                     ),
                   ],

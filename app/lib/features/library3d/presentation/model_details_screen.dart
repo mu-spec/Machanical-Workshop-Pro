@@ -56,7 +56,7 @@ class ModelDetailsScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(entry.name, style: AppTypography.cardTitle),
+            Text(entry.name, style: AppTypography.lightCardTitle),
             const SizedBox(height: AppSpacing.xs),
             Wrap(
               spacing: AppSpacing.sm,
@@ -83,7 +83,7 @@ class ModelDetailsScreen extends StatelessWidget {
             _section('Verified dimensions', <Widget>[
               if (entry.dimensions.isEmpty)
                 Text('No verified dimensions recorded for this model.',
-                    style: AppTypography.cardSubtitle
+                    style: AppTypography.lightCardSubtitle
                         ?.copyWith(color: AppColors.ink500)),
               for (final ModelDimension d in entry.dimensions)
                 _row(
@@ -100,7 +100,7 @@ class ModelDetailsScreen extends StatelessWidget {
                 'Measurement rule: distances are computed in model '
                 'coordinates (metres), never screen pixels. Values from '
                 'this model are never metrology claims.',
-                style: AppTypography.cardSubtitle
+                style: AppTypography.lightCardSubtitle
                     ?.copyWith(color: AppColors.ink500),
               ),
             ]),
@@ -110,7 +110,7 @@ class ModelDetailsScreen extends StatelessWidget {
               Text(entry.components.isEmpty
                   ? 'Flat model — no named components.'
                   : 'Tap a component to highlight it in the viewer.',
-                  style: AppTypography.cardSubtitle
+                  style: AppTypography.lightCardSubtitle
                       ?.copyWith(color: AppColors.ink500)),
               const SizedBox(height: AppSpacing.xs),
               for (final ModelComponentInfo c in entry.components)
@@ -122,11 +122,11 @@ class ModelDetailsScreen extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.circle, size: 7,
                         color: AppColors.blue600),
-                    title: Text(c.label, style: AppTypography.cardTitle),
+                    title: Text(c.label, style: AppTypography.lightCardTitle),
                     subtitle: (c.explodeDistanceM ?? 0) > 0
                         ? Text(
                             'Explodes ${((c.explodeDistanceM ?? 0) * 1000).round()} mm',
-                            style: AppTypography.cardSubtitle
+                            style: AppTypography.lightCardSubtitle
                                 ?.copyWith(color: AppColors.ink500))
                         : null,
                   ),
@@ -162,7 +162,7 @@ class ModelDetailsScreen extends StatelessWidget {
                   'no manufacturer or third-party model is bundled. '
                   'Dimensions are labelled Verified / Standard / Approx '
                   'per family in the model manifest.',
-                  style: AppTypography.cardSubtitle
+                  style: AppTypography.lightCardSubtitle
                       ?.copyWith(color: AppColors.ink500),
                 ),
             ]),
@@ -175,7 +175,7 @@ class ModelDetailsScreen extends StatelessWidget {
                   'certified). DXF exports component footprints through '
                   'the Phase 04 exporter. STEP needs a validated CAD '
                   'kernel and stays unavailable rather than faked.',
-                  style: AppTypography.cardSubtitle),
+                  style: AppTypography.lightCardSubtitle),
               const SizedBox(height: AppSpacing.sm),
               _ExportButtons(entry: entry),
             ]),
@@ -191,7 +191,7 @@ class ModelDetailsScreen extends StatelessWidget {
                 '• Animation shows authored assembly order only.\n'
                 '• Redistribution of user-imported files stays subject to '
                 'their own licence, which the importer must state.',
-                style: AppTypography.cardSubtitle
+                style: AppTypography.lightCardSubtitle
                     ?.copyWith(color: AppColors.ink600, height: 1.5),
               ),
             ]),

@@ -311,7 +311,7 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
                 Text(
                   'A record only: it does not send an invoice, take a '
                   'payment, or file anything. "Paid" is what you recorded.',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                   textAlign: TextAlign.center,
                 ),
               ],

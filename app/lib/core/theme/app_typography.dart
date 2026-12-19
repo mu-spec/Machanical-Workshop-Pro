@@ -68,6 +68,7 @@ abstract final class AppTypography {
     color: AppColors.navy900,
   );
 
+  /// White title reserved for the blue Home artwork cards.
   static const TextStyle cardTitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 25,
@@ -93,6 +94,32 @@ abstract final class AppTypography {
     height: 1.44,
     letterSpacing: 0.05,
     color: AppColors.onCardSubtitle,
+  );
+
+  /// Card typography for white and pale surfaces. The artwork styles above
+  /// remain white for Home and other deliberately dark surfaces.
+  static const TextStyle lightCardTitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    height: 1.25,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle lightCardTitleCompact = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14.5,
+    fontWeight: FontWeight.w800,
+    height: 1.25,
+    color: AppColors.navy900,
+  );
+
+  static const TextStyle lightCardSubtitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w600,
+    height: 1.44,
+    color: AppColors.ink600,
   );
 
   static const TextStyle sectionTitle = TextStyle(

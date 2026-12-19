@@ -238,12 +238,12 @@ class _SectionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(title, style: AppTypography.cardTitle),
+                Text(title, style: AppTypography.lightCardTitle),
                 if (subtitle != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     subtitle!,
-                    style: AppTypography.cardSubtitle
+                    style: AppTypography.lightCardSubtitle
                         .copyWith(color: AppColors.ink500),
                   ),
                 ],

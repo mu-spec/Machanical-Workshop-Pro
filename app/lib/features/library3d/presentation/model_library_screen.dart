@@ -165,7 +165,7 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
                 'State how this model may be used. Unlicensed files are '
                 'not admitted — only licensed models ship in the '
                 'library.',
-                style: AppTypography.cardSubtitle
+                style: AppTypography.lightCardSubtitle
                     ?.copyWith(color: AppColors.ink600),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -330,7 +330,7 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
             const SizedBox(height: AppSpacing.sm),
             Text('Model manifest unavailable: $e',
                 textAlign: TextAlign.center,
-                style: AppTypography.cardSubtitle),
+                style: AppTypography.lightCardSubtitle),
           ],
         )),
       );
@@ -412,7 +412,7 @@ class _BundledCard extends StatelessWidget {
             Text(entry.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.cardTitle),
+                style: AppTypography.lightCardTitle),
             Text(
               dim == null
                   ? entry.family
@@ -420,7 +420,7 @@ class _BundledCard extends StatelessWidget {
                       '${dim.unit}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.cardSubtitle
+              style: AppTypography.lightCardSubtitle
                   ?.copyWith(color: AppColors.ink500),
             ),
             const SizedBox(height: 4),
@@ -512,14 +512,14 @@ class _ImportedCard extends StatelessWidget {
             Text(row.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.cardTitle),
+                style: AppTypography.lightCardTitle),
             Text(
               fileMissing
                   ? 'File missing on this device'
                   : 'Imported · ${row.licence}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.cardSubtitle?.copyWith(
+              style: AppTypography.lightCardSubtitle?.copyWith(
                   color: fileMissing
                       ? AppColors.statusWarningFg
                       : AppColors.ink500),

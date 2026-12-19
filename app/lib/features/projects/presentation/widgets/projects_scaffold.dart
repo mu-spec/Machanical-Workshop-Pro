@@ -125,8 +125,6 @@ class _Bar extends StatelessWidget {
                   Text(
                     title,
                     style: AppTypography.pageTitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   if (subtitle != null) ...<Widget>[
                     const SizedBox(height: AppSpacing.xxs),

@@ -81,10 +81,14 @@ class AppShell extends StatelessWidget {
           bottom: false,
           child: child,
         ),
-        bottomNavigationBar: AppBottomNav(
-          current: _sectionFor(location),
-          onSelected: (HomeSection s) => _onSelected(context, s),
-        ),
+        // Give the focused field and the routed page more room while the
+        // keyboard is open; normal navigation is unchanged when it closes.
+        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+            ? null
+            : AppBottomNav(
+                current: _sectionFor(location),
+                onSelected: (HomeSection s) => _onSelected(context, s),
+              ),
       ),
     );
   }

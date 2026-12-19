@@ -193,7 +193,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                     const SizedBox(height: AppSpacing.xs),
                     const Text(
                       kInspectionIllustrativeNotice,
-                      style: AppTypography.cardSubtitle,
+                      style: AppTypography.lightCardSubtitle,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     Text('Machine', style: AppTypography.fieldLabel),
@@ -293,18 +293,18 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                                 children: <Widget>[
                                   Text(
                                     def.title,
-                                    style: AppTypography.cardTitle,
+                                    style: AppTypography.lightCardTitle,
                                   ),
                                   const SizedBox(height: AppSpacing.xxs),
                                   Text(
                                     def.applicability,
-                                    style: AppTypography.cardSubtitle
+                                    style: AppTypography.lightCardSubtitle
                                         .copyWith(color: AppColors.ink500),
                                   ),
                                   const SizedBox(height: AppSpacing.xxs),
                                   Text(
                                     '${def.items.length} items',
-                                    style: AppTypography.cardSubtitle,
+                                    style: AppTypography.lightCardSubtitle,
                                   ),
                                 ],
                               ),
@@ -428,7 +428,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                                   ),
                                   child: Text(
                                     '• $p',
-                                    style: AppTypography.cardSubtitle,
+                                    style: AppTypography.lightCardSubtitle,
                                   ),
                                 ),
                             ],
@@ -449,7 +449,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                             child: Text(
                               '$unresolved unresolved item(s) — review them '
                               'before saving.',
-                              style: AppTypography.cardSubtitle.copyWith(
+                              style: AppTypography.lightCardSubtitle.copyWith(
                                 color: const Color(0xFFB3261E),
                                 fontWeight: FontWeight.w700,
                               ),
@@ -480,7 +480,7 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                         const SizedBox(height: AppSpacing.lg),
                         Text(
                           kInspectionNoClearanceStatement,
-                          style: AppTypography.cardSubtitle
+                          style: AppTypography.lightCardSubtitle
                               .copyWith(color: AppColors.ink500),
                         ),
                       ],
@@ -546,12 +546,12 @@ class _ItemCardState extends State<_ItemCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(meta?.description ?? widget.item.itemKey,
-              style: AppTypography.cardTitle),
+              style: AppTypography.lightCardTitle),
           if (meta != null && meta.safetyNote.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.xxs),
             Text(
               meta.safetyNote,
-              style: AppTypography.cardSubtitle
+              style: AppTypography.lightCardSubtitle
                   .copyWith(color: const Color(0xFFB45309)),
             ),
           ],

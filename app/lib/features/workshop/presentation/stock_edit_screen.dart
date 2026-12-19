@@ -270,7 +270,7 @@ class _StockEditScreenState extends ConsumerState<StockEditScreen> {
                 Text(
                   'Editing metadata never changes the quantity — numbers '
                   'move only through explicit movements on the item screen.',
-                  style: AppTypography.cardSubtitle,
+                  style: AppTypography.lightCardSubtitle,
                   textAlign: TextAlign.center,
                 ),
               ],
