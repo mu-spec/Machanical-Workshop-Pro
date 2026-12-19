@@ -34,7 +34,7 @@ void main() {
                     for (var i = 0; i < 8; i++) TextField(decoration: InputDecoration(labelText: 'Field $i')),
                     FilledButton(onPressed: () { saved = true; Navigator.pop(context); }, child: const Text('Save sheet')),
                   ]))), child: const Text('Open sheet')),
-            ])))));
+            ]))));
         }));
         await tester.tap(find.text('Open dialog'));
         await tester.pumpAndSettle();
