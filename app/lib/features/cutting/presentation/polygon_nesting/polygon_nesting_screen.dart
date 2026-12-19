@@ -845,7 +845,8 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
                           }),
                         ),
                       ),
-                    Row(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         FilledButton.tonalIcon(
                           key: const ValueKey<String>('m70.addPiece'),
@@ -853,7 +854,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
                           icon: const Icon(Icons.add, size: 18),
                           label: const Text('Add piece'),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
+                        const SizedBox(height: AppSpacing.sm),
                         OutlinedButton.icon(
                           key: const ValueKey<String>('m70.importPattern'),
                           onPressed: _importFromFabrication,
@@ -1034,6 +1035,7 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
           ),
         ),
       ),
+      CutLayoutDetails(input: _buildInput(), plan: plan),
       const SizedBox(height: AppSpacing.sm),
       if (plan.unplaced.isNotEmpty)
         Container(
@@ -1118,49 +1120,41 @@ class _PolygonNestingScreenState extends ConsumerState<PolygonNestingScreen> {
     final _StockDraft s = _stocks[i];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            flex: 3,
-            child: TextFormField(
+          TextFormField(
               key: ValueKey<String>('m70.stockLabel.$i'),
               initialValue: s.label,
               decoration: const InputDecoration(labelText: 'Label'),
               onChanged: (String v) => s.label = v,
-            ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: TextFormField(
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
               key: ValueKey<String>('m70.stockW.$i'),
               initialValue: (s.widthM * 1000).toStringAsFixed(0),
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'W mm'),
               onChanged: (String v) =>
                   s.widthM = (double.tryParse(v) ?? 0) / 1000,
-            ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: TextFormField(
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
               key: ValueKey<String>('m70.stockH.$i'),
               initialValue: (s.heightM * 1000).toStringAsFixed(0),
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'H mm'),
               onChanged: (String v) =>
                   s.heightM = (double.tryParse(v) ?? 0) / 1000,
-            ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: TextFormField(
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
               key: ValueKey<String>('m70.stockQty.$i'),
               initialValue: '${s.quantity}',
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'Qty'),
               onChanged: (String v) =>
                   s.quantity = int.tryParse(v) ?? 1,
-            ),
           ),
           IconButton(
             key: ValueKey<String>('m70.stockRemove.$i'),

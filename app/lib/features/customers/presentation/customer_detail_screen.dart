@@ -173,18 +173,10 @@ class CustomerDetailScreen extends ConsumerWidget {
         for (final ({String label, String value}) r in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                SizedBox(
-                  width: 84,
-                  child: Text(r.label,
-                      style: AppTypography.detailLabel.copyWith(
-                          color: AppColors.ink500)),
-                ),
-                Expanded(child: Text(r.value, style: AppTypography.detailValue)),
-              ],
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+              Text(r.label, style: AppTypography.detailLabel.copyWith(color: AppColors.ink500)),
+              Text(r.value, style: AppTypography.detailValue),
+            ]),
           ),
       if (c.notes.isNotEmpty) ...<Widget>[
         const SizedBox(height: AppSpacing.sm),

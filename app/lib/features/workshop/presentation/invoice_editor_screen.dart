@@ -215,7 +215,7 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
-        title: const Text('Invoice / receipt record'),
+        title: const Text('Record'),
         backgroundColor: AppColors.white,
         foregroundColor: AppColors.navy900,
         elevation: 0.5,
@@ -236,6 +236,8 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.gutter),
               children: <Widget>[
+                Text('Invoice / receipt record', style: AppTypography.pageTitle),
+                const SizedBox(height: AppSpacing.md),
                 if (_error != null)
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
@@ -346,16 +348,13 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
             border: Border.all(color: AppColors.border),
             borderRadius: BorderRadius.circular(AppRadius.search),
           ),
-          child: Row(
-            children: <Widget>[
-              Text(label, style: AppTypography.fieldLabel),
-              const Spacer(),
-              Text(value == null ? 'Not set' : _date(value),
-                  style: AppTypography.fieldValue),
-              const Icon(Icons.calendar_today,
-                  size: 14, color: AppColors.ink400),
-            ],
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+            Text(label, style: AppTypography.fieldLabel),
+            Row(children: <Widget>[
+              Expanded(child: Text(value == null ? 'Not set' : _date(value), style: AppTypography.fieldValue)),
+              const Icon(Icons.calendar_today, size: 14, color: AppColors.ink400),
+            ]),
+          ]),
         ),
       ),
     );

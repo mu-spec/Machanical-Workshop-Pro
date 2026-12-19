@@ -61,11 +61,10 @@ class StockItemScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(AppSpacing.gutter),
             children: <Widget>[
               _card(<Widget>[
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Expanded(
-                      child: Text(item.name, style: AppTypography.lightCardTitle),
-                    ),
+                    Text(item.name, style: AppTypography.lightCardTitle),
                     if (low)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -149,15 +148,14 @@ class StockItemScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Row(
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    Expanded(
-                                      child: Text(
+                                    Text(
                                         '${_kindLabel(mv.kind)} '
                                         '${mv.deltaQty > 0 ? '+' : ''}'
                                         '${mv.deltaQty} ${item.unit}',
                                         style: AppTypography.fieldValue,
-                                      ),
                                     ),
                                     Text(_date(mv.createdAt),
                                         style: AppTypography.lightCardSubtitle),
@@ -258,17 +256,9 @@ class StockItemScreen extends ConsumerWidget {
 
   Widget _kv(String label, String value) => Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            SizedBox(
-              width: 84,
-              child: Text(label,
-                  style: AppTypography.detailLabel
-                      .copyWith(color: AppColors.ink500)),
-            ),
-            Expanded(child: Text(value, style: AppTypography.detailValue)),
-          ],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+          Text(label, style: AppTypography.detailLabel.copyWith(color: AppColors.ink500)),
+          Text(value, style: AppTypography.detailValue),
+        ]),
       );
 }

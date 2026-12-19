@@ -72,19 +72,13 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
                         style: AppTypography.pageSubtitle,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: _picker('Candidate A', strategies, _a,
-                                (String? v) => setState(() => _a = v)),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: _picker('Candidate B', strategies, _b,
-                                (String? v) => setState(() => _b = v)),
-                          ),
-                        ],
-                      ),
+                      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                        _picker('Candidate A', strategies, _a,
+                            (String? v) => setState(() => _a = v)),
+                        const SizedBox(height: AppSpacing.sm),
+                        _picker('Candidate B', strategies, _b,
+                            (String? v) => setState(() => _b = v)),
+                      ]),
                       const SizedBox(height: AppSpacing.sm),
                       FilledButton.icon(
                         onPressed: _running ||
@@ -109,13 +103,11 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
                       ],
                       if (_candA != null && _candB != null) ...<Widget>[
                         const SizedBox(height: AppSpacing.lg),
-                        Row(
-                          children: <Widget>[
-                            Expanded(child: _candidateCard(_candA!, input)),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(child: _candidateCard(_candB!, input)),
-                          ],
-                        ),
+                        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                          _candidateCard(_candA!, input),
+                          const SizedBox(height: AppSpacing.sm),
+                          _candidateCard(_candB!, input),
+                        ]),
                         const SizedBox(height: AppSpacing.md),
                         if (_chooseable(_candA!) && _chooseable(_candB!))
                           Text(
@@ -217,9 +209,10 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Expanded(child: Text(c.strategy, style: AppTypography.lightCardTitle)),
+                Text(c.strategy, style: AppTypography.lightCardTitle),
                 Text(
                   plan.complete ? 'complete' : 'incomplete',
                   style: AppTypography.statusChip.copyWith(
@@ -262,12 +255,10 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
 
   Widget _metric(String label, String value) => Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
-        child: Row(
-          children: <Widget>[
-            Expanded(child: Text(label, style: AppTypography.fieldLabel)),
-            Text(value, style: AppTypography.detailValue),
-          ],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          Text(label, style: AppTypography.fieldLabel),
+          Text(value, style: AppTypography.detailValue),
+        ]),
       );
 
   Future<void> _runBoth() async {

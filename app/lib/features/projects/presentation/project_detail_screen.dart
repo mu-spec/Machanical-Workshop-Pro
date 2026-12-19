@@ -107,7 +107,7 @@ class _Details extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ProjectsScaffold(
-      title: project.name,
+      title: 'Project',
       onBack: () => Navigator.of(context).maybePop(),
       trailing: _MenuButton(project: project),
       child: ListView(
@@ -241,10 +241,12 @@ class _RecordCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               const Text('Project record', style: AppTypography.cardHeading),
-              const Spacer(),
               DateChip(
                 date: project.updatedAt,
                 tone: DateChipTone.thisWeek,
@@ -284,23 +286,11 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 104,
-            child: Text(label, style: AppTypography.detailLabel),
-          ),
-          const SizedBox(width: AppSpacing.smm),
-          Expanded(
-            child: Text(
-              value,
-              style: AppTypography.detailValue,
-              textAlign: TextAlign.right,
-            ),
-          ),
-        ],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text(label, style: AppTypography.detailLabel),
+        const SizedBox(height: AppSpacing.xs),
+        Text(value, style: AppTypography.detailValue),
+      ]),
     );
   }
 }
@@ -433,20 +423,11 @@ class _WorkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        children: <Widget>[
-          SizedBox(
-            width: 132,
-            child: Text(label, style: AppTypography.detailLabel),
-          ),
-          Expanded(
-            child: Text(value,
-                style: AppTypography.detailValue,
-                textAlign: TextAlign.right),
-          ),
-          if (trailing != null) trailing!,
-        ],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text(label, style: AppTypography.detailLabel),
+        Text(value, style: AppTypography.detailValue),
+        if (trailing != null) Align(alignment: Alignment.centerRight, child: trailing!),
+      ]),
     );
   }
 }

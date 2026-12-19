@@ -209,10 +209,10 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.all(AppSpacing.lg),
-                                    child: Row(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        Expanded(
-                                          child: Column(
+                                        Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: <Widget>[
@@ -239,13 +239,12 @@ class _QuotationsScreenState extends ConsumerState<QuotationsScreen> {
                                                     AppTypography.lightCardSubtitle,
                                               ),
                                             ],
-                                          ),
                                         ),
                                         Text(
                                           '${q.totalMinor} ${q.currency}',
                                           style: AppTypography.detailValue,
                                         ),
-                                        const SizedBox(width: AppSpacing.sm),
+                                        const SizedBox(height: AppSpacing.xs),
                                         const Icon(Icons.chevron_right,
                                             size: 20,
                                             color: AppColors.ink400),

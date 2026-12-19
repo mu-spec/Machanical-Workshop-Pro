@@ -123,18 +123,14 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                 const SizedBox(height: AppSpacing.md),
 
                 // ── three stat cards ──────────────────────────────────
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(
-                        child: _statCard('Used',
-                            '${(m.utilization * 100).toStringAsFixed(1)}%')),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                        child: _statCard('Waste',
-                            '${(m.wasteFraction * 100).toStringAsFixed(1)}%')),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                        child: _statCard('Offcut', '${plan.offcuts.length}')),
+                    _statCard('Used', '${(m.utilization * 100).toStringAsFixed(1)}%'),
+                    const SizedBox(height: AppSpacing.sm),
+                    _statCard('Waste', '${(m.wasteFraction * 100).toStringAsFixed(1)}%'),
+                    const SizedBox(height: AppSpacing.sm),
+                    _statCard('Offcut', '${plan.offcuts.length}'),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -151,12 +147,10 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        Row(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Expanded(
-                              child: Text('Layout',
-                                  style: AppTypography.lightCardTitle),
-                            ),
+                            Text('Layout', style: AppTypography.lightCardTitle),
                             Text(
                               plan.complete
                                   ? 'Complete · ${plan.strategy}'
@@ -180,6 +174,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                             ),
                           ),
                         ),
+                        CutLayoutDetails(input: input, plan: plan),
                         const SizedBox(height: AppSpacing.xs),
                         Wrap(
                           spacing: AppSpacing.md,
@@ -249,10 +244,10 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                 const SizedBox(height: AppSpacing.lg),
 
                 // ── actions ───────────────────────────────────────────
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(
-                      child: FilledButton.icon(
+                    FilledButton.icon(
                         onPressed: _busy || session.stale || !plan.complete
                             ? null
                             : () => _exportPdf(input, plan),
@@ -263,11 +258,9 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                           padding: const EdgeInsets.symmetric(
                               vertical: AppSpacing.md),
                         ),
-                      ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: OutlinedButton.icon(
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton.icon(
                         onPressed: _busy || session.stale
                             ? null
                             : () => _savePlan(input, plan),
@@ -277,12 +270,12 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                           padding: const EdgeInsets.symmetric(
                               vertical: AppSpacing.md),
                         ),
-                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     TextButton.icon(
                       onPressed: _busy || session.stale || !plan.complete
@@ -291,7 +284,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                       icon: const Icon(Icons.table_chart, size: 16),
                       label: const Text('Export CSV'),
                     ),
-                    const Spacer(),
+                    const SizedBox(height: AppSpacing.xs),
                     TextButton.icon(
                       onPressed: plan.complete
                           ? () => _acceptPlan(input, plan)
@@ -371,7 +364,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
         children: <Widget>[
           Text(label.toUpperCase(),
               style: AppTypography.eyebrow
-                  .copyWith(color: AppColors.ink500, fontSize: 10)),
+                  .copyWith(color: AppColors.ink500)),
           const SizedBox(height: AppSpacing.xs),
           Text(value, style: AppTypography.lightCardTitle.copyWith(fontSize: 20)),
         ],
@@ -407,8 +400,10 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
           color: selected ? AppColors.statusInfoBg : AppColors.white,
           border: const Border(bottom: BorderSide(color: AppColors.border)),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            Row(children: <Widget>[
             Container(
               width: 24,
               height: 24,
@@ -428,10 +423,12 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(p.label, style: AppTypography.fieldValue)),
+            ]),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.xs, children: <Widget>[
             Text('×${p.quantity}',
                 style: AppTypography.fieldValue
                     .copyWith(color: AppColors.ink500)),
-            const SizedBox(width: AppSpacing.sm),
             Text(
               placed == p.quantity
                   ? 'placed'
@@ -442,6 +439,7 @@ class _CutPlanScreenState extends ConsumerState<CutPlanScreen> {
                     : AppColors.statusWarningFg,
               ),
             ),
+            ]),
           ],
         ),
       ),

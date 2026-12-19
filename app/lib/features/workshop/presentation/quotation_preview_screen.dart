@@ -171,7 +171,10 @@ class QuotationPreviewScreen extends ConsumerWidget {
         chipFg = AppColors.statusWarningFg;
     }
     return _card(<Widget>[
-      Row(
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           Container(
             padding: const EdgeInsets.symmetric(
@@ -185,9 +188,7 @@ class QuotationPreviewScreen extends ConsumerWidget {
             child: Text(q.status.toUpperCase(),
                 style: AppTypography.statusChip.copyWith(color: chipFg)),
           ),
-          const SizedBox(width: AppSpacing.sm),
           Text('revision ${q.revision}', style: AppTypography.lightCardSubtitle),
-          const Spacer(),
           if (q.number != null)
             Text(q.number!, style: AppTypography.detailValue),
         ],
@@ -369,18 +370,10 @@ class QuotationPreviewScreen extends ConsumerWidget {
     final QuotationTotalsView t = doc.totals;
     Widget row(String label, String value, {bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text(label,
-                  style: bold
-                      ? AppTypography.lightCardTitle
-                      : AppTypography.fieldValue),
-              Text(value,
-                  style:
-                      bold ? AppTypography.lightCardTitle : AppTypography.detailValue),
-            ],
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+            Text(label, style: bold ? AppTypography.lightCardTitle : AppTypography.fieldValue),
+            Text(value, style: bold ? AppTypography.lightCardTitle : AppTypography.detailValue),
+          ]),
         );
     return _card(<Widget>[
       Text('Totals', style: AppTypography.sectionTitle),

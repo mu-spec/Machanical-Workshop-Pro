@@ -76,21 +76,12 @@ class MinFeasibleScreen extends StatelessWidget {
                           Padding(
                             padding:
                                 const EdgeInsets.only(bottom: AppSpacing.xs),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                const Icon(Icons.crop_square,
-                                    size: 14, color: AppColors.ink400),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Text('${p.label} ×${p.quantity}',
-                                      style: AppTypography.fieldValue),
-                                ),
-                                Text(
-                                  input.mode == CutMode.cut1d
-                                      ? '${p.lengthM} m'
-                                      : '${p.widthM} × ${p.heightM} m',
-                                  style: AppTypography.fieldLabel,
-                                ),
+                                Text('${p.label} ×${p.quantity}', style: AppTypography.fieldValue),
+                                Text(input.mode == CutMode.cut1d ? '${p.lengthM} m' :
+                                    '${p.widthM} × ${p.heightM} m', style: AppTypography.fieldLabel),
                               ],
                             ),
                           ),

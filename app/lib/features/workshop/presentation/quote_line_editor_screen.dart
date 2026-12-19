@@ -270,23 +270,13 @@ class _QuoteLineEditorScreenState extends ConsumerState<QuoteLineEditorScreen> {
                 _field(_description, 'Description *',
                     'What the customer is paying for'),
                 const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: <Widget>[
-                    Expanded(child: _field(_quantity, 'Quantity *', '1')),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(child: _field(_unit, 'Unit', 'pc / hr / m')),
-                  ],
-                ),
+                _field(_quantity, 'Quantity *', '1'),
                 const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: <Widget>[
-                    Expanded(child: _field(_unitPrice, 'Unit price *', '0.00')),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                        child: _field(_unitCost, 'Unit cost (estimate)',
-                            'optional')),
-                  ],
-                ),
+                _field(_unit, 'Unit', 'pc / hr / m'),
+                const SizedBox(height: AppSpacing.md),
+                _field(_unitPrice, 'Unit price *', '0.00'),
+                const SizedBox(height: AppSpacing.md),
+                _field(_unitCost, 'Unit cost (estimate)', 'optional'),
                 const SizedBox(height: AppSpacing.md),
                 _field(_discount, 'Discount (%)', '0 — up to 100'),
                 const SizedBox(height: AppSpacing.lg),

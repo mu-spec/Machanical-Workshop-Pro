@@ -78,8 +78,8 @@ class _ZoomableLayoutState extends State<ZoomableLayout> {
             },
           ),
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        Wrap(
+          alignment: WrapAlignment.end,
           children: <Widget>[
             TextButton.icon(
               onPressed: _fit,
@@ -187,9 +187,9 @@ class Layout1DPainter extends CustomPainter {
                   ? const Color(0xFFF59E0B)
                   : const Color(0xFFBCDBFD));
         canvas.drawRect(r, border);
-        if (r.width > 26) {
-          _label(canvas, p.label, r.center, Colors.black87,
-              fontSize: (h * 0.4).clamp(8.0, 13.0));
+        final double labelSize = (h * 0.4).clamp(8.0, 13.0);
+        if (_fits(p.label, labelSize, r.width - 4, r.height - 4)) {
+          _label(canvas, p.label, r.center, Colors.black87, fontSize: labelSize);
         }
         // kerf tick after the piece
         final double kx = x0 + (p.xM + p.wM) * sc;
@@ -212,23 +212,24 @@ class Layout1DPainter extends CustomPainter {
         final Rect or = Rect.fromLTWH(
             x0 + o.xM * sc, top + 2, o.wM * sc, h - 4);
         _dashedRect(canvas, or, dash);
-        if (or.width > 40) {
+        if (_fits('offcut', 9, or.width - 4, or.height - 4)) {
           _label(canvas, 'offcut', or.center, const Color(0xFF6B7280),
               fontSize: 9);
         }
       }
 
-      // bar caption
-      _label(
-        canvas,
-        'Bar ${parts.first.stockOrdinal + 1} · ${spec.label} · '
-        '${spec.lengthM.toStringAsFixed(2)} m',
-        Offset(x0, top + h + 3),
-        const Color(0xFF6B7280),
-        fontSize: 9,
-        align: TextAlign.left,
-      );
+      // Full captions and values are available in CutLayoutDetails.
+
     }
+  }
+
+  bool _fits(String text, double fontSize, double width, double height) {
+    if (width <= 0 || height <= 0) return false;
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: text, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700)),
+      textDirection: TextDirection.ltr, maxLines: 1,
+    )..layout();
+    return painter.width <= width && painter.height <= height;
   }
 
   void _label(Canvas canvas, String text, Offset center, Color color,
@@ -413,8 +414,9 @@ class Layout2DPainter extends CustomPainter {
             ),
             textDirection: TextDirection.ltr,
           )..layout(maxWidth: r.width - 4);
-          tp.paint(canvas,
-              r.center - Offset(tp.width / 2, tp.height / 2));
+          if (tp.width <= r.width - 4 && tp.height <= r.height - 4) {
+            tp.paint(canvas, r.center - Offset(tp.width / 2, tp.height / 2));
+          }
         }
       }
 
@@ -438,22 +440,14 @@ class Layout2DPainter extends CustomPainter {
             ),
             textDirection: TextDirection.ltr,
           )..layout();
-          tp.paint(canvas, r.center - Offset(tp.width / 2, tp.height / 2));
+          if (tp.width <= r.width - 4 && tp.height <= r.height - 4) {
+            tp.paint(canvas, r.center - Offset(tp.width / 2, tp.height / 2));
+          }
         }
       }
 
-      // sheet caption
-      final TextPainter cap = TextPainter(
-        text: TextSpan(
-          text: 'Sheet ${parts.first.stockOrdinal + 1} · ${spec.label} · '
-              '${spec.widthM.toStringAsFixed(0)} × ${spec.heightM.toStringAsFixed(0)} '
-              '${input.units}',
-          style: const TextStyle(
-              color: Color(0xFF6B7280), fontSize: 10),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      cap.paint(canvas, Offset(sx, sy + spec.heightM * sc + 2));
+      // Stock identity and SI dimensions are in CutLayoutDetails.
+
     }
   }
 
@@ -491,4 +485,64 @@ class Layout2DPainter extends CustomPainter {
       old.input != input ||
       old.selectedPieceId != selectedPieceId ||
       old.showCutMarks != showCutMarks;
+}
+
+/// Text-scaled supplement to the schematic. Values are stored SI coordinates,
+/// not inferred from pixels; polygon dimensions are bounding-box dimensions.
+class CutLayoutDetails extends StatelessWidget {
+  const CutLayoutDetails({required this.input, required this.plan, super.key});
+  final CutJobInput input;
+  final CutPlanResult plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, String> labels = <String, String>{
+      for (final StockSpec stock in input.stocks) stock.id: stock.label,
+    };
+    String stockName(String id, int ordinal) =>
+        '${labels[id] ?? id} · stock ${ordinal + 1}';
+    return ExpansionTile(
+      key: const Key('cut-layout-details'),
+      title: const Text('Layout details and cut sequence'),
+      subtitle: const Text('Text alternative to diagram labels · dimensions in metres'),
+      childrenPadding: const EdgeInsets.all(12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        for (final StockSpec stock in input.stocks)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('${stock.label} · ${stock.kind.name} · quantity ${stock.quantity}\n'
+              'Length ${stock.lengthM} m · width ${stock.widthM} m · height ${stock.heightM} m'),
+          ),
+        if (plan.placements.isEmpty) const Text('No placed pieces.'),
+        for (final PiecePlacement p in plan.placements)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text(p.label, style: Theme.of(context).textTheme.titleSmall),
+              Text(stockName(p.stockSpecId, p.stockOrdinal)),
+              Text('Position: x ${p.xM} m · y ${p.yM} m'),
+              Text('Placement bounds: ${p.wM} × ${p.hM} m'),
+              Text('Sequence index ${p.sequenceIndex} · rotated: ${p.rotated ? 'yes' : 'no'}'),
+              if (p.outlineM != null)
+                const Text('Polygon dimensions are bounding-box dimensions; the outline defines the shape.'),
+            ]),
+          ),
+        for (final OffcutRecord o in plan.offcuts)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('Offcut · ${stockName(o.stockSpecId, o.stockOrdinal)}\n'
+                'Position: x ${o.xM} m · y ${o.yM} m\n'
+                'Bounds: ${o.wM} × ${o.hM} m'),
+          ),
+        for (int i = 0; i < plan.cutSteps.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('Cut ${i + 1} · ${stockName(plan.cutSteps[i].stockSpecId, plan.cutSteps[i].stockOrdinal)}\n'
+                'Orientation ${plan.cutSteps[i].orientation} · position ${plan.cutSteps[i].positionM} m\n'
+                'Start x ${plan.cutSteps[i].xM} m · y ${plan.cutSteps[i].yM} m · length ${plan.cutSteps[i].lengthM} m'),
+          ),
+      ],
+    );
+  }
 }

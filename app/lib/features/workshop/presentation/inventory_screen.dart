@@ -187,10 +187,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                             pathParameters: <String, String>{'id': r.id}),
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Expanded(
-                                child: Column(
+                              Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     Text(r.name,
@@ -207,10 +207,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                       style: AppTypography.lightCardSubtitle,
                                     ),
                                   ],
-                                ),
                               ),
                               Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
                                     '${r.quantity} ${r.unit}',
@@ -224,7 +223,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                                     .statusWarningFg)),
                                 ],
                               ),
-                              const SizedBox(width: AppSpacing.sm),
+                              const SizedBox(height: AppSpacing.xs),
                               const Icon(Icons.chevron_right,
                                   size: 20, color: AppColors.ink400),
                             ],

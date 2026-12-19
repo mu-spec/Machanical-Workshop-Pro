@@ -397,15 +397,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 Padding(
                   padding:
                       const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Expanded(
-                        child: Text(
+                      Text(
                           row.cells.isEmpty ? '' : row.cells.first,
                           style: row.emphasised
                               ? AppTypography.lightCardTitle
                               : AppTypography.fieldValue,
-                        ),
                       ),
                       for (int c = 1; c < row.cells.length; c++)
                         Text(

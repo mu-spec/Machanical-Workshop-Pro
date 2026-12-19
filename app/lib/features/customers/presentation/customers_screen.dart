@@ -225,10 +225,10 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                                   onLongPress: () => _confirmDelete(c),
                                   child: Padding(
                                     padding: const EdgeInsets.all(AppSpacing.lg),
-                                    child: Row(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        Expanded(
-                                          child: Column(
+                                        Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: <Widget>[
@@ -256,7 +256,6 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                                                   ),
                                                 ),
                                             ],
-                                          ),
                                         ),
                                         if (archived)
                                           Container(
@@ -280,7 +279,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                                                         color: AppColors
                                                             .statusWarningFg)),
                                           ),
-                                        const SizedBox(width: AppSpacing.sm),
+                                        const SizedBox(height: AppSpacing.xs),
                                         const Icon(Icons.chevron_right,
                                             size: 20,
                                             color: AppColors.ink400),

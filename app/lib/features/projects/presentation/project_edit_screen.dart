@@ -301,11 +301,12 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                       borderRadius:
                           BorderRadius.circular(AppRadius.search),
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Text('Linked customer',
                             style: AppTypography.fieldLabel),
-                        const Spacer(),
+                        const SizedBox(height: AppSpacing.xs),
                         Text(
                           (customers.valueOrNull ?? <CustomerRow>[])
                                   .where((CustomerRow c) =>
@@ -353,10 +354,11 @@ class _ProjectEditScreenState extends ConsumerState<ProjectEditScreen> {
                       borderRadius:
                           BorderRadius.circular(AppRadius.search),
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Text('Due', style: AppTypography.fieldLabel),
-                        const Spacer(),
+                        const SizedBox(height: AppSpacing.xs),
                         Text(
                           _dueAt == null ? 'Not set' : _dueDate.text,
                           style: AppTypography.fieldValue,

@@ -479,37 +479,15 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
               () => _pickProject(q),
             ),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                Expanded(
-                    child: _textField(_tax, 'Tax (%)', '0',
-                        numeric: true)),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                    child: _textField(_discount, 'Quote discount (%)', '0',
-                        numeric: true)),
-              ],
-            ),
+            _textField(_tax, 'Tax (%)', '0', numeric: true),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                Expanded(
-                    child: _textField(_overhead, 'Overhead (amount)', '0.00',
-                        numeric: true)),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                    child: _textField(_markup, 'Markup (%)', '0',
-                        numeric: true)),
-              ],
-            ),
+            _textField(_discount, 'Quote discount (%)', '0', numeric: true),
             const SizedBox(height: AppSpacing.md),
-            Row(
-              children: <Widget>[
-                Expanded(
-                    child: _textField(_validity, 'Validity (days)', '30',
-                        numeric: true)),
-              ],
-            ),
+            _textField(_overhead, 'Overhead (amount)', '0.00', numeric: true),
+            const SizedBox(height: AppSpacing.md),
+            _textField(_markup, 'Markup (%)', '0', numeric: true),
+            const SizedBox(height: AppSpacing.md),
+            _textField(_validity, 'Validity (days)', '30', numeric: true),
             const SizedBox(height: AppSpacing.md),
             _textField(_terms, 'Terms', 'Printed on the quotation',
                 maxLines: 3),
@@ -647,18 +625,13 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
             border: Border.all(color: AppColors.border),
             borderRadius: BorderRadius.circular(AppRadius.search),
           ),
-          child: Row(
-            children: <Widget>[
-              Text(label, style: AppTypography.fieldLabel),
-              const Spacer(),
-              Flexible(
-                child: Text(value,
-                    style: AppTypography.fieldValue,
-                    overflow: TextOverflow.ellipsis),
-              ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+            Text(label, style: AppTypography.fieldLabel),
+            Row(children: <Widget>[
+              Expanded(child: Text(value, style: AppTypography.fieldValue)),
               const Icon(Icons.unfold_more, size: 14, color: AppColors.ink400),
-            ],
-          ),
+            ]),
+          ]),
         ),
       );
 
@@ -682,10 +655,10 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
           queryParameters: <String, String>{'index': '$i'}),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: Column(
+            Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(l.description, style: AppTypography.fieldValue),
@@ -696,16 +669,15 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
                     style: AppTypography.lightCardSubtitle,
                   ),
                 ],
-              ),
             ),
             Text(minorToInput(l.unitPriceMinor),
                 style: AppTypography.detailValue),
-            IconButton(
+            Align(alignment: Alignment.centerRight, child: IconButton(
               tooltip: 'Delete line',
               onPressed: () => _deleteLine(q, i, lines),
               icon: const Icon(Icons.delete_outline,
                   size: 18, color: AppColors.ink400),
-            ),
+            )),
           ],
         ),
       ),
@@ -714,18 +686,10 @@ class _QuoteBuilderScreenState extends ConsumerState<QuoteBuilderScreen> {
 
   Widget _totalRow(String label, String value, {bool bold = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Text(label,
-                style: bold
-                    ? AppTypography.lightCardTitle
-                    : AppTypography.fieldValue),
-            Text(value,
-                style:
-                    bold ? AppTypography.lightCardTitle : AppTypography.detailValue),
-          ],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+          Text(label, style: bold ? AppTypography.lightCardTitle : AppTypography.fieldValue),
+          Text(value, style: bold ? AppTypography.lightCardTitle : AppTypography.detailValue),
+        ]),
       );
 
   Widget _textField(

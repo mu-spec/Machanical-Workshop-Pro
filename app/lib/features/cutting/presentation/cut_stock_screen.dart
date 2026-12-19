@@ -142,25 +142,14 @@ class _CutStockScreenState extends ConsumerState<CutStockScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(r.isOffcut ? Icons.content_cut : Icons.square_foot,
-                    size: 16,
-                    color: r.isOffcut
-                        ? AppColors.statusSuccessFg
-                        : AppColors.blue600),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(r.name, style: AppTypography.lightCardTitle),
-                ),
-                Text(
-                  r.kind == 'bar'
-                      ? 'Bar · ${r.lengthM} m'
-                      : 'Sheet · ${r.widthM}×${r.heightM} m',
-                  style: AppTypography.fieldLabel,
-                ),
-              ],
-            ),
+            Row(children: <Widget>[
+              Icon(r.isOffcut ? Icons.content_cut : Icons.square_foot,
+                  size: 16, color: r.isOffcut ? AppColors.statusSuccessFg : AppColors.blue600),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(r.name, style: AppTypography.lightCardTitle)),
+            ]),
+            Text(r.kind == 'bar' ? 'Bar · ${r.lengthM} m' :
+                'Sheet · ${r.widthM}×${r.heightM} m', style: AppTypography.fieldLabel),
             const SizedBox(height: AppSpacing.xs),
             Wrap(
               spacing: AppSpacing.md,

@@ -230,29 +230,11 @@ class _StockEditScreenState extends ConsumerState<StockEditScreen> {
                 _label('Bin / shelf'),
                 _field(_bin, 'Optional location label'),
                 const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          _label('Low-stock threshold'),
-                          _field(_threshold, 'Empty = never flagged'),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          _label('Unit'),
-                          _field(_unit, 'ea'),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                _label('Low-stock threshold'),
+                _field(_threshold, 'Empty = never flagged'),
+                const SizedBox(height: AppSpacing.md),
+                _label('Unit'),
+                _field(_unit, 'ea'),
                 const SizedBox(height: AppSpacing.md),
                 _label('Notes'),
                 _field(_notes, 'Optional', maxLines: 3),
