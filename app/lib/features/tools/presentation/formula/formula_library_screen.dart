@@ -226,8 +226,6 @@ class _FormulaTile extends StatelessWidget {
                         style: AppTypography.projectMeta.copyWith(
                           fontFamily: 'monospace',
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 5),
                       Wrap(
@@ -550,7 +548,8 @@ class _FormulaFormDialogState extends ConsumerState<_FormulaFormDialog> {
               TextField(
                 key: const Key('formula-expression'),
                 controller: _expression,
-                maxLines: 3,
+                minLines: 2,
+                maxLines: 6,
                 style: AppTypography.fieldValue.copyWith(
                   fontFamily: 'monospace',
                 ),
@@ -559,28 +558,25 @@ class _FormulaFormDialogState extends ConsumerState<_FormulaFormDialog> {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: TextField(
+                  TextField(
                       key: const Key('formula-output-label'),
                       controller: _outputLabel,
                       maxLength: 80,
                       style: AppTypography.fieldValue,
                       decoration: _decoration('Result label')
                           .copyWith(counterText: ''),
-                    ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: TextField(
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
                       key: const Key('formula-output-unit'),
                       controller: _outputUnit,
                       maxLength: 20,
                       style: AppTypography.fieldValue,
                       decoration:
                           _decoration('Result unit').copyWith(counterText: ''),
-                    ),
                   ),
                 ],
               ),
@@ -644,99 +640,56 @@ class _FormulaFormDialogState extends ConsumerState<_FormulaFormDialog> {
 
   Widget _varRow(int i) {
     final _VarEntry v = _vars[i];
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-        decoration: BoxDecoration(
-          color: AppColors.surface50,
-          borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    key: Key('formula-var-key-$i'),
-                    controller: v.key,
-                    style: AppTypography.fieldValue.copyWith(
-                      fontFamily: 'monospace',
-                    ),
-                    decoration: _decoration('key'),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    key: Key('formula-var-label-$i'),
-                    controller: v.label,
-                    style: AppTypography.fieldValue,
-                    decoration: _decoration('label'),
-                  ),
-                ),
-                IconButton(
-                  key: Key('formula-var-remove-$i'),
-                  onPressed: _vars.length <= 1
-                      ? null
-                      : () => setState(() {
-                            v.dispose();
-                            _vars.removeAt(i);
-                          }),
-                  icon: const Icon(Icons.close_rounded, size: 18),
-                  color: AppColors.ink500,
-                  tooltip: 'Remove input ${i + 1}',
-                  constraints: const BoxConstraints(
-                    minWidth: AppSpacing.minTouchTarget,
-                    minHeight: AppSpacing.minTouchTarget,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    key: Key('formula-var-unit-$i'),
-                    controller: v.unit,
-                    style: AppTypography.fieldValue,
-                    decoration: _decoration('unit'),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: TextField(
-                    key: Key('formula-var-min-$i'),
-                    controller: v.min,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    style: AppTypography.fieldValue,
-                    decoration: _decoration('min'),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: TextField(
-                    key: Key('formula-var-max-$i'),
-                    controller: v.max,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    style: AppTypography.fieldValue,
-                    decoration: _decoration('max'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface50,
+        borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
+        border: Border.all(color: AppColors.border),
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Row(children: <Widget>[
+          Expanded(child: Text('Input ${i + 1}', style: AppTypography.fieldLabel)),
+          IconButton(
+            key: Key('formula-var-remove-$i'),
+            onPressed: _vars.length <= 1 ? null : () => setState(() {
+              v.dispose();
+              _vars.removeAt(i);
+            }),
+            icon: const Icon(Icons.close_rounded, size: 18),
+            color: AppColors.ink500,
+            tooltip: 'Remove input ${i + 1}',
+            constraints: const BoxConstraints(
+              minWidth: AppSpacing.minTouchTarget, minHeight: AppSpacing.minTouchTarget),
+          ),
+        ]),
+        Text('Variable key', style: AppTypography.fieldLabel),
+        TextField(key: Key('formula-var-key-$i'), controller: v.key,
+          style: AppTypography.fieldValue.copyWith(fontFamily: 'monospace'),
+          decoration: _decoration('key')),
+        const SizedBox(height: AppSpacing.sm),
+        Text('Input label', style: AppTypography.fieldLabel),
+        TextField(key: Key('formula-var-label-$i'), controller: v.label,
+          style: AppTypography.fieldValue, decoration: _decoration('label')),
+        const SizedBox(height: AppSpacing.sm),
+        Text('Input unit', style: AppTypography.fieldLabel),
+        TextField(key: Key('formula-var-unit-$i'), controller: v.unit,
+          style: AppTypography.fieldValue, decoration: _decoration('unit')),
+        const SizedBox(height: AppSpacing.sm),
+        Text('Minimum (optional)', style: AppTypography.fieldLabel),
+        TextField(key: Key('formula-var-min-$i'), controller: v.min,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: AppTypography.fieldValue, decoration: _decoration('min')),
+        const SizedBox(height: AppSpacing.sm),
+        Text('Maximum (optional)', style: AppTypography.fieldLabel),
+        TextField(key: Key('formula-var-max-$i'), controller: v.max,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: AppTypography.fieldValue, decoration: _decoration('max')),
+      ]),
     );
   }
+
 }
 
 // ── Evaluate ────────────────────────────────────────────────────────────────

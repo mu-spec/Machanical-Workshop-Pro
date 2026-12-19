@@ -218,8 +218,6 @@ class _FabricationEditorScreenState
           color: AppColors.navy900,
           tooltip: 'Back to families',
         ),
-        title: Text(spec.title,
-            style: AppTypography.pageTitle?.copyWith(color: AppColors.navy900)),
         actions: <Widget>[
           IconButton(
             key: const Key('undo'),
@@ -257,6 +255,8 @@ class _FabricationEditorScreenState
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: <Widget>[
+            Text(spec.title, style: AppTypography.pageTitle?.copyWith(color: AppColors.navy900)),
+            const SizedBox(height: AppSpacing.sm),
             Text(spec.blurb,
                 style: AppTypography.pageSubtitle
                     ?.copyWith(color: AppColors.ink600)),
@@ -313,10 +313,10 @@ class _FabricationEditorScreenState
             const SizedBox(height: AppSpacing.xs),
             _SectionLabel('Stock'),
             const SizedBox(height: AppSpacing.sm),
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
-                  child: TextFormField(
+                TextFormField(
                     key: const Key('field-thickness'),
                     initialValue: s.thicknessText,
                     keyboardType: TextInputType.number,
@@ -327,11 +327,9 @@ class _FabricationEditorScreenState
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: c.setThickness,
-                  ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: TextFormField(
+                const SizedBox(height: AppSpacing.sm),
+                TextFormField(
                     key: const Key('field-quantity'),
                     initialValue: s.quantityText,
                     keyboardType: TextInputType.number,
@@ -341,9 +339,8 @@ class _FabricationEditorScreenState
                       border: OutlineInputBorder(),
                     ),
                     onChanged: c.setQuantity,
-                  ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.sm),
                 SegmentedButton<String>(
                   segments: const <ButtonSegment<String>>[
                     ButtonSegment<String>(value: 'mm', label: Text('mm')),
@@ -359,6 +356,7 @@ class _FabricationEditorScreenState
             const SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<String>(
               key: const Key('material-select'),
+              isExpanded: true,
               value: s.materialId,
               decoration: const InputDecoration(
                 labelText: 'Material',
@@ -449,7 +447,6 @@ class _FabricationEditorScreenState
             if (design != null &&
                 design.validation.status == PatternStatus.valid)
               Container(
-                height: 320,
                 decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -458,7 +455,7 @@ class _FabricationEditorScreenState
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: <Widget>[
-                    Expanded(child: PatternCanvas2D(design: design)),
+                    SizedBox(height: 240, child: PatternCanvas2D(design: design)),
                     const PatternCanvasFooter(),
                   ],
                 ),
@@ -468,7 +465,7 @@ class _FabricationEditorScreenState
                     (outcome.refusalReason == null &&
                         outcome.issues.isEmpty))) ...<Widget>[
               Container(
-                height: 220,
+                constraints: const BoxConstraints(minHeight: 220),
                 decoration: BoxDecoration(
                   color: AppColors.white,
                   borderRadius: BorderRadius.circular(12),

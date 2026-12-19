@@ -427,7 +427,7 @@ class _CalculatorDetailScreenState
             minHeight: AppSpacing.minTouchTarget,
           ),
         ),
-        title: Text(spec.title, style: AppTypography.sectionTitle),
+        title: const Text('Calculator', style: AppTypography.sectionTitle),
         actions: <Widget>[
           IconButton(
             key: const Key('calculator-detail-history'),
@@ -464,6 +464,8 @@ class _CalculatorDetailScreenState
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: <Widget>[
+                Text(spec.title, style: AppTypography.pageTitle),
+                const SizedBox(height: AppSpacing.sm),
                 // ── Contextual diagram ──────────────────────────────────
                 Container(
                   decoration: BoxDecoration(
@@ -603,10 +605,10 @@ class _CalculatorDetailScreenState
                           ),
                         ],
                         const SizedBox(height: AppSpacing.sm),
-                        Row(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            Expanded(
-                              child: OutlinedButton(
+                            OutlinedButton(
                                 key: const Key('calculator-save'),
                                 onPressed: alreadySaved
                                     ? null
@@ -629,11 +631,9 @@ class _CalculatorDetailScreenState
                                 child: Text(
                                   alreadySaved ? 'Saved' : 'Save result',
                                 ),
-                              ),
                             ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: OutlinedButton(
+                            const SizedBox(height: AppSpacing.sm),
+                            OutlinedButton(
                                 key: const Key('calculator-save-project'),
                                 onPressed: _saveToProject,
                                 style: OutlinedButton.styleFrom(
@@ -651,7 +651,6 @@ class _CalculatorDetailScreenState
                                   ),
                                 ),
                                 child: const Text('To project…'),
-                              ),
                             ),
                           ],
                         ),
@@ -684,10 +683,10 @@ class _CalculatorDetailScreenState
                                   .deletePreset(row.id),
                             ),
                         const SizedBox(height: AppSpacing.sm),
-                        Row(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            Expanded(
-                              child: TextField(
+                            TextField(
                                 key: const Key('preset-name'),
                                 controller: _presetName,
                                 maxLength: 80,
@@ -730,12 +729,9 @@ class _CalculatorDetailScreenState
                                     ),
                                   ),
                                 ),
-                              ),
                             ),
-                            const SizedBox(width: AppSpacing.sm),
-                            SizedBox(
-                              height: AppSpacing.minTouchTarget,
-                              child: OutlinedButton(
+                            const SizedBox(height: AppSpacing.sm),
+                            OutlinedButton(
                                 key: const Key('preset-save'),
                                 onPressed: _savePreset,
                                 style: OutlinedButton.styleFrom(
@@ -750,7 +746,6 @@ class _CalculatorDetailScreenState
                                   ),
                                 ),
                                 child: const Text('Save'),
-                              ),
                             ),
                           ],
                         ),

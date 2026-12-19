@@ -143,22 +143,19 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 150,
-            child: Text(label,
-                style: AppTypography.detailLabel
-                    ?.copyWith(color: AppColors.ink500)),
-          ),
-          Expanded(
-            child: Text(value,
-                style: AppTypography.detailValue
-                    ?.copyWith(color: AppColors.navy900)),
-          ),
-        ],
-      ),
+      child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
+        final Widget labelText = Text(label, style: AppTypography.detailLabel
+            ?.copyWith(color: AppColors.ink500));
+        final Widget valueText = Text(value, style: AppTypography.detailValue
+            ?.copyWith(color: AppColors.navy900));
+        if (c.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[labelText, valueText]);
+        }
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+          SizedBox(width: 150, child: labelText), Expanded(child: valueText),
+        ]);
+      }),
     );
   }
 }

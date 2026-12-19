@@ -400,45 +400,32 @@ class CalcResultRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String display = unit.isEmpty || unit == '1'
+        ? value : unit == '%' ? '$value%' : '$value $unit';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              style: primary
-                  ? AppTypography.detailLabel
-                  : AppTypography.detailLabel.copyWith(
-                      color: AppColors.ink600,
-                      fontWeight: FontWeight.w500,
-                    ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Text(
-              // `1` is the dimensionless unit symbol — printing "2 1"
-              // would read as a quantity; a percent glues to the number.
-              unit.isEmpty || unit == '1'
-                  ? value
-                  : unit == '%'
-                      ? '$value%'
-                      : '$value $unit',
-              textAlign: TextAlign.right,
-              style: primary
-                  ? AppTypography.detailValue.copyWith(
-                      fontSize: 18,
-                      color: AppColors.blue800,
-                    )
-                  : AppTypography.detailValue,
-            ),
-          ),
-        ],
-      ),
+      child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
+        final bool stacked = c.maxWidth < 340 ||
+            MediaQuery.textScalerOf(context).scale(1) > 1.3;
+        final Widget labelText = Text(label,
+          style: primary ? AppTypography.detailLabel
+              : AppTypography.detailLabel.copyWith(
+                  color: AppColors.ink600, fontWeight: FontWeight.w500));
+        final Widget valueText = Text(display,
+          textAlign: stacked ? TextAlign.start : TextAlign.right,
+          style: primary ? AppTypography.detailValue.copyWith(
+              fontSize: 18, color: AppColors.blue800) : AppTypography.detailValue);
+        return stacked
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[labelText, const SizedBox(height: 4), valueText])
+            : Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                Expanded(child: labelText), const SizedBox(width: AppSpacing.sm),
+                Flexible(child: valueText),
+              ]);
+      }),
     );
   }
+
 }
 
 /// An honest notice: [kind] picks the palette — warnings are amber, engine

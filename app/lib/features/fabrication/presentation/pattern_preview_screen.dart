@@ -51,7 +51,13 @@ class PatternPreviewScreen extends ConsumerWidget {
                 child: PatternCanvas2D(design: design),
               ),
             ),
-            const PatternCanvasFooter(),
+            Flexible(
+              flex: 0,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+                child: const SingleChildScrollView(child: PatternCanvasFooter()),
+              ),
+            ),
           ],
         ],
       ),

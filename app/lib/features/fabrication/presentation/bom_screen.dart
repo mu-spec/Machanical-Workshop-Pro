@@ -95,62 +95,15 @@ class BomScreen extends ConsumerWidget {
                   child: Column(
                     children: <Widget>[
                       for (final BomRow r in bom.rows)
-                        Padding(
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Text(
-                                  '${r.index}. ${r.label}',
-                                  style: AppTypography.fieldLabel,
-                                ),
-                              ),
-                              Text(
-                                '${(r.netAreaM2 * 1e4).toStringAsFixed(1)} cm²'
-                                ' · ${r.massKg.toStringAsFixed(3)} kg',
-                                style: AppTypography.fieldValue,
-                              ),
-                            ],
-                          ),
-                        ),
+                        _BomValue('${r.index}. ${r.label}',
+                            '${(r.netAreaM2 * 1e4).toStringAsFixed(1)} cm² · ${r.massKg.toStringAsFixed(3)} kg'),
                       const Divider(),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text('Total net area',
-                                style: AppTypography.fieldLabel),
-                          ),
-                          Text(
-                            '${(bom.totalNetAreaM2 * 1e4).toStringAsFixed(1)} cm²',
-                            style: AppTypography.fieldValue,
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text('Total volume',
-                                style: AppTypography.fieldLabel),
-                          ),
-                          Text(
-                            '${(bom.totalVolumeM3 * 1e6).toStringAsFixed(1)} cm³',
-                            style: AppTypography.fieldValue,
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text('Theoretical mass',
-                                style: AppTypography.fieldLabel),
-                          ),
-                          Text(
-                            '${bom.totalMassKg.toStringAsFixed(3)} kg',
-                            style: AppTypography.fieldValue,
-                          ),
-                        ],
-                      ),
+                      _BomValue('Total net area',
+                          '${(bom.totalNetAreaM2 * 1e4).toStringAsFixed(1)} cm²'),
+                      _BomValue('Total volume',
+                          '${(bom.totalVolumeM3 * 1e6).toStringAsFixed(1)} cm³'),
+                      _BomValue('Theoretical mass',
+                          '${bom.totalMassKg.toStringAsFixed(3)} kg'),
                     ],
                   ),
                 ),
@@ -203,4 +156,25 @@ class BomScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       );
+}
+
+class _BomValue extends StatelessWidget {
+  const _BomValue(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
+      final Widget l = Text(label, style: AppTypography.fieldLabel);
+      final Widget v = Text(value, style: AppTypography.fieldValue);
+      if (c.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[l, v]);
+      }
+      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+        Expanded(child: l), const SizedBox(width: AppSpacing.sm), Flexible(child: v),
+      ]);
+    }),
+  );
 }
