@@ -262,6 +262,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
                 children: <Widget>[
+                  Text('Asset ID (encoded on the QR label) — required', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-asset-id'),
                     controller: _assetId,
@@ -278,6 +280,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     },
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Machine name — required', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-name'),
                     controller: _name,
@@ -296,7 +300,10 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     },
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Equipment family — required', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   DropdownButtonFormField<String>(
+                      isExpanded: true,
                     key: const Key('machine-field-family'),
                     initialValue: _family,
                     decoration: InputDecoration(
@@ -333,6 +340,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                         setState(() => _family = value),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Manufacturer — optional', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-manufacturer'),
                     controller: _manufacturer,
@@ -342,6 +351,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Model — optional', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-model'),
                     controller: _model,
@@ -351,6 +362,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Serial number — optional', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-serial'),
                     controller: _serial,
@@ -360,6 +373,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Location — optional', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-location'),
                     controller: _location,
@@ -369,6 +384,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Rated power (as written on nameplate) — optional', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-rated-power'),
                     controller: _ratedPower,
@@ -378,6 +395,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
+                  Text('Notes — optional', style: AppTypography.fieldLabel),
+                  const SizedBox(height: AppSpacing.xs),
                   TextFormField(
                     key: const Key('machine-field-notes'),
                     controller: _notes,

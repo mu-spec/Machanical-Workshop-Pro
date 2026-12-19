@@ -192,7 +192,28 @@ class _CategoryRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.card),
               border: Border.all(color: AppColors.border),
             ),
-            child: Row(
+            child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                    Row(children: <Widget>[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppSpacing.settingsIconTileRadius),
+                        child: SizedBox(width: 52, height: 52, child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: Image.asset(category.asset, fit: BoxFit.contain, semanticLabel: ''),
+                        )),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.ink400),
+                    ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(category.title, style: AppTypography.projectTitle),
+                    const SizedBox(height: 2),
+                    Text(category.subtitle, style: AppTypography.projectMeta.copyWith(color: AppColors.ink500)),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(category.availability, style: AppTypography.fieldError.copyWith(
+                        color: AppColors.ink500, fontWeight: FontWeight.w600)),
+                  ])
+                : Row(
               children: <Widget>[
                 ClipRRect(
                   borderRadius:
@@ -313,8 +334,8 @@ class LibraryCategoryScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
-            height: AppSizes.settingsHeaderHeight,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSizes.settingsHeaderHeight),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.gutter,

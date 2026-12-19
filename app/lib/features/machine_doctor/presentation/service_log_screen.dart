@@ -259,6 +259,7 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                       Text('Machine', style: AppTypography.fieldLabel),
                       const SizedBox(height: AppSpacing.xs),
                       DropdownButtonFormField<String>(
+                      isExpanded: true,
                         initialValue: _machineId,
                         decoration: InputDecoration(
                           filled: true,
@@ -298,6 +299,7 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       DropdownButtonFormField<String>(
+                      isExpanded: true,
                         initialValue: _type,
                         decoration: const InputDecoration(
                           labelText: 'Service type',
@@ -452,10 +454,10 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                       const SizedBox(height: AppSpacing.xl),
                       Text('Expenses (optional)', style: AppTypography.fieldLabel),
                       const SizedBox(height: AppSpacing.xs),
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          Expanded(
-                            child: TextField(
+                          TextField(
                               controller: _labour,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
@@ -463,11 +465,9 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                                 labelStyle: AppTypography.fieldLabel,
                                 isDense: true,
                               ),
-                            ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: TextField(
+                          const SizedBox(height: AppSpacing.sm),
+                          TextField(
                               controller: _partsCost,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
@@ -475,11 +475,9 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                                 labelStyle: AppTypography.fieldLabel,
                                 isDense: true,
                               ),
-                            ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: TextField(
+                          const SizedBox(height: AppSpacing.sm),
+                          TextField(
                               controller: _other,
                               keyboardType: TextInputType.number,
                               decoration: const InputDecoration(
@@ -487,12 +485,9 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                                 labelStyle: AppTypography.fieldLabel,
                                 isDense: true,
                               ),
-                            ),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          SizedBox(
-                            width: 72,
-                            child: TextField(
+                          const SizedBox(height: AppSpacing.sm),
+                          TextField(
                               controller: TextEditingController(
                                 text: _currency,
                               ),
@@ -502,7 +497,6 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                                 labelStyle: AppTypography.fieldLabel,
                                 isDense: true,
                               ),
-                            ),
                           ),
                         ],
                       ),
@@ -610,6 +604,7 @@ class _StockPickDialogState extends State<_StockPickDialog> {
                   );
                 }
                 return DropdownButtonFormField<String>(
+                      isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Stock item',
                     labelStyle: AppTypography.fieldLabel,

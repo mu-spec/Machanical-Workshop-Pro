@@ -65,3 +65,27 @@ This is a partial source checkpoint: all finder forms, matching and project flow
 - Owner runtime verification: customer editing, stock movements/reservations, quote line edits and totals, invoices, report/export actions, long numbers and names, touch targets, keyboard/insets and 200% scaling.
 
 Added `app/test/features/responsive/cutting_projects_workshop_responsive_test.dart` for representative result layouts/text details, comparison selectors, project details, stock and quotation-line fields, and a large invoice amount at 320/360/390/412 dp and 1x/2x. These are unexecuted test sources, not evidence of compilation or device compatibility. The earlier M01 ledger and all prior unresolved findings remain in force; M01-C4 and M01 as a whole are not accepted on source inspection.
+
+### M01-C5 — Machine Doctor and remaining screens (source checkpoint)
+
+Starting revision: `34dda3c2296117d6e6f862dd2ceabe39642b0335`. This is a partial source checkpoint, not M01 acceptance. The following presentation changes preserve existing callbacks, data, diagnostic, scheduling, file, search and geometry logic:
+
+- Machine Doctor: large-text hub card reflow; full-width machine details and visible required/optional form labels; constrained due-service text; expanded dropdowns; stacked nameplate choices and expense fields; wrapping reminder actions and status/title; untruncated service notes and cause titles.
+- Search, Library and Settings: growable headers and large-text card reflow; stacked backup metadata and untruncated header. Annotation: a separate horizontally scrollable action row and scrollable calibration form content.
+- Added representative widget regression source for 320/360/390/412 dp and 1x/2x text covering hub, isolation warning, machine form, search, settings, Library and annotation. It has not been executed.
+
+Exact files:
+- `app/lib/features/machine_doctor/presentation/{cause_assessment_screen,inspection_screen,machine_detail_screen,machine_doctor_hub_screen,machine_form_screen,machine_list_screen,nameplate_screen,reminders_screen,service_history_screen,service_log_screen}.dart`
+- `app/lib/features/search/presentation/global_search_screen.dart`
+- `app/lib/features/library/presentation/library_screen.dart`
+- `app/lib/features/settings/presentation/{data_storage_screen,settings_screen,units_screen}.dart`
+- `app/lib/features/settings/presentation/widgets/settings_row.dart`
+- `app/lib/features/annotation/presentation/annotation_screen.dart`
+- `app/test/features/responsive/machine_doctor_remaining_responsive_test.dart`
+- `docs/quality-audit/MILESTONE_01_LEDGER.md`
+
+**Remaining source-level risks / defects:** Library still says “Material data arrives in Phase 03” even though the later Materials feature exists; reconcile obsolete development-phase messages and catalog state in M02, without inventing data here. Selected dropdown values and editable text fields may still visually clip very long unbroken strings; additional responsive examination across the diagnostic flows, Library references, backup previews and drawing controls remains required. Annotation's known blank navigation failure is deferred, not fixed. Prior M01-C3 defects and all earlier ledger limitations remain open.
+
+**Owner runtime verification:** Execute analyzer and focused/full tests on the approved SDK; inspect actual 320/360/390/412 dp at 1x/2x, keyboard and long values, warnings, touch targets, scroll reachability, screen readers and approved artwork parity. Validate QR/camera permissions, recognition, backup/restore, migration and hardware on owner devices. No Flutter analyzer, tests, builds, codegen, Gradle, emulator or CI ran in this checkpoint; compilation and usability are not established by source edits or `git diff --check`.
+
+Functional/technical deferrals remain: M04 cutting result failure; M05 belt calculations; M06 fabrication seam allowance concern; M08 3D loading; M09 OCR/QR functionality; lockfile synchronization, existing warnings, migration/backup and Phase 09 exhaustive accessibility/integration/regression verification per prior ledger. This checkpoint does not authorize or start M01-D/E or declare M01 complete.

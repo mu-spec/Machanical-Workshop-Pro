@@ -197,16 +197,10 @@ class MachineDetailScreen extends ConsumerWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 130,
-            child: Text(label, style: AppTypography.detailLabel),
-          ),
-          Expanded(child: Text(value, style: AppTypography.detailValue)),
-        ],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text(label, style: AppTypography.detailLabel),
+        Text(value, style: AppTypography.detailValue),
+      ]),
     );
   }
 }

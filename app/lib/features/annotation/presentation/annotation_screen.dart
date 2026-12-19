@@ -388,7 +388,8 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
         context: context,
         builder: (BuildContext ctx) => AlertDialog(
           title: const Text('Known reference length'),
-          content: Column(
+          content: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
@@ -409,6 +410,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
                     suffixText: 'mm'),
               ),
             ],
+          ),
           ),
           actions: <Widget>[
             TextButton(
@@ -442,7 +444,8 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
         context: context,
         builder: (BuildContext ctx) => AlertDialog(
           title: const Text('Known rectangle'),
-          content: Column(
+          content: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
@@ -465,6 +468,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
                 decoration: const InputDecoration(labelText: 'Height (mm)'),
               ),
             ],
+          ),
           ),
           actions: <Widget>[
             TextButton(
@@ -751,6 +755,13 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterCompact),
+              child: Row(children: <Widget>[
                   IconButton(
                     key: const ValueKey<String>('annotation.import'),
                     tooltip: 'Import PDF or image',
@@ -778,8 +789,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
                     onPressed: _busy ? null : _exportAnnotated,
                     icon: const Icon(Icons.ios_share_rounded),
                   ),
-                ],
-              ),
+              ]),
             ),
             if (_editor.originalName.isNotEmpty)
               Padding(

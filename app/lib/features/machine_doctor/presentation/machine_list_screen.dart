@@ -308,7 +308,8 @@ class _MachineListScreenState extends ConsumerState<MachineListScreen> {
                                                     const SizedBox(
                                                       width: AppSpacing.xs,
                                                     ),
-                                                    Text(
+                                                    Expanded(
+                                                      child: Text(
                                                       dueNow
                                                           ? 'Service due: '
                                                               '${due.name}'
@@ -330,6 +331,7 @@ class _MachineListScreenState extends ConsumerState<MachineListScreen> {
                                                                 : FontWeight
                                                                     .w400,
                                                       ),
+                                                    ),
                                                     ),
                                                   ],
                                                 ),

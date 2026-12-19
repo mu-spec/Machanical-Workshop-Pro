@@ -297,11 +297,11 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Expanded(
-                child: Text(row.name, style: AppTypography.lightCardTitle),
-              ),
+              Text(row.name, style: AppTypography.lightCardTitle),
+              const SizedBox(height: AppSpacing.xs),
               if (row.status == 'pending')
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -346,7 +346,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 .copyWith(color: AppColors.ink500),
           ),
           if (row.status == 'pending')
-            Row(
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
               children: <Widget>[
                 TextButton(
                   key: Key('reminder-complete-${row.id}'),
@@ -385,6 +387,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             Text('Machine', style: AppTypography.fieldLabel),
             const SizedBox(height: AppSpacing.xs),
             DropdownButtonFormField<String>(
+                      isExpanded: true,
               initialValue: _formMachineId,
               decoration: InputDecoration(
                 filled: true,

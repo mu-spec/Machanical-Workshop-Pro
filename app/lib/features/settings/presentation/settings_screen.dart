@@ -133,8 +133,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppSizes.settingsHeaderHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.settingsHeaderHeight),
       child: Stack(
         children: <Widget>[
           // Painted first, so it is behind everything.

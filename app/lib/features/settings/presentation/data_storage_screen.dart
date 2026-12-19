@@ -653,8 +653,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppSizes.settingsHeaderHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.settingsHeaderHeight),
       child: Stack(
         children: <Widget>[
           const Positioned(right: -34, top: -30, child: SettingsHeaderGear()),
@@ -691,8 +691,6 @@ class _Header extends StatelessWidget {
                     child: Text(
                       title,
                       style: AppTypography.pageTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
@@ -770,32 +768,13 @@ class _ValueRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            flex: 3,
-            child: Text(
-              label,
-              style: AppTypography.fieldLabel.copyWith(
-                color: muted ? AppColors.ink400 : AppColors.ink600,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            flex: 4,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: AppTypography.fieldValue.copyWith(
-                color: muted ? AppColors.ink500 : AppColors.navy900,
-                fontWeight: muted ? FontWeight.w600 : FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+        Text(label, style: AppTypography.fieldLabel.copyWith(
+            color: muted ? AppColors.ink400 : AppColors.ink600)),
+        Text(value, style: AppTypography.fieldValue.copyWith(
+            color: muted ? AppColors.ink500 : AppColors.navy900,
+            fontWeight: muted ? FontWeight.w600 : FontWeight.w800)),
+      ]),
     );
   }
 }

@@ -298,8 +298,6 @@ class ServiceHistoryScreen extends ConsumerWidget {
                                     r.workPerformed.isEmpty
                                         ? r.reportedIssue
                                         : r.workPerformed,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
                                     style: AppTypography.cardSubtitle
                                         .copyWith(color: AppColors.ink500),
                                   ),

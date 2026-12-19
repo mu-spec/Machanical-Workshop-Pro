@@ -216,27 +216,24 @@ class _NameplateScreenState extends ConsumerState<NameplateScreen> {
                       .copyWith(color: AppColors.ink500),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                Row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(
-                      child: FilledButton.tonalIcon(
+                    FilledButton.tonalIcon(
                         key: const Key('nameplate-camera'),
                         onPressed:
                             _busy ? null : () => _recognize(ImageSource.camera),
                         icon: const Icon(Icons.photo_camera_outlined),
                         label: const Text('Photo'),
-                      ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
+                    const SizedBox(height: AppSpacing.sm),
+                    FilledButton.tonalIcon(
                         key: const Key('nameplate-gallery'),
                         onPressed: _busy
                             ? null
                             : () => _recognize(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_outlined),
                         label: const Text('Gallery'),
-                      ),
                     ),
                   ],
                 ),

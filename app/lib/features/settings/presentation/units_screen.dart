@@ -242,8 +242,8 @@ class _UnitsScreenState extends ConsumerState<UnitsScreen> {
           children: <Widget>[
             // Same back-chevron-and-title bar Settings itself uses, so the two
             // screens read as one section.
-            SizedBox(
-              height: AppSizes.settingsHeaderHeight,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: AppSizes.settingsHeaderHeight),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.gutter,

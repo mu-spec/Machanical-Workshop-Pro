@@ -150,39 +150,31 @@ class _HubRow extends StatelessWidget {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.lg,
           ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.blue600, width: 1.5),
-                ),
-                child: Icon(icon, color: AppColors.blue600, size: 24),
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(title, style: AppTypography.lightCardTitle),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      subtitle,
-                      style: AppTypography.lightCardSubtitle
-                          .copyWith(color: AppColors.ink500),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.ink400,
-              ),
-            ],
-          ),
+          child: LayoutBuilder(builder: (BuildContext context, BoxConstraints constraints) {
+            final Widget iconTile = Container(
+              width: 44, height: 44,
+              decoration: BoxDecoration(color: AppColors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.blue600, width: 1.5)),
+              child: Icon(icon, color: AppColors.blue600, size: 24),
+            );
+            final Widget text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text(title, style: AppTypography.lightCardTitle),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(subtitle, style: AppTypography.lightCardSubtitle.copyWith(color: AppColors.ink500)),
+            ]);
+            if (constraints.maxWidth < 230 || MediaQuery.textScalerOf(context).scale(1) > 1.3) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                Row(children: <Widget>[iconTile, const Spacer(),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.ink400)]),
+                const SizedBox(height: AppSpacing.sm), text,
+              ]);
+            }
+            return Row(children: <Widget>[
+              iconTile, const SizedBox(width: AppSpacing.lg), Expanded(child: text),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.ink400),
+            ]);
+          }),
         ),
       ),
     );

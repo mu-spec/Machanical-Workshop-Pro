@@ -269,8 +269,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: AppSizes.settingsHeaderHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSizes.settingsHeaderHeight),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.gutter,
@@ -628,7 +628,19 @@ class _ResultRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(color: AppColors.border),
               ),
-              child: Row(
+              child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                      Row(children: <Widget>[
+                        Icon(icon, size: 20, color: AppColors.blue600),
+                        const Spacer(),
+                        const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.ink400),
+                      ]),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(entry.title, style: AppTypography.projectTitle),
+                      const SizedBox(height: 2),
+                      Text(entry.subtitle, style: AppTypography.projectMeta.copyWith(color: AppColors.ink500)),
+                    ])
+                  : Row(
                 children: <Widget>[
                   Icon(icon, size: 20, color: AppColors.blue600),
                   const SizedBox(width: AppSpacing.md),

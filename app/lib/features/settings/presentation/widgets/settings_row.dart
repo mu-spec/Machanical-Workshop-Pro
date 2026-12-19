@@ -65,7 +65,18 @@ class SettingsRow extends StatelessWidget {
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md,
             ),
-            child: Row(
+            child: MediaQuery.textScalerOf(context).scale(1) > 1.3
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+                    Row(children: <Widget>[
+                      IconTile(icon: icon), const Spacer(),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.ink400),
+                    ]),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(title, style: AppTypography.fieldValue.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(subtitle, style: AppTypography.projectMeta.copyWith(color: AppColors.ink500)),
+                  ])
+                : Row(
               children: <Widget>[
                 IconTile(icon: icon),
                 const SizedBox(width: AppSpacing.md),
