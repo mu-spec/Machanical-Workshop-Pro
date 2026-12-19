@@ -249,34 +249,36 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.gutterCompact, AppSpacing.sm, AppSpacing.lg, 0),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  IconButton(
-                    key: const ValueKey<String>('library3d.back'),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                        size: 20, color: AppColors.navy900),
-                  ),
-                  Expanded(
-                    child: Column(
+                  Row(children: <Widget>[
+                    IconButton(
+                      key: const ValueKey<String>('library3d.back'),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                          size: 20, color: AppColors.navy900),
+                    ),
+                    Expanded(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text('3D Models', style: AppTypography.pageTitle),
                         Text('Only licensed verified-scale models ship',
                             style: AppTypography.pageSubtitle),
                       ],
+                    )),
+                  ]),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      key: const ValueKey<String>('library3d.import'),
+                      onPressed: _importing ? null : _importModel,
+                      icon: _importing
+                          ? const SizedBox(width: 14, height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.upload_file_rounded, size: 18),
+                      label: const Text('Import'),
                     ),
-                  ),
-                  FilledButton.icon(
-                    key: const ValueKey<String>('library3d.import'),
-                    onPressed: _importing ? null : _importModel,
-                    icon: _importing
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.upload_file_rounded, size: 18),
-                    label: const Text('Import'),
                   ),
                 ],
               ),
@@ -293,23 +295,60 @@ class _ModelLibraryScreenState extends ConsumerState<ModelLibraryScreen> {
                   if (entries.isEmpty && rows.isEmpty) {
                     return _empty();
                   }
-                  return GridView.builder(
-                    key: const ValueKey<String>('library3d.grid'),
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.gutter,
-                        AppSpacing.xs, AppSpacing.gutter, AppSpacing.xl),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 240,
-                      mainAxisSpacing: AppSpacing.cardGap,
-                      crossAxisSpacing: AppSpacing.cardGap,
-                      childAspectRatio: 0.92,
-                    ),
-                    itemCount: entries.length + rows.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      if (index < entries.length) {
-                        return _BundledCard(entry: entries[index]);
+                  return LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints constraints) {
+                      final double scale = MediaQuery.textScalerOf(context).scale(1);
+                      final int columns = constraints.maxWidth >= 470 && scale <= 1.3
+                          ? 2 : 1;
+                      Widget cardRow(Widget first, Widget? second) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.cardGap),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Expanded(child: first),
+                              if (columns == 2) ...<Widget>[
+                                const SizedBox(width: AppSpacing.cardGap),
+                                Expanded(child: second ?? const SizedBox.shrink()),
+                              ],
+                            ],
+                          ),
+                        );
                       }
-                      return _ImportedCard(row: rows[index - entries.length]);
+                      return CustomScrollView(
+                        key: const ValueKey<String>('library3d.grid'),
+                        slivers: <Widget>[
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter,
+                                AppSpacing.xs, AppSpacing.gutter, 0),
+                            sliver: SliverToBoxAdapter(
+                              // The finite bundled catalogue is built together;
+                              // imported documents remain lazily constructed.
+                              child: Column(children: <Widget>[
+                                for (int i = 0; i < entries.length; i += columns)
+                                  cardRow(_BundledCard(entry: entries[i]),
+                                      columns == 2 && i + 1 < entries.length
+                                          ? _BundledCard(entry: entries[i + 1]) : null),
+                              ]),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(AppSpacing.gutter,
+                                0, AppSpacing.gutter, AppSpacing.xl),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (BuildContext context, int rowIndex) {
+                                  final int first = rowIndex * columns;
+                                  return cardRow(_ImportedCard(row: rows[first]),
+                                      columns == 2 && first + 1 < rows.length
+                                          ? _ImportedCard(row: rows[first + 1]) : null);
+                                },
+                                childCount: (rows.length + columns - 1) ~/ columns,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
                     },
                   );
                 },
@@ -393,7 +432,8 @@ class _BundledCard extends StatelessWidget {
             // Thumbnail stand-in: a navy tile with the cube glyph (the
             // live render lives in the viewer — the grid never fakes a
             // screenshot).
-            Expanded(
+            SizedBox(
+              height: 104,
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
@@ -409,17 +449,12 @@ class _BundledCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(entry.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.lightCardTitle),
+            Text(entry.name, style: AppTypography.lightCardTitle),
             Text(
               dim == null
                   ? entry.family
                   : '${entry.family} · ${dim.value.toStringAsFixed(0)} '
                       '${dim.unit}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: AppTypography.lightCardSubtitle
                   ?.copyWith(color: AppColors.ink500),
             ),
@@ -490,7 +525,8 @@ class _ImportedCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Expanded(
+            SizedBox(
+              height: 104,
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
@@ -509,16 +545,11 @@ class _ImportedCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(row.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.lightCardTitle),
+            Text(row.name, style: AppTypography.lightCardTitle),
             Text(
               fileMissing
                   ? 'File missing on this device'
                   : 'Imported · ${row.licence}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: AppTypography.lightCardSubtitle?.copyWith(
                   color: fileMissing
                       ? AppColors.statusWarningFg

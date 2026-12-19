@@ -312,16 +312,19 @@ class _ModelViewerScreenState extends ConsumerState<ModelViewerScreen>
             Padding(
               padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.md),
-              child: Row(
-                children: <Widget>[
-                  Expanded(child: _toolButton(ViewerTool.rotate, 'Rotate')),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: _toolButton(ViewerTool.explode, 'Explode')),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: _toolButton(ViewerTool.measure, 'Measure')),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: _toolButton(ViewerTool.layers, 'Layers')),
-                ],
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: <Widget>[
+                    _toolButton(ViewerTool.rotate, 'Rotate'),
+                    const SizedBox(width: AppSpacing.sm),
+                    _toolButton(ViewerTool.explode, 'Explode'),
+                    const SizedBox(width: AppSpacing.sm),
+                    _toolButton(ViewerTool.measure, 'Measure'),
+                    const SizedBox(width: AppSpacing.sm),
+                    _toolButton(ViewerTool.layers, 'Layers'),
+                  ],
+                ),
               ),
             ),
           ],

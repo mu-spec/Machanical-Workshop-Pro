@@ -287,10 +287,24 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
             if (c.simBlockReason != null) _blockBanner(c),
             ..._issueBanner(issues, c),
             Expanded(child: _canvas(c, frame)),
-            _toolbar(c),
-            _motionBar(c),
-            _palette(c),
-            _actions(c),
+            // Preserve canvas space on narrow, large-text screens while
+            // keeping the existing controls reachable by scrolling.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.42,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _toolbar(c),
+                    _motionBar(c),
+                    _palette(c),
+                    _actions(c),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -299,11 +313,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
 
   Widget _header(StudioController c) {
     return Container(
-      height: AppSizes.settingsHeaderHeight,
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.gutter, AppSpacing.md, AppSpacing.gutter, AppSpacing.smm),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          Row(children: <Widget>[
           Semantics(
             button: true,
             label: 'Back',
@@ -325,19 +340,23 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  c.assembly.name,
-                  style: AppTypography.pageTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.16,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Text(c.assembly.name, style: AppTypography.pageTitle),
+                  ),
                 ),
                 Text(
                   c.dirty ? 'Unsaved changes' : 'Saved',
-                  style: AppTypography.pageSubtitle.copyWith(fontSize: 11),
+                  style: AppTypography.pageSubtitle,
                 ),
               ],
             ),
           ),
+          ]),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: <Widget>[
           Semantics(
             button: true,
             label: 'Undo',
@@ -405,6 +424,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
               ],
             ),
           ),
+          ]),
         ],
       ),
     );
@@ -663,6 +683,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
         onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
         child: Container(
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
           padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.optionChipPadH + 2,
               vertical: AppSpacing.xs + 1),
@@ -681,7 +702,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
               const SizedBox(width: AppSpacing.xs),
               Text(label,
                   style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: active ? AppColors.white : AppColors.ink600)),
             ],
@@ -703,7 +724,10 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
         children: <Widget>[
           Semantics(
             button: true,
@@ -752,6 +776,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
               PopupMenuItem<double>(value: 2.0, child: Text('2×')),
             ],
             child: Container(
+              constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
+              alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.xs + 2, vertical: AppSpacing.xxs + 1),
               decoration: BoxDecoration(
@@ -762,11 +788,10 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
               ),
               child: Text(
                 '${_fmt(c.clock.playbackSpeed)}× playback',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
               ),
             ),
           ),
-          const Spacer(),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -775,14 +800,14 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
                 'Input ${c.kinematics.inputSpeedRpm.toStringAsFixed(0)} RPM '
                 '${c.kinematics.inputDirection.label}',
                 style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy900),
               ),
               Text(
                 't = ${c.clock.time.toStringAsFixed(2)} s',
                 style:
-                    const TextStyle(fontSize: 10.5, color: AppColors.ink500),
+                    const TextStyle(fontSize: 12.5, color: AppColors.ink500),
               ),
             ],
           ),
@@ -866,10 +891,11 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.gutter, AppSpacing.xs, AppSpacing.gutter, AppSpacing.sm),
-      child: Row(
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
         children: <Widget>[
-          Expanded(
-            child: Semantics(
+          Semantics(
               button: true,
               label: 'Component properties',
               excludeSemantics: true,
@@ -884,11 +910,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
                   minimumSize: const Size(0, AppSizes.actionHeight),
                 ),
               ),
-            ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Semantics(
+          Semantics(
               button: true,
               label: 'Motion readout',
               excludeSemantics: true,
@@ -900,11 +923,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
                   minimumSize: const Size(0, AppSizes.actionHeight),
                 ),
               ),
-            ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Semantics(
+          Semantics(
               button: true,
               label: 'Assembly export',
               excludeSemantics: true,
@@ -916,7 +936,6 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
                   minimumSize: const Size(0, AppSizes.actionHeight),
                 ),
               ),
-            ),
           ),
         ],
       ),
