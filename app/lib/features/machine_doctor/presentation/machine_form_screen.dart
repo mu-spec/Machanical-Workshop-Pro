@@ -303,6 +303,8 @@ class _MachineFormScreenState extends ConsumerState<MachineFormScreen> {
                   Text('Equipment family — required', style: AppTypography.fieldLabel),
                   const SizedBox(height: AppSpacing.xs),
                   DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: false,
                       isExpanded: true,
                     key: const Key('machine-field-family'),
                     initialValue: _family,

@@ -259,6 +259,8 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                       Text('Machine', style: AppTypography.fieldLabel),
                       const SizedBox(height: AppSpacing.xs),
                       DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: false,
                       isExpanded: true,
                         initialValue: _machineId,
                         decoration: InputDecoration(
@@ -299,6 +301,8 @@ class _ServiceLogScreenState extends ConsumerState<ServiceLogScreen> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: false,
                       isExpanded: true,
                         initialValue: _type,
                         decoration: const InputDecoration(
@@ -583,6 +587,7 @@ class _StockPickDialogState extends State<_StockPickDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Link a stock item'),
       content: SizedBox(
         width: double.maxFinite,
@@ -604,6 +609,8 @@ class _StockPickDialogState extends State<_StockPickDialog> {
                   );
                 }
                 return DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: false,
                       isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Stock item',
@@ -615,7 +622,6 @@ class _StockPickDialogState extends State<_StockPickDialog> {
                         value: s.id,
                         child: Text(
                           '${s.name} (${s.quantity} on hand)',
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                   ],
@@ -636,6 +642,11 @@ class _StockPickDialogState extends State<_StockPickDialog> {
                 );
               },
             ),
+            if (_chosen != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(_chosen!.label, style: AppTypography.fieldLabel),
+              ),
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _qty,

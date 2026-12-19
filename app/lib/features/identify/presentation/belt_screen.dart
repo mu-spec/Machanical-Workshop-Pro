@@ -207,6 +207,8 @@ class _BeltScreenState extends ConsumerState<BeltScreen> {
         Text('Belt family (profile)', style: AppTypography.projectTitle),
         const SizedBox(height: AppSpacing.xs),
         DropdownButtonFormField<String>(
+          itemHeight: null,
+          isDense: false,
           value: _profile,
           isExpanded: true,
           decoration: InputDecoration(
@@ -262,6 +264,8 @@ class _BeltScreenState extends ConsumerState<BeltScreen> {
         Text('Length convention', style: AppTypography.projectTitle),
         const SizedBox(height: AppSpacing.xs),
         DropdownButtonFormField<String>(
+          itemHeight: null,
+          isDense: false,
           value: _convention,
           isExpanded: true,
           decoration: InputDecoration(

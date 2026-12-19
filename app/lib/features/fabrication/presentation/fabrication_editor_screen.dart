@@ -19,6 +19,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../data/repositories/fabrication_repository.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/responsive_sheet.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../tools/domain/materials/material_library.dart';
@@ -94,6 +95,7 @@ class _FabricationEditorScreenState
     final String? name = await showDialog<String>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Save design'),
         content: TextField(
           controller: nameCtl,
@@ -355,6 +357,8 @@ class _FabricationEditorScreenState
             ),
             const SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<String>(
+              itemHeight: null,
+              isDense: false,
               key: const Key('material-select'),
               isExpanded: true,
               value: s.materialId,
@@ -383,6 +387,12 @@ class _FabricationEditorScreenState
                 }
               },
             ),
+            for (final MaterialRecord r in kMaterialLibrary)
+              if (r.id == s.materialId)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Text('${r.designation} · ${r.condition}', style: AppTypography.fieldLabel),
+                ),
             if (s.userDensity != null) ...<Widget>[
               const SizedBox(height: AppSpacing.sm),
               TextFormField(
@@ -563,13 +573,9 @@ class _FabricationEditorScreenState
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.canvas,
-      builder: (BuildContext ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: AppSpacing.md,
-          right: AppSpacing.md,
-          top: AppSpacing.md,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.lg,
-        ),
+      useSafeArea: true,
+      builder: (BuildContext ctx) => ResponsiveSheet(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.lg),
         child: AllowancesSheet(
           familyId: s.familyId,
           allowances: s.allowances,

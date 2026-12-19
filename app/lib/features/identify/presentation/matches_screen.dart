@@ -271,6 +271,8 @@ Future<void> showSaveToProjectSheet(
 ) {
   return showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: AppColors.white,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
@@ -390,9 +392,9 @@ class _SaveToProjectSheetState extends ConsumerState<_SaveToProjectSheet> {
           AppSpacing.gutter,
           AppSpacing.lg,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
+          shrinkWrap: true,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: <Widget>[
             Text('Save to project', style: AppTypography.projectTitle),
             const SizedBox(height: 2),
@@ -414,8 +416,7 @@ class _SaveToProjectSheetState extends ConsumerState<_SaveToProjectSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Flexible(
-              child: projectsAsync.when(
+            projectsAsync.when(
                 data: (List<Project> projects) => projects.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(AppSpacing.md),
@@ -461,7 +462,6 @@ class _SaveToProjectSheetState extends ConsumerState<_SaveToProjectSheet> {
                   ),
                 ),
               ),
-            ),
             const SizedBox(height: AppSpacing.sm),
             TextButton.icon(
               onPressed: _busy ? null : () => _save(),

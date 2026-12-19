@@ -270,6 +270,7 @@ class _CutStockScreenState extends ConsumerState<CutStockScreen> {
       context: context,
       builder: (BuildContext ctx) => StatefulBuilder(
         builder: (BuildContext ctx, StateSetter setD) => AlertDialog(
+      scrollable: true,
           title: const Text('Add stock'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

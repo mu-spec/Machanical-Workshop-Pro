@@ -32,6 +32,7 @@ class DesignStudioHubScreen extends ConsumerWidget {
     final String? name = await showDialog<String>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('New assembly'),
         content: TextField(
           controller: field,
@@ -61,6 +62,7 @@ class DesignStudioHubScreen extends ConsumerWidget {
     final String? name = await showDialog<String>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Rename assembly'),
         content: TextField(
           controller: field,
@@ -123,6 +125,7 @@ class DesignStudioHubScreen extends ConsumerWidget {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Delete assembly?'),
         content: Text(
             '"${row.name}" will be removed. '

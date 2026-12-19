@@ -199,6 +199,8 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                     Text('Machine', style: AppTypography.fieldLabel),
                     const SizedBox(height: AppSpacing.xs),
                     DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: false,
                       isExpanded: true,
                       initialValue: machineId,
                       decoration: InputDecoration(

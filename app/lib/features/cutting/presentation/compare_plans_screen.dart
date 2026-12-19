@@ -145,6 +145,7 @@ class _ComparePlansScreenState extends ConsumerState<ComparePlansScreen> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
+          itemHeight: null,
           isExpanded: true,
           value: value,
           hint: const Text('Strategy'),

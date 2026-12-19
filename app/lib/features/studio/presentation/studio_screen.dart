@@ -154,6 +154,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
     final String? name = await showDialog<String>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Rename assembly'),
         content: TextField(
           controller: field,
@@ -186,6 +187,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen>
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
         title: const Text('Delete assembly?'),
         content: Text(
             '"${c.assembly.name}" will be removed. '

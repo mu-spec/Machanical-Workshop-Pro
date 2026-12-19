@@ -347,13 +347,15 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
     _editor.cancelPending();
     final bool quad = await showModalBottomSheet<bool>(
           context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
           backgroundColor: AppColors.white,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
           builder: (BuildContext ctx) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: ListView(
+              shrinkWrap: true,
               children: <Widget>[
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -551,6 +553,7 @@ class _AnnotationScreenState extends ConsumerState<AnnotationScreen> {
       final String? text = await showDialog<String>(
         context: context,
         builder: (BuildContext ctx) => AlertDialog(
+        scrollable: true,
           title: const Text('Text annotation'),
           content: TextField(
             key: const ValueKey<String>('annotation.text'),

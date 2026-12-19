@@ -563,8 +563,8 @@ class _ModelViewerScreenState extends ConsumerState<ModelViewerScreen>
         children: <Widget>[
           Icon(icon, size: 14, color: foreground),
           const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(color: foreground, fontSize: 12)),
+          Flexible(child: Text(label,
+              style: TextStyle(color: foreground, fontSize: 12))),
         ],
       ),
     );

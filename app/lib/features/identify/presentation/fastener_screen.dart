@@ -271,6 +271,8 @@ class _FastenerScreenState extends ConsumerState<FastenerScreen> {
         Text('Thread profile', style: AppTypography.projectTitle),
         const SizedBox(height: AppSpacing.xs),
         DropdownButtonFormField<String>(
+          itemHeight: null,
+          isDense: false,
           value: _standard,
           isExpanded: true,
           decoration: _dropdownDecoration(),

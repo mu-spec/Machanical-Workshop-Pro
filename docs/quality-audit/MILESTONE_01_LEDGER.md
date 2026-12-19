@@ -89,3 +89,41 @@ Exact files:
 **Owner runtime verification:** Execute analyzer and focused/full tests on the approved SDK; inspect actual 320/360/390/412 dp at 1x/2x, keyboard and long values, warnings, touch targets, scroll reachability, screen readers and approved artwork parity. Validate QR/camera permissions, recognition, backup/restore, migration and hardware on owner devices. No Flutter analyzer, tests, builds, codegen, Gradle, emulator or CI ran in this checkpoint; compilation and usability are not established by source edits or `git diff --check`.
 
 Functional/technical deferrals remain: M04 cutting result failure; M05 belt calculations; M06 fabrication seam allowance concern; M08 3D loading; M09 OCR/QR functionality; lockfile synchronization, existing warnings, migration/backup and Phase 09 exhaustive accessibility/integration/regression verification per prior ledger. This checkpoint does not authorize or start M01-D/E or declare M01 complete.
+
+### M01-D — Shared interactions and action layouts (source checkpoint)
+
+Starting revision `e4243799b706a6be20b50b265d9f6e76fcaa447d`. No Flutter analyzer, tests, builds, code generation, Gradle, emulators or CI were run. This checkpoint is not M01 acceptance.
+
+**Source corrections implemented:** Added a reusable bounded, safe-area and keyboard-inset-aware scrolling sheet, used by Fabrication allowances. Made the Part Identifier save-to-project sheet and Project sort/action sheets scrollable, and the Annotation calibration-choice sheet scrollable. Enabled scrollable confirmation/form dialogs for new/delete project, backup destructive confirmation, cutting stock, Machine Doctor stock link, Studio constraint/edit/name/delete, fabrication save and annotation text; bounded the calculator project picker viewport. Made targeted material, component, machine, stock, belt, fastener and strategy dropdown menu entries variable height and expanded where applicable; preserved a separate full-text display for selected Fabrication material and linked stock. Stacked Studio property actions and pose inputs, wrapped nudge controls with minimum touch height, and allowed the 3D component chip to wrap. No selection, computation, confirmation, file or navigation logic was deliberately changed.
+
+**Inspected and no new correction made:** Cutting plan export/save/accept actions were already vertically stacked and scroll with page content; the 3D tool row already scrolls horizontally; the workshop quotation save control is a full-width action; the existing shell hides bottom navigation when the keyboard opens. These observations do not establish runtime accessibility.
+
+**Confirmed unresolved source scope:** This checkpoint does not establish that every feature-specific bottom action, keyboard form, dialog and selector in the requested bounded M01-D scope has been corrected. In particular, full interaction paths in engineering calculators, Workshop, project editors and the 3D viewer have not all been checked against 200% text and narrow-width layout constraints; prior C5 notes on long selected values and unbroken text remain open until the actual affected controls are resolved. Do not treat this scope gap as merely missing runtime verification or mark M01-D complete.
+
+**Runtime verification required:** Owner to run analyzer and the focused test source plus existing regression suite, verify keyboard display and dismissal, long-value rendering, semantics, physical touch targets and action reachability at 320/360/390/412 dp and 1x/2x, and confirm unchanged dialog/sheet operations. The new tests are unexecuted source, not evidence of passing behavior.
+
+**Deferred to assigned later milestones:** M02 obsolete Library phase messages and catalogue reconciliation; M04 cutting results; M05 belt calculations; M06 fabrication seam allowance; M08 3D loading; M09 OCR/QR functionality. Annotation blank-navigation defect remains deferred as recorded in C5. Existing lockfile, migration/backup, warnings and Phase 09 integration/accessibility limitations remain as previously recorded.
+
+Exact source and test files changed:
+- `app/lib/core/widgets/responsive_sheet.dart`
+- `app/lib/features/annotation/presentation/annotation_screen.dart`
+- `app/lib/features/cutting/presentation/compare_plans_screen.dart`
+- `app/lib/features/cutting/presentation/cut_stock_screen.dart`
+- `app/lib/features/fabrication/presentation/fabrication_editor_screen.dart`
+- `app/lib/features/home/presentation/new_project_dialog.dart`
+- `app/lib/features/identify/presentation/belt_screen.dart`
+- `app/lib/features/identify/presentation/fastener_screen.dart`
+- `app/lib/features/identify/presentation/matches_screen.dart`
+- `app/lib/features/library3d/presentation/viewer_screen.dart`
+- `app/lib/features/machine_doctor/presentation/inspection_screen.dart`
+- `app/lib/features/machine_doctor/presentation/machine_form_screen.dart`
+- `app/lib/features/machine_doctor/presentation/reminders_screen.dart`
+- `app/lib/features/machine_doctor/presentation/service_log_screen.dart`
+- `app/lib/features/projects/presentation/projects_screen.dart`
+- `app/lib/features/settings/presentation/data_storage_screen.dart`
+- `app/lib/features/studio/presentation/properties_sheet.dart`
+- `app/lib/features/studio/presentation/studio_hub_screen.dart`
+- `app/lib/features/studio/presentation/studio_screen.dart`
+- `app/lib/features/tools/presentation/calculators/calculator_detail_screen.dart`
+- `app/test/features/responsive/shared_interactions_responsive_test.dart`
+- `docs/quality-audit/MILESTONE_01_LEDGER.md`

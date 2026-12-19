@@ -186,6 +186,8 @@ class ProjectsScreen extends ConsumerWidget {
   ) async {
     final ProjectSort? chosen = await showModalBottomSheet<ProjectSort>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (BuildContext sheetContext) => _SortSheet(current: current),
     );
@@ -234,6 +236,8 @@ class ProjectsScreen extends ConsumerWidget {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (BuildContext sheetContext) => _RowActions(
         project: project,
@@ -376,7 +380,8 @@ class _SortSheet extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
           ),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               const Padding(
@@ -407,6 +412,7 @@ class _SortSheet extends StatelessWidget {
                   onTap: () => Navigator.of(context).pop(value),
                 ),
             ],
+            ),
           ),
         ),
       ),
@@ -446,7 +452,8 @@ class _RowActions extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
           ),
-          child: Column(
+          child: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Padding(
@@ -461,7 +468,6 @@ class _RowActions extends StatelessWidget {
                   child: Text(
                     project.name,
                     style: AppTypography.cardHeading,
-                    maxLines: 2,
                   ),
                 ),
               ),
@@ -491,6 +497,7 @@ class _RowActions extends StatelessWidget {
                 onTap: onDelete,
               ),
             ],
+            ),
           ),
         ),
       ),
@@ -509,6 +516,7 @@ class DeleteProjectDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       backgroundColor: AppColors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.emptyState),

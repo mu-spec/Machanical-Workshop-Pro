@@ -224,6 +224,9 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
             ...dimensionsFor(c).map((StudioDimension d) => _dimField(c, d)),
             if (c.kind == StudioComponentKind.motor)
               DropdownButtonFormField<String>(
+                itemHeight: null,
+                isExpanded: true,
+                isDense: false,
                 value: c.dims.direction ?? 'counterclockwise',
                 decoration: const InputDecoration(labelText: 'Motor direction'),
                 items: const [
@@ -254,36 +257,29 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
             _section('Connect'),
             _connectControls(c),
             const SizedBox(height: AppSpacing.lg),
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _c.duplicateSelected(),
-                    icon: const Icon(Icons.copy_rounded, size: 16),
-                    label: const Text('Duplicate'),
-                  ),
+                OutlinedButton.icon(
+                  onPressed: () => _c.duplicateSelected(),
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Duplicate'),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _c.deleteSelected(),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                    label: const Text('Delete'),
-                    style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.danger),
-                  ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  onPressed: () => _c.deleteSelected(),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                  label: const Text('Delete'),
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.blue600,
-                      minimumSize:
-                          const Size(0, AppSizes.actionHeight),
-                    ),
-                    child: const Text('Apply'),
+                const SizedBox(height: AppSpacing.sm),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.blue600,
+                    minimumSize: const Size(0, AppSizes.actionHeight),
                   ),
+                  child: const Text('Apply'),
                 ),
               ],
             ),
@@ -301,45 +297,37 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
   Widget _poseRow(StudioComponent c) {
     return Column(
       children: <Widget>[
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: TextField(
-                controller: _x,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                    labelText: 'X position (mm)', isDense: true),
-                onSubmitted: (_) => _commitPose(),
-              ),
+            TextField(
+              controller: _x,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'X position (mm)', isDense: true),
+              onSubmitted: (_) => _commitPose(),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: TextField(
-                controller: _y,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                    labelText: 'Y position (mm)', isDense: true),
-                onSubmitted: (_) => _commitPose(),
-              ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _y,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Y position (mm)', isDense: true),
+              onSubmitted: (_) => _commitPose(),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: TextField(
-                controller: _rot,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                    labelText: 'Rotation (deg)', isDense: true),
-                onSubmitted: (_) => _commitPose(),
-              ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: _rot,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Rotation (deg)', isDense: true),
+              onSubmitted: (_) => _commitPose(),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
         // Accessible nudge alternatives to dragging on canvas.
-        Row(
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             const Text('Nudge', style: AppTypography.fieldLabel),
             const SizedBox(width: AppSpacing.sm),
@@ -356,7 +344,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
                   onPressed: () => _c.nudgeSelected(
                       dx * _c.snapSpacingM, dy * _c.snapSpacingM),
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(44, AppSpacing.minTouchTarget * 0.7),
+                    minimumSize: const Size(44, AppSpacing.minTouchTarget),
                     padding:
                         const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
                   ),
@@ -377,6 +365,9 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
       return Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.sm),
         child: DropdownButtonFormField<String>(
+          itemHeight: null,
+          isExpanded: true,
+          isDense: false,
           value: c.dims.arrangement ?? 'open',
           decoration: const InputDecoration(
             labelText: 'Belt arrangement',
@@ -454,6 +445,8 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: DropdownButtonFormField<String?>(
+        itemHeight: null,
+        isDense: false,
         value: c.materialRef,
         isExpanded: true,
         decoration: const InputDecoration(
@@ -499,6 +492,8 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: DropdownButtonFormField<String>(
+            itemHeight: null,
+            isDense: false,
             value: c.catalogRef,
             isExpanded: true,
             decoration: const InputDecoration(
@@ -554,6 +549,8 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: DropdownButtonFormField<String>(
+            itemHeight: null,
+            isDense: false,
             value: c.catalogRef,
             isExpanded: true,
             decoration: const InputDecoration(
@@ -635,6 +632,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
       builder: (BuildContext ctx) => StatefulBuilder(
         builder: (BuildContext ctx, void Function(void Function()) set) =>
             AlertDialog(
+      scrollable: true,
           title: const Text('Edit constraint'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -642,6 +640,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
             children: <Widget>[
               Text('Kind', style: AppTypography.fieldLabel),
               DropdownButton<String>(
+                itemHeight: null,
                 value: kind,
                 isExpanded: true,
                 items: <DropdownMenuItem<String>>[
@@ -655,6 +654,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text('${comp.name} port', style: AppTypography.fieldLabel),
               DropdownButton<String>(
+                itemHeight: null,
                 value: fromPort,
                 isExpanded: true,
                 items: <DropdownMenuItem<String>>[
@@ -667,6 +667,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text('${other.name} port', style: AppTypography.fieldLabel),
               DropdownButton<String>(
+                itemHeight: null,
                 value: toPort,
                 isExpanded: true,
                 items: <DropdownMenuItem<String>>[
@@ -750,6 +751,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
                 children: <Widget>[
                   Text('${c.name} port', style: AppTypography.fieldLabel),
                   DropdownButton<String>(
+                    itemHeight: null,
                     value: localPort,
                     isExpanded: true,
                     items: <DropdownMenuItem<String>>[
@@ -763,6 +765,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
                   const SizedBox(height: AppSpacing.sm),
                   Text('Connect to', style: AppTypography.fieldLabel),
                   DropdownButton<String>(
+                    itemHeight: null,
                     value: remote,
                     isExpanded: true,
                     hint: const Text('Component · port'),
@@ -795,6 +798,7 @@ class _PropertiesSheetState extends ConsumerState<_PropertiesSheet> {
                   const SizedBox(height: AppSpacing.sm),
                   Text('Constraint kind', style: AppTypography.fieldLabel),
                   DropdownButton<StudioConstraintKind>(
+                    itemHeight: null,
                     value: kind,
                     isExpanded: true,
                     items: <DropdownMenuItem<StudioConstraintKind>>[

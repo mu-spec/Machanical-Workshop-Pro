@@ -897,7 +897,9 @@ class _ProjectPickerDialog extends ConsumerWidget {
                   'result to it.',
                   style: AppTypography.projectMeta,
                 )
-              : ListView(
+              : SizedBox(
+                height: MediaQuery.sizeOf(context).height * .5,
+                child: ListView(
                   shrinkWrap: true,
                   children: <Widget>[
                     for (final Project project in rows)
@@ -914,6 +916,7 @@ class _ProjectPickerDialog extends ConsumerWidget {
                       ),
                   ],
                 ),
+              ),
           loading: () => const SizedBox(
             height: 72,
             child: Center(child: CircularProgressIndicator(strokeWidth: 2)),

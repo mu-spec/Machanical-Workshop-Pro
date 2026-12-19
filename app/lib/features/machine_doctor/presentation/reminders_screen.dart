@@ -387,6 +387,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             Text('Machine', style: AppTypography.fieldLabel),
             const SizedBox(height: AppSpacing.xs),
             DropdownButtonFormField<String>(
+                      itemHeight: null,
+                      isDense: false,
                       isExpanded: true,
               initialValue: _formMachineId,
               decoration: InputDecoration(
