@@ -583,16 +583,12 @@ class _DimensionsTable extends StatelessWidget {
                   horizontal: AppSpacing.md,
                   vertical: AppSpacing.smm,
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Expanded(
-                      child: Text(
-                          entry.$1, style: AppTypography.projectMeta),
-                    ),
-                    Text(
-                      '${_fmt(entry.$2!, entry.$3)}',
-                      style: AppTypography.projectTitle.copyWith(fontSize: 15),
-                    ),
+                    Text(entry.$1, style: AppTypography.projectMeta),
+                    Text(_fmt(entry.$2!, entry.$3),
+                        style: AppTypography.projectTitle.copyWith(fontSize: 15)),
                   ],
                 ),
               ),

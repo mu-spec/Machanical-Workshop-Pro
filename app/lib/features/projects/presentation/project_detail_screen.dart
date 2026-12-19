@@ -657,8 +657,6 @@ class _ProjectPartsSection extends ConsumerWidget {
                               if (row.note != null && row.note!.isNotEmpty)
                                 Text(
                                   row.note!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: AppTypography.projectMeta.copyWith(
                                     color: AppColors.ink500,
                                     fontSize: 12,

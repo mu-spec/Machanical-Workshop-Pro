@@ -1,9 +1,8 @@
 /// m24 — Compare candidates: actual differences, unknowns marked honestly.
 ///
 /// Reference: Screen_Specifications m24 — a row per property, one column per
-/// selected candidate, `Source` required per column. Horizontal scroll (or
-/// stacked columns at large text) keeps the approved composition without
-/// inventing a new layout.
+/// selected candidate, `Source` required per candidate. Mobile cards retain
+/// the same catalogue properties and keep each value with its designation.
 ///
 /// Rules: cells show the *catalogue* values; a property a record does not
 /// carry renders `Not compiled` — never a blank that reads as zero, never a
@@ -128,99 +127,38 @@ class _CompareTable extends StatelessWidget {
       }
     }
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        0,
-        AppSpacing.gutter,
-        AppSpacing.xxl,
-      ),
-      child: DataTable(
-        headingRowHeight: 56,
-        columnSpacing: AppSpacing.lg,
-        horizontalMargin: 0,
-        border: TableBorder.all(
-          color: AppColors.border,
-          borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
-        ),
-        columns: <DataColumn>[
-          const DataColumn(label: Text('Property')),
-          for (final CatalogRecord record in records)
-            DataColumn(
-              label: SizedBox(
-                width: 108,
-                child: Text(
-                  record.designation,
-                  style: AppTypography.projectTitle.copyWith(fontSize: 14),
-                ),
-              ),
+        AppSpacing.gutter, 0, AppSpacing.gutter, AppSpacing.xxl),
+      children: <Widget>[
+        for (final CatalogRecord record in records)
+          Container(
+            key: Key('compare-record-${record.id}'),
+            margin: const EdgeInsets.only(bottom: AppSpacing.md),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
             ),
-        ],
-        rows: <DataRow>[
-          DataRow(
-            cells: <DataCell>[
-              const DataCell(Text('Type')),
-              for (final CatalogRecord record in records)
-                DataCell(Text(
-                  record.description,
-                  style: AppTypography.projectMeta.copyWith(fontSize: 12),
-                )),
-            ],
-          ),
-          for (final entry in present)
-            DataRow(
-              cells: <DataCell>[
-                DataCell(Text(entry.$1, style: AppTypography.projectMeta)),
-                for (final CatalogRecord record in records)
-                  DataCell(Text(
-                    entry.$2(record.dimensions) == null
-                        ? CompareScreen._unknown
-                        : _value(entry.$1, entry.$2(record.dimensions)!),
-                    style: AppTypography.projectMeta.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: entry.$2(record.dimensions) == null
-                          ? AppColors.ink400
-                          : AppColors.navy800,
-                    ),
-                  )),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(record.designation, style: AppTypography.projectTitle),
+                const SizedBox(height: AppSpacing.sm),
+                _CompareValue('Type', record.description),
+                for (final entry in present)
+                  _CompareValue(entry.$1, entry.$2(record.dimensions) == null
+                      ? CompareScreen._unknown
+                      : _value(entry.$1, entry.$2(record.dimensions)!)),
+                _CompareValue('Closure / variant', record.variantSuffix ??
+                    (record.baseDesignation != null ? 'Open (base record)' : '—')),
+                _CompareValue('Source', record.sourceId),
+                _CompareValue('Verification', record.verificationStatus.storageValue),
               ],
             ),
-          DataRow(
-            cells: <DataCell>[
-              const DataCell(Text('Closure / variant')),
-              for (final CatalogRecord record in records)
-                DataCell(Text(
-                  record.variantSuffix ??
-                      (record.baseDesignation != null
-                          ? 'Open (base record)'
-                          : '—'),
-                  style: AppTypography.projectMeta,
-                )),
-            ],
           ),
-          DataRow(
-            cells: <DataCell>[
-              const DataCell(Text('Source')),
-              for (final CatalogRecord record in records)
-                DataCell(Text(
-                  record.sourceId,
-                  style: AppTypography.projectMeta.copyWith(fontSize: 12),
-                )),
-            ],
-          ),
-          DataRow(
-            cells: <DataCell>[
-              const DataCell(Text('Verification')),
-              for (final CatalogRecord record in records)
-                DataCell(Text(
-                  record.verificationStatus.storageValue,
-                  style: AppTypography.projectMeta.copyWith(fontSize: 12),
-                )),
-            ],
-          ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -243,4 +181,21 @@ class _CompareTable extends StatelessWidget {
     if (text == '-0') text = '0';
     return '$text mm';
   }
+}
+
+class _CompareValue extends StatelessWidget {
+  const _CompareValue(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      Text(label, style: AppTypography.projectMeta),
+      Text(value, style: AppTypography.projectMeta.copyWith(
+          color: value == CompareScreen._unknown ? AppColors.ink400 : AppColors.navy800,
+          fontWeight: FontWeight.w700)),
+    ]),
+  );
 }

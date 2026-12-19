@@ -188,62 +188,45 @@ class _ComparisonTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<String> keys = _propertyKeysOf(records);
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          // Enough width that every column reads at 320dp when scrolled;
-          // the label column stays fixed, columns share the rest.
-          constraints: BoxConstraints(
-            minWidth: 140 + records.length * 130,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              // ── Header: designation + condition ───────────────────────
-              _Row(
-                cells: <_Cell>[
-                  _Cell('Grade', bold: true),
-                  for (final MaterialRecord record in records)
-                    _Cell(
-                      '${record.designation}\n${record.condition}',
-                      bold: true,
-                    ),
-                ],
-              ),
-              const _Divider(),
-              // ── Identity rows ─────────────────────────────────────────
-              _Row(
-                cells: <_Cell>[
-                  _Cell('Family'),
-                  for (final MaterialRecord record in records)
-                    _Cell(record.family),
-                ],
-              ),
-              const _Divider(),
-              // ── Property rows ─────────────────────────────────────────
-              for (final String key in keys) ...<Widget>[
-                _Row(
-                  cells: <_Cell>[
-                    _Cell(_labelFor(records, key)),
-                    for (final MaterialRecord record in records)
-                      _Cell(
-                        record.property(key)?.display ?? '—',
-                        muted: record.property(key) == null,
-                      ),
-                  ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (final MaterialRecord record in records)
+          Container(
+            key: Key('material-compare-record-${record.id}'),
+            margin: const EdgeInsets.only(bottom: AppSpacing.md),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: <Widget>[
+              Text(record.designation, style: AppTypography.projectTitle),
+              Text(record.condition, style: AppTypography.projectMeta),
+              const SizedBox(height: AppSpacing.sm),
+              _MaterialCompareValue('Family', record.family),
+              for (final String key in keys)
+                _MaterialCompareValue(
+                  _labelFor(records, key),
+                  record.property(key)?.display ?? '—',
+                  detail: record.property(key) == null ? null :
+                    '${record.property(key)!.condition == null ? '' : '${record.property(key)!.condition} · '}'
+                    'source [${record.property(key)!.source}]',
                 ),
-                const _Divider(),
-              ],
-            ],
+              const SizedBox(height: AppSpacing.sm),
+              Text('Source-reviewed · not signed off', style: AppTypography.projectMeta),
+              for (int i = 0; i < record.sources.length; i++)
+                _MaterialCompareValue('Source [${i + 1}]',
+                    '${record.sources[i].title} · ${record.sources[i].locator}'
+                    '${record.sources[i].url == null ? '' : '\n${record.sources[i].url}'}'),
+              for (final String note in record.temperatureNotes)
+                _MaterialCompareValue('Temperature', note),
+              for (final String caveat in record.caveats)
+                _MaterialCompareValue('Usage caveat', caveat),
+            ]),
           ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -266,57 +249,21 @@ class _ComparisonTable extends StatelessWidget {
   }
 }
 
-class _Cell {
-  const _Cell(this.text, {this.bold = false, this.muted = false});
-
-  final String text;
-  final bool bold;
-  final bool muted;
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.cells});
-
-  final List<_Cell> cells;
+class _MaterialCompareValue extends StatelessWidget {
+  const _MaterialCompareValue(this.label, this.value, {this.detail});
+  final String label;
+  final String value;
+  final String? detail;
 
   @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (int i = 0; i < cells.length; i++)
-            Expanded(
-              flex: i == 0 ? 3 : 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 9,
-                ),
-                child: Text(
-                  cells[i].text,
-                  style: cells[i].bold
-                      ? AppTypography.detailLabel
-                      : cells[i].muted
-                          ? AppTypography.detailValue
-                              .copyWith(color: AppColors.ink400)
-                          : AppTypography.detailValue,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Divider extends StatelessWidget {
-  const _Divider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Divider(height: 1, color: AppColors.border);
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+      Text(label, style: AppTypography.detailLabel),
+      Text(value, style: AppTypography.detailValue),
+      if (detail != null) Text(detail!, style: AppTypography.projectMeta),
+    ]),
+  );
 }
 
 class _ComparePill extends StatelessWidget {

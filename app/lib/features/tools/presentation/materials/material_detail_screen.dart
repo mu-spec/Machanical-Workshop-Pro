@@ -108,7 +108,7 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
             minHeight: AppSpacing.minTouchTarget,
           ),
         ),
-        title: Text(record.designation, style: AppTypography.sectionTitle),
+        title: const Text('Material', style: AppTypography.sectionTitle),
         actions: <Widget>[
           IconButton(
             key: const Key('material-detail-compare'),
@@ -229,43 +229,48 @@ class _MaterialDetailScreenState extends ConsumerState<MaterialDetailScreen> {
                 const SizedBox(height: AppSpacing.md),
                 CalcSectionCard(
                   heading: 'Linked stock and projects',
-                  trailing: TextButton(
-                    key: const Key('material-link-add'),
-                    onPressed: () => showDialog<void>(
-                      context: context,
-                      builder: (BuildContext context) =>
-                          _LinkDialog(materialId: record.id),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.blue600,
-                      minimumSize: const Size(
-                        AppSpacing.minTouchTarget,
-                        AppSpacing.minTouchTarget,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: const Text('Link…'),
-                  ),
-                  child: links.when(
-                    data: (List<MaterialLinkRow> rows) => rows.isEmpty
-                        ? Text(
-                            'Nothing linked yet. Link this grade to a saved '
-                            'reference (stock) or a project so fabrication '
-                            'work can point back at it.',
-                            style: AppTypography.emptyBody,
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              for (final MaterialLinkRow row in rows)
-                                _LinkRow(row: row),
-                            ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      TextButton(
+                        key: const Key('material-link-add'),
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (BuildContext context) =>
+                              _LinkDialog(materialId: record.id),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.blue600,
+                          minimumSize: const Size(
+                            AppSpacing.minTouchTarget,
+                            AppSpacing.minTouchTarget,
                           ),
-                    loading: () => const SizedBox(height: 48),
-                    error: (Object error, StackTrace stack) => Text(
-                      'Links unavailable: $error',
-                      style: AppTypography.fieldError,
-                    ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: const Text('Link…'),
+                      ),
+                      links.when(
+                        data: (List<MaterialLinkRow> rows) => rows.isEmpty
+                            ? Text(
+                                'Nothing linked yet. Link this grade to a saved '
+                                'reference (stock) or a project so fabrication '
+                                'work can point back at it.',
+                                style: AppTypography.emptyBody,
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  for (final MaterialLinkRow row in rows)
+                                    _LinkRow(row: row),
+                                ],
+                              ),
+                        loading: () => const SizedBox(height: 48),
+                        error: (Object error, StackTrace stack) => Text(
+                          'Links unavailable: $error',
+                          style: AppTypography.fieldError,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -286,45 +291,14 @@ class _PropertyRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(property.label, style: AppTypography.detailLabel),
-                if (property.condition != null) ...<Widget>[
-                  const SizedBox(height: 2),
-                  Text(
-                    property.condition!,
-                    style: AppTypography.projectMeta
-                        .copyWith(color: AppColors.ink400),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                // The record's own basis-aware rendering — never re-derived.
-                Text(
-                  property.display,
-                  textAlign: TextAlign.right,
-                  style: AppTypography.detailValue,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'source [${property.source}]',
-                  style: AppTypography.projectMeta
-                      .copyWith(color: AppColors.ink400, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
+          Text(property.label, style: AppTypography.detailLabel),
+          if (property.condition != null)
+            Text(property.condition!, style: AppTypography.projectMeta.copyWith(color: AppColors.ink400)),
+          Text(property.display, style: AppTypography.detailValue),
+          Text('source [${property.source}]', style: AppTypography.projectMeta.copyWith(color: AppColors.ink400)),
         ],
       ),
     );

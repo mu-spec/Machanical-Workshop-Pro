@@ -319,22 +319,19 @@ class _BearingFinderScreenState extends ConsumerState<BearingFinderScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         // ── Segmented shell (m20 / m21) ───────────────────────────────────
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: _SegmentChip(
+            _SegmentChip(
                 label: 'By Dimension',
                 selected: !_byDesignation,
                 onTap: () => setState(() => _byDesignation = false),
-              ),
             ),
-            const SizedBox(width: AppSpacing.smm),
-            Expanded(
-              child: _SegmentChip(
+            const SizedBox(height: AppSpacing.smm),
+            _SegmentChip(
                 label: 'By Designation',
                 selected: _byDesignation,
                 onTap: () => setState(() => _byDesignation = true),
-              ),
             ),
           ],
         ),
@@ -399,11 +396,11 @@ class _BearingFinderScreenState extends ConsumerState<BearingFinderScreen> {
           errorText: _errors['width'],
         ),
         const SizedBox(height: AppSpacing.xs),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: Text('Tolerance', style: AppTypography.projectTitle),
-            ),
+            Text('Tolerance', style: AppTypography.projectTitle),
+            const SizedBox(height: AppSpacing.xs),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
               decoration: BoxDecoration(
@@ -414,7 +411,7 @@ class _BearingFinderScreenState extends ConsumerState<BearingFinderScreen> {
               ),
               child: DropdownButton<int>(
                 value: _toleranceIndex,
-                isDense: true,
+                isExpanded: true,
                 underline: const SizedBox.shrink(),
                 items: <DropdownMenuItem<int>>[
                   for (int i = 0; i < kTolerancePresets.length; i++)

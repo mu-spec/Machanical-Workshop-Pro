@@ -46,8 +46,9 @@ class IdentifyHeader extends StatelessWidget {
               child: InkWell(
                 onTap: onBack,
                 borderRadius: BorderRadius.circular(AppSpacing.minTouchTarget / 2),
-                child: const Padding(
-                  padding: EdgeInsets.all(AppSpacing.xs),
+                child: const SizedBox(
+                  width: AppSpacing.minTouchTarget,
+                  height: AppSpacing.minTouchTarget,
                   child: Icon(
                     Icons.arrow_back_rounded,
                     color: AppColors.navy900,
@@ -73,8 +74,9 @@ class IdentifyHeader extends StatelessWidget {
               child: InkWell(
                 onTap: onInfo,
                 borderRadius: BorderRadius.circular(AppSpacing.minTouchTarget / 2),
-                child: const Padding(
-                  padding: EdgeInsets.all(AppSpacing.xs),
+                child: const SizedBox(
+                  width: AppSpacing.minTouchTarget,
+                  height: AppSpacing.minTouchTarget,
                   child: Icon(
                     Icons.info_outline_rounded,
                     color: AppColors.ink600,
@@ -198,7 +200,7 @@ class MeasurementRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.smm),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final bool stacked = constraints.maxWidth < 350 ||
+          final bool stacked = constraints.maxWidth < 520 ||
               MediaQuery.textScalerOf(context).scale(1) > 1.3;
           final Widget input = TextFormField(
             controller: controller,
@@ -366,121 +368,59 @@ class CandidateCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.optionCardRadius),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // Existing artwork, contain-fitted — never cropped, never new.
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
-                child: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: Image.asset(
-                    assetPath,
-                    fit: BoxFit.contain,
+              Row(children: <Widget>[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
+                  child: SizedBox(width: 64, height: 64, child: Image.asset(
+                    assetPath, fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Icon(
-                      Icons.settings_suggest_outlined,
-                      color: AppColors.ink500,
-                      size: 40,
-                    ),
-                  ),
+                      Icons.settings_suggest_outlined, color: AppColors.ink500, size: 40),
+                  )),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    if (badge != null)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.optionChipPadH,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: <Color>[
-                              AppColors.actionTop,
-                              AppColors.actionBottom,
-                            ],
-                          ),
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.optionChipRadius),
-                        ),
-                        child: Text(
-                          badge!,
-                          style: AppTypography.eyebrow.copyWith(
-                            color: AppColors.white,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                    Text(designation, style: AppTypography.projectTitle),
-                    const SizedBox(height: 2),
-                    Text(
-                      description,
-                      style: AppTypography.projectMeta,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (evidence.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        evidence,
-                        style: AppTypography.projectMeta.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy800,
-                        ),
-                      ),
-                    ],
-                    for (final String reason in reasons.take(2)) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Text(
-                        '• $reason',
-                        style: AppTypography.projectMeta.copyWith(
-                          fontSize: 12,
-                          color: AppColors.ink500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (onCompareToggled != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.xs),
-                  child: Semantics(
-                    button: true,
-                    toggled: selectedForCompare,
+                const Spacer(),
+                if (onCompareToggled != null)
+                  Semantics(
+                    button: true, toggled: selectedForCompare,
                     label: 'Compare $designation',
                     child: InkWell(
                       onTap: compareEnabled ? onCompareToggled : null,
                       borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        child: Icon(
-                          selectedForCompare
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded,
-                          color: selectedForCompare
-                              ? AppColors.blue600
-                              : AppColors.ink400,
-                          size: 24,
-                        ),
-                      ),
+                      child: SizedBox(width: AppSpacing.minTouchTarget,
+                        height: AppSpacing.minTouchTarget,
+                        child: Icon(selectedForCompare ? Icons.check_box_rounded :
+                            Icons.check_box_outline_blank_rounded,
+                          color: selectedForCompare ? AppColors.blue600 : AppColors.ink400,
+                          size: 24)),
                     ),
+                  )
+                else const Icon(Icons.chevron_right_rounded, color: AppColors.ink400, size: 22),
+              ]),
+              const SizedBox(height: AppSpacing.sm),
+              if (badge != null)
+                Align(alignment: Alignment.centerLeft, child: Container(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.optionChipPadH, vertical: 2),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: <Color>[AppColors.actionTop, AppColors.actionBottom]),
+                    borderRadius: BorderRadius.circular(AppSpacing.optionChipRadius),
                   ),
-                )
-              else
-                const Padding(
-                  padding: EdgeInsets.only(left: AppSpacing.xs, top: AppSpacing.xs),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.ink400,
-                    size: 22,
-                  ),
-                ),
+                  child: Text(badge!, style: AppTypography.eyebrow.copyWith(color: AppColors.white)),
+                )),
+              Text(designation, style: AppTypography.projectTitle),
+              const SizedBox(height: 2),
+              Text(description, style: AppTypography.projectMeta),
+              if (evidence.isNotEmpty) ...<Widget>[
+                const SizedBox(height: AppSpacing.xs),
+                Text(evidence, style: AppTypography.projectMeta.copyWith(
+                    fontWeight: FontWeight.w700, color: AppColors.navy800)),
+              ],
+              for (final String reason in reasons) ...<Widget>[
+                const SizedBox(height: 2),
+                Text('• $reason', style: AppTypography.projectMeta.copyWith(color: AppColors.ink500)),
+              ],
             ],
           ),
         ),

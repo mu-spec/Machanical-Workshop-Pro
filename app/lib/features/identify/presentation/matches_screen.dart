@@ -162,10 +162,11 @@ class MatchesScreen extends ConsumerWidget {
                 color: AppColors.white,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: OutlinedButton.icon(
+                  OutlinedButton.icon(
                       onPressed: selected.length >= 2
                           ? () => context.push(AppRoutes.identifyCompare)
                           : null,
@@ -190,11 +191,9 @@ class MatchesScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                    ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: PrimaryActionButton(
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryActionButton(
                       label: 'Save to Project',
                       icon: Icons.bookmark_add_outlined,
                       enabled: selected.length == 1,
@@ -206,7 +205,6 @@ class MatchesScreen extends ConsumerWidget {
                               c.record.id == selected.first,
                         ),
                       ),
-                    ),
                   ),
                 ],
               ),

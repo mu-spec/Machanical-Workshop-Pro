@@ -202,22 +202,19 @@ class _SealScreenState extends ConsumerState<SealScreen> {
       children: <Widget>[
         Text('Seal type', style: AppTypography.projectTitle),
         const SizedBox(height: AppSpacing.xs),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: _ProfileChip(
+            _ProfileChip(
                 label: 'O-ring (metric)',
                 selected: !_oilSeal,
                 onTap: () => setState(() => _oilSeal = false),
-              ),
             ),
-            const SizedBox(width: AppSpacing.smm),
-            Expanded(
-              child: _ProfileChip(
+            const SizedBox(height: AppSpacing.smm),
+            _ProfileChip(
                 label: 'Oil seal (TC)',
                 selected: _oilSeal,
                 onTap: () => setState(() => _oilSeal = true),
-              ),
             ),
           ],
         ),

@@ -81,7 +81,7 @@ class _MaterialsLibraryScreenState extends State<MaterialsLibraryScreen> {
           ),
         ),
         title:
-            const Text('Materials Library', style: AppTypography.sectionTitle),
+            const Text('Materials', style: AppTypography.sectionTitle),
         actions: <Widget>[
           IconButton(
             key: const Key('materials-compare'),
@@ -106,6 +106,8 @@ class _MaterialsLibraryScreenState extends State<MaterialsLibraryScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
               children: <Widget>[
+                Text('Materials Library', style: AppTypography.pageTitle),
+                const SizedBox(height: AppSpacing.sm),
                 TextField(
                   key: const Key('materials-search'),
                   controller: _search,
@@ -253,8 +255,6 @@ class _MaterialTile extends StatelessWidget {
                         Text(
                           '${record.commonName} · ${record.condition}',
                           style: AppTypography.toolTileDescriptor,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
